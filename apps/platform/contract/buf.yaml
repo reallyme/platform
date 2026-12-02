@@ -9,8 +9,10 @@ lint:
     - STANDARD
   ignore_only:
     ENUM_VALUE_PREFIX:
+      - proto/reallyme/platform/app/v1/app.proto
       - proto/reallyme/platform/http/v1/http.proto
     ENUM_VALUE_UPPER_SNAKE_CASE:
+      - proto/reallyme/platform/app/v1/app.proto
       - proto/reallyme/platform/http/v1/http.proto
 breaking:
   use:

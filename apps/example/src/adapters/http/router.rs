@@ -19,6 +19,7 @@ use axum::{
     http::header,
     middleware::{self, Next},
 };
+use buffa::{Message as _, MessageName as _};
 #[cfg(feature = "websocket")]
 use reallyme_server_kit::config::DEFAULT_WEBSOCKET_CONNECTION_LIMIT;
 use reallyme_server_kit::http::{ErrorCode, JsonErrorResponse, PublicHttpError};
@@ -211,7 +212,7 @@ async fn method_not_allowed() -> JsonErrorResponse {
 }
 
 fn map_app_error(error: ExampleAppError) -> JsonErrorResponse {
-    match error {
+    let response = match error {
         ExampleAppError::HelloDisabled => {
             JsonErrorResponse::from_public_error(PublicHttpError::from_code(ErrorCode::Forbidden))
         }
@@ -221,6 +222,16 @@ fn map_app_error(error: ExampleAppError) -> JsonErrorResponse {
         ExampleAppError::DeadlineExceeded => JsonErrorResponse::from_public_error(
             PublicHttpError::from_code(ErrorCode::ServiceUnavailable),
         ),
+    };
+    match error.failure().try_encode_to_vec() {
+        Ok(value) => response.with_detail(reallyme_app_kit::http_contract::ErrorDetail {
+            r#type: reallyme_example_contract::generated::proto::reallyme::example::v1::Failure::FULL_NAME.to_owned(),
+            value,
+            ..Default::default()
+        }),
+        Err(_) => JsonErrorResponse::from_public_error(PublicHttpError::from_code(
+            ErrorCode::InternalServerError,
+        )),
     }
 }
 
@@ -266,6 +277,8 @@ impl ExampleHttpState {
 }
 
 #[cfg(feature = "websocket")]
+// The diagnostic forwards opaque frames rather than interpreting application
+// records. Product message formats belong in the owning protobuf contract.
 struct ExampleWebSocketEchoHandler;
 
 #[cfg(feature = "websocket")]
@@ -285,8 +298,8 @@ impl WebSocketMessageHandler for ExampleWebSocketEchoHandler {
                     .try_send_message(WebSocketMessage::Text(text))
                     .is_err()
                 {
-                    // In a product app, this is the place to increment a drop metric
-                    // and optionally trace which path hit queue saturation.
+                    // Dropping the echo keeps this transport diagnostic bounded
+                    // when the peer cannot drain its outbound queue.
                 }
             }
             WebSocketApplicationMessage::Binary(binary) => {
@@ -294,8 +307,8 @@ impl WebSocketMessageHandler for ExampleWebSocketEchoHandler {
                     .try_send_message(WebSocketMessage::Binary(binary))
                     .is_err()
                 {
-                    // In a product app, this is the place to increment a drop metric
-                    // and optionally trace which path hit queue saturation.
+                    // Dropping the echo keeps this transport diagnostic bounded
+                    // when the peer cannot drain its outbound queue.
                 }
             }
         }

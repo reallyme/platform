@@ -16,14 +16,19 @@ async fn version_route_returns_safe_build_info() {
     let app = Router::new().route(VERSION_PATH, version_route(build_info.clone()));
     let server = TestServer::new(app);
 
-    let response = server.get(VERSION_PATH).await;
-    response.assert_status_ok();
-    response.assert_json(&json!({
-        "server_name": build_info.server_name(),
-        "service_version": build_info.service_version(),
-        "git_sha": build_info.git_sha(),
-        "build_timestamp": build_info.build_timestamp(),
-        "build_profile": build_info.build_profile(),
-        "rustc_version": build_info.rustc_version()
-    }));
+    let response = server.get(VERSION_PATH).await.expect("HTTP test exchange");
+    assert_eq!(response.status_code().as_u16(), 200);
+    assert_eq!(
+        response
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({
+            "server_name": build_info.server_name(),
+            "service_version": build_info.service_version(),
+            "git_sha": build_info.git_sha(),
+            "build_timestamp": build_info.build_timestamp(),
+            "build_profile": build_info.build_profile(),
+            "rustc_version": build_info.rustc_version()
+        })
+    );
 }

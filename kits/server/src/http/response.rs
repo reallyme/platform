@@ -16,6 +16,7 @@ pub struct JsonErrorBody {
     code: ErrorCode,
     message: &'static str,
     request_id: Option<RequestId>,
+    detail: Option<(String, Vec<u8>)>,
 }
 
 impl JsonErrorBody {
@@ -24,6 +25,15 @@ impl JsonErrorBody {
             code: self.code.wire_code().into(),
             message: self.message.to_owned(),
             request_id: self.request_id.map(|id| id.to_string()),
+            details: self
+                .detail
+                .iter()
+                .map(|(name, value)| wire::ErrorDetail {
+                    r#type: name.clone(),
+                    value: value.clone(),
+                    ..Default::default()
+                })
+                .collect(),
             ..Default::default()
         }
     }
@@ -90,9 +100,20 @@ impl JsonErrorResponse {
                     code: error.code(),
                     message: error.code().public_message(),
                     request_id: None,
+                    detail: None,
                 },
             },
         }
+    }
+
+    /// Attaches one application-owned protobuf failure detail.
+    ///
+    /// Applications supply only a bounded, safe reason message, never diagnostic
+    /// context or request data. Replacing the detail keeps the envelope bounded
+    /// to one application reason regardless of middleware composition.
+    pub fn with_detail(mut self, detail: wire::ErrorDetail) -> Self {
+        self.body.error.detail = Some((detail.r#type, detail.value));
+        self
     }
 
     /// Creates a stable bad-request response.

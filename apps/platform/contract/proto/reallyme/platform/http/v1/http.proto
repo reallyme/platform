@@ -74,10 +74,18 @@ enum HttpErrorCode {
   internal_server_error = 17;
 }
 
+// The payload is an app-owned protobuf message identified by its full name.
+// This matches Connect's error-detail representation across HTTP and Worker hosts.
+message ErrorDetail {
+  string type = 1;
+  bytes value = 2;
+}
+
 message HttpErrorBody {
   HttpErrorCode code = 1;
   string message = 2;
   optional string request_id = 3 [json_name = "request_id"];
+  repeated ErrorDetail details = 4;
 }
 
 message HttpErrorEnvelope {
@@ -97,4 +105,5 @@ enum ConnectErrorCode {
 message ConnectErrorBody {
   ConnectErrorCode code = 1;
   string message = 2;
+  repeated ErrorDetail details = 3;
 }

@@ -12,12 +12,13 @@
 //! Cloudflare Workers host for `example-app`.
 //!
 //! This crate is intentionally a host adapter, not app behavior. It owns the
-//! `workers-rs` entrypoint and maps Worker requests into the same
+//! WebAssembly entrypoint and maps Worker requests into the same
 //! host-neutral example app use-cases used by native server and transport
 //! adapters.
 
 mod app_adapter;
 mod entrypoint;
+mod environment;
 mod error;
 mod response;
 mod routing;

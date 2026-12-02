@@ -22,6 +22,8 @@ pub enum JetStreamErrorReason {
     PayloadTooLarge,
     /// A caller-supplied deduplication header value was unsafe.
     InvalidMessageId,
+    /// The deterministic message-id hashing operation failed.
+    MessageIdGenerationFailed,
     /// A required synchronization primitive was poisoned.
     SyncPrimitivePoisoned,
     /// JetStream did not acknowledge the publish.
@@ -59,6 +61,9 @@ pub enum JetStreamError {
     /// A caller-supplied deduplication header value was unsafe.
     #[error("jetstream message id is invalid")]
     InvalidMessageId,
+    /// The deterministic message-id hashing operation failed.
+    #[error("jetstream message-id generation failed")]
+    MessageIdGenerationFailed,
     /// A required synchronization primitive was poisoned.
     #[error("jetstream mutex or lock is poisoned")]
     SyncPrimitivePoisoned,
@@ -89,6 +94,7 @@ impl JetStreamError {
             }
             Self::PayloadTooLarge => JetStreamErrorReason::PayloadTooLarge,
             Self::InvalidMessageId => JetStreamErrorReason::InvalidMessageId,
+            Self::MessageIdGenerationFailed => JetStreamErrorReason::MessageIdGenerationFailed,
             Self::SyncPrimitivePoisoned => JetStreamErrorReason::SyncPrimitivePoisoned,
             Self::PublishNotAcknowledged => JetStreamErrorReason::PublishNotAcknowledged,
             Self::PullFailed => JetStreamErrorReason::PullFailed,

@@ -399,7 +399,7 @@ fn consumer_config_new_with_credentials_keeps_url_clean() {
             num_replicas: 1,
             tls_policy: JetStreamTlsPolicy::Disabled,
         },
-        JetStreamCredentials::NKey(SecretString::new("SAMPLESEED".to_string().into())),
+        JetStreamCredentials::Token(SecretString::new("test-consumer-token".to_string().into())),
     );
     assert!(result.is_ok());
     let Ok(config) = result else {
@@ -407,10 +407,10 @@ fn consumer_config_new_with_credentials_keeps_url_clean() {
     };
     assert!(matches!(
         config.credentials(),
-        JetStreamCredentials::NKey(seed) if seed.expose_secret() == "SAMPLESEED"
+        JetStreamCredentials::Token(seed) if seed.expose_secret() == "test-consumer-token"
     ));
     let debug = format!("{config:?}");
-    assert!(!debug.contains("SAMPLESEED"));
+    assert!(!debug.contains("test-consumer-token"));
 }
 
 #[test]

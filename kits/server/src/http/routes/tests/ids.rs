@@ -39,15 +39,21 @@ async fn public_request_id_is_regenerated_even_when_input_is_valid() {
                 .to_str()
                 .expect("header should be visible ascii"),
         )
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_ok();
+    assert_eq!(response.status_code().as_u16(), 200);
     let response_id = response
         .headers()
         .get(X_REQUEST_ID)
         .expect("response request ID should be present");
     assert_ne!(response_id, request_id_header);
-    response.assert_json(&json!({ "request_id": response_id.to_str().expect("ASCII UUID") }));
+    assert_eq!(
+        response
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({ "request_id": response_id.to_str().expect("ASCII UUID") })
+    );
 }
 
 #[tokio::test]
@@ -71,15 +77,21 @@ async fn public_trace_id_is_regenerated_even_when_input_is_valid() {
                 .to_str()
                 .expect("header should be visible ascii"),
         )
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_ok();
+    assert_eq!(response.status_code().as_u16(), 200);
     let response_id = response
         .headers()
         .get(X_TRACE_ID)
         .expect("response trace ID should be present");
     assert_ne!(response_id, trace_id_header);
-    response.assert_json(&json!({ "trace_id": response_id.to_str().expect("ASCII UUID") }));
+    assert_eq!(
+        response
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({ "trace_id": response_id.to_str().expect("ASCII UUID") })
+    );
 }
 
 #[tokio::test]
@@ -98,10 +110,18 @@ async fn internal_listener_preserves_valid_inbound_request_id() {
     let response = TestServer::new(app)
         .get("/echo-request-id")
         .add_header(X_REQUEST_ID, request_id.into_uuid().to_string())
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_ok();
-    response.assert_header(X_REQUEST_ID, request_id.into_uuid().to_string());
+    assert_eq!(response.status_code().as_u16(), 200);
+    assert_eq!(
+        response
+            .headers()
+            .get(X_REQUEST_ID)
+            .expect("header present")
+            .as_bytes(),
+        (request_id.into_uuid().to_string()).as_bytes()
+    );
 }
 
 #[tokio::test]
@@ -116,12 +136,15 @@ async fn malformed_request_id_is_replaced() {
     let response = server
         .get("/echo-request-id")
         .add_header(X_REQUEST_ID, "not-a-valid-uuid")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_ok();
-    response.assert_contains_header(X_REQUEST_ID);
+    assert_eq!(response.status_code().as_u16(), 200);
+    assert!(response.headers().contains_key(X_REQUEST_ID));
 
-    let body = response.json::<serde_json::Value>();
+    let body = response
+        .json::<serde_json::Value>()
+        .expect("valid JSON response");
     let response_request_id = body["request_id"]
         .as_str()
         .expect("response request_id should be present");
@@ -143,12 +166,15 @@ async fn malformed_trace_id_is_replaced() {
     let response = server
         .get("/echo-trace-id")
         .add_header(X_TRACE_ID, "not-a-valid-uuid")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_ok();
-    response.assert_contains_header(X_TRACE_ID);
+    assert_eq!(response.status_code().as_u16(), 200);
+    assert!(response.headers().contains_key(X_TRACE_ID));
 
-    let body = response.json::<serde_json::Value>();
+    let body = response
+        .json::<serde_json::Value>()
+        .expect("valid JSON response");
     let response_trace_id = body["trace_id"]
         .as_str()
         .expect("response trace_id should be present");
@@ -167,9 +193,12 @@ async fn response_correlation_headers_set_by_app_are_not_overwritten() {
     );
     let server = TestServer::new(app);
 
-    let response = server.get("/custom-correlation").await;
+    let response = server
+        .get("/custom-correlation")
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status(StatusCode::NO_CONTENT);
+    assert_eq!(response.status_code(), StatusCode::NO_CONTENT);
     let request_id = response
         .headers()
         .get(X_REQUEST_ID)

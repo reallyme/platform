@@ -14,7 +14,7 @@ reallyme-nats-kit.workspace = true
 reallyme-typesense-kit.workspace = true
 # Deliberately compile both providers: production clients must select ring
 # explicitly rather than rely on rustls' ambiguous process default.
-rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "ring", "std"] }
+rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "ring", "std"] }
 secrecy.workspace = true
 tokio = { workspace = true, features = ["net", "io-util"] }
 

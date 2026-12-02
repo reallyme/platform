@@ -38,14 +38,23 @@ fn metrics_subprocess_worker() {
                 .enable_all()
                 .build()
                 .expect("tokio runtime should build")
-                .block_on(async { server.get(METRICS_PATH).await });
+                .block_on(async { server.get(METRICS_PATH).await.expect("HTTP test exchange") });
 
-            response.assert_status_ok();
-            response.assert_header(
-                header::CONTENT_TYPE,
-                "text/plain; version=0.0.4; charset=utf-8",
+            assert_eq!(response.status_code().as_u16(), 200);
+            assert_eq!(
+                response
+                    .headers()
+                    .get(header::CONTENT_TYPE)
+                    .expect("header present")
+                    .as_bytes(),
+                ("text/plain; version=0.0.4; charset=utf-8").as_bytes()
             );
-            assert!(response.text().contains("# HELP"));
+            assert!(
+                response
+                    .text()
+                    .expect("valid UTF-8 response")
+                    .contains("# HELP")
+            );
         }
         "standard-layer-metrics" => {
             let exporter = install_prometheus_recorder(&test_observability_config())
@@ -62,11 +71,11 @@ fn metrics_subprocess_worker() {
                 .build()
                 .expect("tokio runtime should build")
                 .block_on(async {
-                    let success = server.get("/hello").await;
-                    success.assert_status_ok();
+                    let success = server.get("/hello").await.expect("HTTP test exchange");
+                    assert_eq!(success.status_code().as_u16(), 200);
 
-                    let failure = server.get("/fail").await;
-                    failure.assert_status(StatusCode::INTERNAL_SERVER_ERROR);
+                    let failure = server.get("/fail").await.expect("HTTP test exchange");
+                    assert_eq!(failure.status_code(), StatusCode::INTERNAL_SERVER_ERROR);
 
                     exporter.render()
                 });
@@ -98,8 +107,8 @@ fn metrics_subprocess_worker() {
                 .build()
                 .expect("tokio runtime should build")
                 .block_on(async {
-                    let success = server.get("/hello").await;
-                    success.assert_status_ok();
+                    let success = server.get("/hello").await.expect("HTTP test exchange");
+                    assert_eq!(success.status_code().as_u16(), 200);
                     exporter.render()
                 });
 

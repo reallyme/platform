@@ -29,7 +29,7 @@ application's contract crate, rather than its implementation.
 ## Contracts
 
 Protocol Buffers define Platform-owned application data contracts, API messages,
-and persisted records. Schemas live in `apps/example/contract/proto/` and
+persisted records, shared app metadata, and application failure reasons. Schemas live in `apps/example/contract/proto/` and
 `apps/platform/contract/proto/`. Generated Rust belongs under the owning crate's
 `src/generated/` directory. Do not edit generated files by hand.
 
@@ -43,8 +43,12 @@ ProtoJSON; standalone Tonic gRPC is optional. FoundationDB system records, gRPC
 health, Prometheus metrics, and third-party services retain their upstream wire
 formats. Operator configuration uses JSONC.
 
-The HTTP compatibility schema preserves lowercase enum literals. Its Buf naming
-exceptions apply only to that schema. Validate decoded messages before passing
+Shared app metadata uses ProtoJSON: unset fields and empty lists are omitted.
+Legacy metadata JSON remains readable. Application error details carry the
+app-owned protobuf failure message across native HTTP, Connect, and Worker hosts.
+
+The HTTP and app metadata compatibility schemas preserve lowercase enum literals. Their Buf naming
+exceptions apply only to those schemas. Validate decoded messages before passing
 values to application code; generated types do not enforce domain invariants.
 
 ## Host integration

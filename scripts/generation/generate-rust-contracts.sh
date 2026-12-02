@@ -7,10 +7,11 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly example_contract="apps/example/contract"
 readonly platform_contract="apps/platform/contract"
+readonly app_schema="proto/reallyme/platform/app/v1"
 readonly http_schema="proto/reallyme/platform/http/v1"
 readonly storage_schema="proto/reallyme/platform/storage/v1"
 
-readonly buffa_version=0.1.2
+readonly buffa_version=0.1.3
 for plugin in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
   if ! actual_version="$("${plugin}" --version)" ||
     [[ "${actual_version}" != "${plugin} ${buffa_version}" ]]; then
@@ -41,6 +42,7 @@ done <"${scratch}/paths" | LC_ALL=C sort -u >"${scratch}/repository"
 {
   list_schema_inputs "${example_contract}"
   list_schema_inputs "${platform_contract}" --path "${http_schema}"
+  list_schema_inputs "${platform_contract}" --path "${app_schema}"
   list_schema_inputs "${platform_contract}" --path "${storage_schema}"
 } >"${scratch}/inputs"
 LC_ALL=C sort -u "${scratch}/inputs" >"${scratch}/generation"
@@ -77,6 +79,11 @@ for contract_dir in "${contract_dirs[@]}"; do
     exit 1
   fi
 
+  (cd "${repo_root}/${contract_dir}" &&
+    buf build --as-file-descriptor-set --exclude-imports --disable-symlinks -o '-#format=json') |
+    python3 "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
+      --package-prefix EXAMPLE --output "${generated_dir}/rpc.rs"
+
   contract_parent="${repo_root}/${contract_dir%/contract}"
   license_stamper="${contract_parent}/scripts/stamp-generated-license-headers.py"
   if [[ -f "${license_stamper}" ]]; then
@@ -104,4 +111,5 @@ generate_kit_bindings() {
 }
 
 generate_kit_bindings "${http_schema}" buf.gen.http.yaml kits/app/src/generated
+generate_kit_bindings "${app_schema}" buf.gen.app.yaml kits/app/src/generated/app
 generate_kit_bindings "${storage_schema}" buf.gen.storage.yaml kits/foundationdb/src/generated

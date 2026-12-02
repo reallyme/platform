@@ -9,7 +9,10 @@ use serde::{Deserialize, Serialize};
 /// core behavior to any concrete runtime. Each kind identifies a transport or
 /// host boundary; applications declare only the adapters they implement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(
+    into = "crate::app_contract::AppAdapterKind",
+    try_from = "crate::app_contract::AppAdapterKind"
+)]
 pub enum AppAdapterKind {
     /// Host-neutral core behavior.
     Core,

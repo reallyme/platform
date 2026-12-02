@@ -60,4 +60,10 @@ cargo run -p reallyme-server-kit --example minimal_server
 scripts/conformance/verify-server-kit-feature-separation.sh
 ```
 
+The `testing` feature provides an in-process Tower `TestServer`. Requests and
+JSON/text decoding return typed errors. The default exchange deadline is ten
+seconds and each body is limited to 2 MiB; `TestServer::with_limits` accepts
+explicit limits. It does not open a socket. Use Reqwest for listener integration
+tests that need transport behavior.
+
 See [Building and testing](../../docs/guides/validation.md) for workspace checks.

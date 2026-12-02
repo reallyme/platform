@@ -8,7 +8,11 @@
 //! crate so DTOs and RPC service traits have one canonical owner.
 
 /// Canonical protobuf package for the example app.
-pub const EXAMPLE_PROTO_PACKAGE: &str = "reallyme.example.v1";
+pub use rpc::EXAMPLE_PROTO_PACKAGE;
+
+/// Generated RPC identity constants available without transport features.
+#[path = "generated/rpc.rs"]
+pub mod rpc;
 
 /// Generated Connect service stubs for the example app.
 #[allow(missing_docs)]
@@ -18,6 +22,5 @@ pub mod connect;
 
 /// Generated Buffa protobuf message and view types for the example app.
 #[allow(missing_docs)]
-#[cfg(feature = "proto")]
 #[path = "generated/buffa/mod.rs"]
 pub mod proto;

@@ -20,6 +20,10 @@ use crate::registration::AppDependency;
 /// Axum routers, tonic services, listener sockets, shutdown tokens, or task
 /// handles.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppDescriptor",
+    try_from = "crate::app_contract::AppDescriptor"
+)]
 pub struct AppDescriptor {
     metadata: AppMetadata,
     config_source: Option<AppConfigSource>,

@@ -271,3 +271,33 @@ fn worker_host_error_response_shape_is_stable() {
         })
     );
 }
+
+#[test]
+fn worker_and_native_application_reasons_share_the_same_protobuf_contract() {
+    use buffa::{Message as _, MessageName as _};
+    use example_app::app::ExampleAppErrorKind;
+    use reallyme_example_contract::generated::proto::reallyme::example::v1::Failure;
+    for kind in [
+        ExampleAppErrorKind::HelloDisabled,
+        ExampleAppErrorKind::MetricConfigurationInvalid,
+        ExampleAppErrorKind::DeadlineExceeded,
+    ] {
+        let detail = crate::error::app_failure_detail(ExampleWorkerHostError::App { kind })
+            .expect("bounded enum detail")
+            .expect("application reason");
+        let http = crate::response::http_error_envelope_with_detail(
+            WorkerPublicErrorCode::Forbidden,
+            "Forbidden",
+            Some(detail.clone()),
+        );
+        let decoded =
+            Failure::decode(&mut http.error.details[0].value.as_slice()).expect("protobuf");
+        assert_eq!(detail.r#type, Failure::FULL_NAME);
+        assert_eq!(decoded.reason.as_known(), Some(kind.reason()));
+    }
+    assert!(
+        crate::error::app_failure_detail(ExampleWorkerHostError::InvalidConfiguration)
+            .expect("host classification")
+            .is_none()
+    );
+}

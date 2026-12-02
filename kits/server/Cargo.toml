@@ -30,14 +30,13 @@ http = [
     "dep:tower-http",
 ]
 metrics = ["dep:metrics", "dep:metrics-exporter-prometheus", "dep:metrics-util"]
-testing = ["http", "dep:axum-test"]
+testing = ["http", "dep:bytes", "tower/util"]
 tonic-grpc = ["http", "dep:tonic", "dep:tonic-health", "dep:tonic-reflection"]
 websocket = ["http", "axum/ws", "dep:bytes", "dep:futures-util", "dep:tungstenite"]
 
 [dependencies]
 buffa-types.workspace = true
 axum = { workspace = true, optional = true }
-axum-test = { workspace = true, optional = true }
 http-body = { workspace = true, optional = true }
 http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, optional = true }
@@ -70,7 +69,6 @@ zeroize.workspace = true
 
 [dev-dependencies]
 hyper = { workspace = true, features = ["client"] }
-axum-test.workspace = true
 futures-util.workspace = true
 tokio-tungstenite.workspace = true
 tonic-prost.workspace = true

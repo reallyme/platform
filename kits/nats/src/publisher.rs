@@ -293,8 +293,23 @@ where
         payload: impl Into<Bytes>,
     ) -> Result<JetStreamPublishAck, JetStreamError> {
         let payload = payload.into();
+        if !self.config.enabled() {
+            return Err(JetStreamError::Disabled);
+        }
+        if payload.len() > self.config.max_payload_bytes() {
+            return Err(JetStreamError::PayloadTooLarge);
+        }
         let message_id =
-            deterministic_message_id_for_payload(self.config.subject(), payload.as_ref());
+            deterministic_message_id_for_payload(self.config.subject(), payload.as_ref()).map_err(
+                |reason| match reason {
+                    crate::message_id::MessageIdErrorReason::InputTooLarge => {
+                        JetStreamError::PayloadTooLarge
+                    }
+                    crate::message_id::MessageIdErrorReason::HashFailed => {
+                        JetStreamError::MessageIdGenerationFailed
+                    }
+                },
+            )?;
 
         self.publish_bytes(payload, Some(message_id.as_str())).await
     }

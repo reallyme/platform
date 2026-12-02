@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_codec::hex::bytes_to_lower_hex;
 use reallyme_crypto::core::MacAlgorithm;
 use reallyme_crypto::hmac::{HmacKey, authenticate};
 use reallyme_crypto::sha2;
@@ -403,22 +404,12 @@ fn hmac_bytes(key: &[u8], message: &[u8]) -> Result<Zeroizing<Vec<u8>>, S3Storag
 }
 
 pub(crate) fn hmac_hex(key: &[u8], message: &[u8]) -> Result<String, S3StorageError> {
-    hmac_bytes(key, message).map(|bytes| hex_encode(bytes.as_slice()))
+    hmac_bytes(key, message).map(|bytes| bytes_to_lower_hex(bytes.as_slice()))
 }
 
 pub(crate) fn sha256_hex(payload: &[u8]) -> String {
     let digest = sha2::digest(payload);
-    hex_encode(digest.as_bytes())
-}
-
-fn hex_encode(bytes: &[u8]) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut value = String::new();
-    for byte in bytes {
-        value.push(char::from(HEX[usize::from(byte >> 4)]));
-        value.push(char::from(HEX[usize::from(byte & 0x0f)]));
-    }
-    value
+    bytes_to_lower_hex(digest.as_bytes())
 }
 
 #[cfg(test)]

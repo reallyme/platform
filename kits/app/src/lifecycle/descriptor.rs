@@ -7,6 +7,10 @@ use super::AppLifecycleName;
 
 /// Host-neutral descriptor for an app startup check.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppStartupCheckDescriptor",
+    try_from = "crate::app_contract::AppStartupCheckDescriptor"
+)]
 pub struct AppStartupCheckDescriptor {
     name: AppLifecycleName,
 }
@@ -25,6 +29,10 @@ impl AppStartupCheckDescriptor {
 
 /// Host-neutral descriptor for an app background task.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppBackgroundTaskDescriptor",
+    try_from = "crate::app_contract::AppBackgroundTaskDescriptor"
+)]
 pub struct AppBackgroundTaskDescriptor {
     name: AppLifecycleName,
 }
@@ -43,6 +51,10 @@ impl AppBackgroundTaskDescriptor {
 
 /// Host-neutral descriptor for an app cleanup hook.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppCleanupHookDescriptor",
+    try_from = "crate::app_contract::AppCleanupHookDescriptor"
+)]
 pub struct AppCleanupHookDescriptor {
     name: AppLifecycleName,
 }

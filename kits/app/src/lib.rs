@@ -17,6 +17,8 @@
 
 pub mod adapters;
 pub mod app;
+/// Protobuf application metadata and error classification contracts.
+pub mod app_contract;
 pub mod auth;
 pub mod config;
 pub mod contract;
@@ -25,6 +27,9 @@ pub mod error;
 #[cfg(feature = "http-contract")]
 #[allow(missing_docs)]
 mod generated;
+#[allow(missing_docs)]
+#[path = "generated/app/mod.rs"]
+mod generated_app;
 pub mod health;
 #[cfg(feature = "http-contract")]
 /// Generated wire models shared by native and edge HTTP adapters.
@@ -35,6 +40,7 @@ pub mod metrics;
 mod name_validator;
 pub mod ports;
 pub mod registration;
+mod wire_contract;
 
 #[cfg(feature = "native-http")]
 pub use adapters::{

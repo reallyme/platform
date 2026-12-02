@@ -12,6 +12,10 @@ use crate::metadata::AppMetadata;
 /// not register routes, bind listeners, or start work; concrete hosts decide
 /// how to adapt the descriptor into their runtime model.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppRegistration",
+    try_from = "crate::app_contract::AppRegistration"
+)]
 pub struct AppRegistration {
     metadata: AppMetadata,
     dependencies: Vec<AppDependency>,

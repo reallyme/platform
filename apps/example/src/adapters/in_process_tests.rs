@@ -21,3 +21,16 @@ async fn in_process_port_calls_same_app_core() {
 
     assert_eq!(response.body(), "hello from example-app");
 }
+
+#[test]
+fn in_process_errors_preserve_application_reasons() {
+    use crate::app::ExampleAppError;
+    for error in [
+        ExampleAppError::HelloDisabled,
+        ExampleAppError::MetricConfigurationInvalid,
+        ExampleAppError::DeadlineExceeded,
+    ] {
+        let contract = super::map_example_app_error_to_contract_error(error);
+        assert_eq!(contract.reason(), error.kind().reason());
+    }
+}

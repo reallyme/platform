@@ -9,7 +9,7 @@ Install the pinned pnpm version from `package.json`, then:
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo install worker-build --version '=0.9.0' --locked
+cargo install wasm-bindgen-cli --version '=0.2.130' --locked
 cd workers/example
 pnpm install --frozen-lockfile
 printf "EXAMPLE_APP_CONFIG_JSONC='%s'\n" "$(jq -c . ../../apps/example/config/local.jsonc)" > .dev.vars
@@ -51,7 +51,10 @@ pnpm worker:check
 pnpm deploy
 ```
 
-`worker:check` builds the deployment bundle without uploading it. To check the
+`worker:check` builds the deployment bundle without uploading it. The Rust host
+uses standard Web APIs with bounded body reads and a 30-second exchange deadline.
+Run `pnpm typecheck` and `pnpm test` after building to validate the TypeScript
+entrypoint and local workerd behavior. To check the
 Rust host from the repository root:
 
 ```sh

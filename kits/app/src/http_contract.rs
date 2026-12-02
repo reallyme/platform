@@ -4,7 +4,7 @@
 //! The generated first-party HTTP wire types.
 
 pub use crate::generated::reallyme::platform::http::v1::{
-    ConnectErrorBody, ConnectErrorCode, HealthKind, HealthResponse, HealthStatus, HttpErrorBody,
-    HttpErrorCode, HttpErrorEnvelope, LivenessState, ReadinessState, VersionResponse,
-    WorkerHealthResponse,
+    ConnectErrorBody, ConnectErrorCode, ErrorDetail, HealthKind, HealthResponse, HealthStatus,
+    HttpErrorBody, HttpErrorCode, HttpErrorEnvelope, LivenessState, ReadinessState,
+    VersionResponse, WorkerHealthResponse,
 };

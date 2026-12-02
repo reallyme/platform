@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use buffa::Enumeration as _;
 use reallyme_app_kit::{
     AppErrorCategory, AppErrorCode, AppErrorContract, AppErrorRetryDisposition,
 };
+use reallyme_example_contract::generated::proto::reallyme::example::v1::{Failure, FailureReason};
 use thiserror::Error;
 
 /// Low-cardinality example app error kind.
@@ -41,17 +43,17 @@ impl ExampleAppError {
         }
     }
 
+    /// Returns the protobuf failure shared by all application adapters.
+    pub fn failure(self) -> Failure {
+        Failure {
+            reason: self.kind().reason().into(),
+            ..Default::default()
+        }
+    }
+
     /// Returns the host-neutral public app error contract.
-    ///
-    /// The hardcoded error code below is static and does not fail at runtime in this
-    /// application today, but callers retain compatibility with the fallible
-    /// constructor until const-validated kit constructors are introduced.
     pub fn contract(self) -> Result<AppErrorContract, reallyme_app_kit::AppKitError> {
-        let code = match self {
-            Self::HelloDisabled => AppErrorCode::new("hello_disabled")?,
-            Self::MetricConfigurationInvalid => AppErrorCode::new("metric_configuration_invalid")?,
-            Self::DeadlineExceeded => AppErrorCode::new("deadline_exceeded")?,
-        };
+        let code = AppErrorCode::new(self.kind().reason().proto_name())?;
 
         let category = match self {
             Self::HelloDisabled => AppErrorCategory::PermissionDenied,
@@ -64,5 +66,16 @@ impl ExampleAppError {
             category,
             AppErrorRetryDisposition::NotRetryable,
         ))
+    }
+}
+
+impl ExampleAppErrorKind {
+    /// Returns the authoritative protobuf reason for this failure.
+    pub const fn reason(self) -> FailureReason {
+        match self {
+            Self::HelloDisabled => FailureReason::HelloDisabled,
+            Self::MetricConfigurationInvalid => FailureReason::MetricConfigurationInvalid,
+            Self::DeadlineExceeded => FailureReason::DeadlineExceeded,
+        }
     }
 }

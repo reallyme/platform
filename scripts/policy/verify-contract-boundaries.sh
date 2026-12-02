@@ -42,4 +42,8 @@ if rg -n '#\[path = "generated/' apps/example/src \
   status=1
 fi
 
+if ! python3 scripts/policy/verify-protobuf-boundaries.py; then
+  status=1
+fi
+
 exit "${status}"

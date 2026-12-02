@@ -12,15 +12,21 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[package.metadata.cargo-machete]
+# The async wasm-bindgen entrypoint expands to this crate's executor API.
+ignored = ["wasm-bindgen-futures"]
+
 [dependencies]
 buffa.workspace = true
-futures-util.workspace = true
-reallyme-app-kit = { workspace = true, features = ["http-contract"] }
+reallyme-app-kit = { workspace = true, features = ["http-contract", "worker-http"] }
 example-app = { workspace = true, default-features = false, features = ["contract"] }
 reallyme-example-contract = { workspace = true, features = ["proto"] }
 subtle.workspace = true
 thiserror.workspace = true
-worker.workspace = true
+js-sys.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-sys.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]

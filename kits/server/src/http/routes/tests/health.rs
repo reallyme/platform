@@ -15,35 +15,58 @@ async fn health_and_ready_routes_return_stable_responses() {
         .route(READYZ_PATH, readyz_route(readiness.clone()));
     let server = TestServer::new(app);
 
-    let healthz = server.get(HEALTHZ_PATH).await;
-    healthz.assert_status_ok();
-    healthz.assert_json(&json!({
-        "kind": "liveness",
-        "status": "serving",
-        "liveness": "live"
-    }));
+    let healthz = server.get(HEALTHZ_PATH).await.expect("HTTP test exchange");
+    assert_eq!(healthz.status_code().as_u16(), 200);
+    assert_eq!(
+        healthz
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({
+            "kind": "liveness",
+            "status": "serving",
+            "liveness": "live"
+        })
+    );
 
-    let readyz_initial = server.get(READYZ_PATH).await;
-    readyz_initial.assert_status_service_unavailable();
-    readyz_initial.assert_json(&json!({
-        "kind": "readiness",
-        "status": "not_serving",
-        "readiness": "not_ready"
-    }));
+    let readyz_initial = server.get(READYZ_PATH).await.expect("HTTP test exchange");
+    assert_eq!(readyz_initial.status_code().as_u16(), 503);
+    assert_eq!(
+        readyz_initial
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({
+            "kind": "readiness",
+            "status": "not_serving",
+            "readiness": "not_ready"
+        })
+    );
 
     readiness.mark_ready();
 
-    let readyz_ready = server.get(READYZ_PATH).await;
-    readyz_ready.assert_status_ok();
-    readyz_ready.assert_json(&json!({
-        "kind": "readiness",
-        "status": "serving",
-        "readiness": "ready"
-    }));
+    let readyz_ready = server.get(READYZ_PATH).await.expect("HTTP test exchange");
+    assert_eq!(readyz_ready.status_code().as_u16(), 200);
+    assert_eq!(
+        readyz_ready
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({
+            "kind": "readiness",
+            "status": "serving",
+            "readiness": "ready"
+        })
+    );
 
     readiness.set_app_health(false);
-    let app_not_ready = server.get(READYZ_PATH).await;
-    app_not_ready.assert_status_service_unavailable();
+    let app_not_ready = server.get(READYZ_PATH).await.expect("HTTP test exchange");
+    assert_eq!(app_not_ready.status_code().as_u16(), 503);
     readiness.set_app_health(true);
-    server.get(READYZ_PATH).await.assert_status_ok();
+    assert_eq!(
+        server
+            .get(READYZ_PATH)
+            .await
+            .expect("HTTP test exchange")
+            .status_code()
+            .as_u16(),
+        200
+    );
 }

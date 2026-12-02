@@ -89,9 +89,7 @@ pub use settings::{
     RequestTimeout, TimeoutConfig,
 };
 #[cfg(feature = "testing")]
-pub use testing::{
-    TestRequest, TestResponse, TestServer, TestServerBuilder, TestServerConfig, Transport,
-};
+pub use testing::{TestHttpErrorReason, TestRequest, TestResponse, TestServer};
 pub use visibility::{
     HttpAuthPolicyName, HttpListenerIdentity, HttpListenerName, HttpListenerVisibility,
     HttpRateLimitTierName, HttpRouteMatchKind, HttpRoutePolicyError, HttpRoutePolicyErrorReason,

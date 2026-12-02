@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Host-neutral hello request.
+/// In-process domain request; the protobuf schema owns the serialized shape.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct HelloRequest;
 
-/// Host-neutral hello response.
+/// In-process response; adapters map it into the generated protobuf response.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HelloResponse {
     body: &'static str,

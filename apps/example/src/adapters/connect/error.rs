@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use connectrpc::{ConnectError, ErrorCode};
+use buffa::MessageName as _;
+use connectrpc::{ConnectError, ErrorCode, ErrorDetail};
 use reallyme_app_kit::AppErrorCategory;
 
 const FORBIDDEN_MESSAGE: &str = "Hello is disabled";
@@ -11,6 +12,7 @@ const INTERNAL_MESSAGE: &str = "Internal server error";
 pub(super) fn map_example_app_error_to_connect_error(
     error: crate::app::ExampleAppError,
 ) -> ConnectError {
+    let failure = error.failure();
     let Ok(contract) = error.contract() else {
         return ConnectError::new(ErrorCode::Internal, INTERNAL_MESSAGE);
     };
@@ -27,7 +29,11 @@ pub(super) fn map_example_app_error_to_connect_error(
         AppErrorCategory::DeadlineExceeded => (ErrorCode::DeadlineExceeded, REQUEST_FAILED_MESSAGE),
         AppErrorCategory::Internal => (ErrorCode::Internal, INTERNAL_MESSAGE),
     };
-    ConnectError::new(code, message)
+    // Failure contains one finite enum field, so its encoded size is bounded.
+    ConnectError::new(code, message).with_detail(ErrorDetail::from_message(
+        reallyme_example_contract::generated::proto::reallyme::example::v1::Failure::FULL_NAME,
+        &failure,
+    ))
 }
 
 #[cfg(test)]

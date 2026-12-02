@@ -1,12 +1,18 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! HTTP transport testing helpers built on `axum-test`.
-//!
-//! These helpers are intended for service and infrastructure tests that need to
-//! exercise Axum routes end-to-end without hand-writing low-level request and
-//! response plumbing.
+//! Bounded, in-process HTTP testing through Tower's service interface.
 
-pub use axum_test::{
-    TestRequest, TestResponse, TestServer, TestServerBuilder, TestServerConfig, Transport,
-};
+mod body;
+mod client;
+mod error;
+mod request;
+mod response;
+
+pub use client::TestServer;
+pub use error::TestHttpErrorReason;
+pub use request::TestRequest;
+pub use response::TestResponse;
+
+#[cfg(test)]
+mod tests;

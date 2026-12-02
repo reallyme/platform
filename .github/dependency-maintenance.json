@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "exceptions": [
+    {
+      "kind": "requirement",
+      "path": "kits/server/Cargo.toml",
+      "name": "tungstenite",
+      "current": "^0.29.0",
+      "latest": "0.30.0",
+      "reason": "Axum 0.8.9 needs this error type for tested frame-limit close codes; update with Axum.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "slh-dsa",
+      "current": "0.2.0-rc.5",
+      "latest": "0.1.0",
+      "reason": "Unused SLH-DSA lock entry from Crypto backend features; member policy restricts HMAC/SHA-2.",
+      "expires": "2027-01-01"
+    }
+  ]
+}

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use async_nats::jetstream::consumer::{DeliverPolicy, ReplayPolicy};
@@ -9,6 +8,7 @@ use secrecy::SecretString;
 
 use crate::error::JetStreamError;
 
+mod client_identity;
 mod connection;
 mod validation;
 
@@ -20,6 +20,8 @@ use validation::{
     redact_nats_url, validate_component, validate_filter_subject, validate_nats_url,
     validate_publish_subject,
 };
+
+pub use client_identity::JetStreamClientIdentity;
 
 const MAX_NATS_URL_BYTES: usize = 2_048;
 const MAX_STREAM_NAME_BYTES: usize = 255;
@@ -48,17 +50,8 @@ pub enum JetStreamCredentials {
     None,
     /// Authenticate with a NATS token.
     Token(SecretString),
-    /// Authenticate with a JWT and NKey signing key.
-    Jwt {
-        /// Unverified JWT claim.
-        jwt: SecretString,
-        /// NKey seed used to sign the server challenge.
-        nkey_seed: SecretString,
-    },
-    /// Authenticate with an NKey seed.
-    NKey(SecretString),
-    /// Authenticate by loading a credentials file.
-    CredentialsFile(PathBuf),
+    /// Authenticate using a TLS client certificate and its private signing key.
+    MutualTls(JetStreamClientIdentity),
 }
 
 impl std::fmt::Debug for JetStreamCredentials {
@@ -68,14 +61,13 @@ impl std::fmt::Debug for JetStreamCredentials {
                 .debug_struct("JetStreamCredentials")
                 .field("kind", &"none")
                 .finish(),
-            Self::Token(_) | Self::Jwt { .. } | Self::NKey(_) => formatter
+            Self::Token(_) => formatter
                 .debug_struct("JetStreamCredentials")
                 .field("kind", &"redacted")
                 .finish(),
-            Self::CredentialsFile(path) => formatter
+            Self::MutualTls(_) => formatter
                 .debug_struct("JetStreamCredentials")
-                .field("kind", &"credentials_file")
-                .field("path", &path)
+                .field("kind", &"mutual_tls")
                 .finish(),
         }
     }
@@ -468,3 +460,7 @@ impl JetStreamConsumerConfig {
 #[cfg(test)]
 #[path = "config/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "config/mutual_tls_tests.rs"]
+mod mutual_tls_tests;

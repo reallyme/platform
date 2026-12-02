@@ -38,15 +38,23 @@ async fn json_error_response_round_trips_over_http() {
     let app = Router::new().route("/bad-request", get(bad_request_route));
     let server = TestServer::new(app);
 
-    let response = server.get("/bad-request").await;
+    let response = server
+        .get("/bad-request")
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_bad_request();
-    response.assert_json(&json!({
-        "error": {
-            "code": "bad_request",
-            "message": "Bad request"
-        }
-    }));
+    assert_eq!(response.status_code().as_u16(), 400);
+    assert_eq!(
+        response
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({
+            "error": {
+                "code": "bad_request",
+                "message": "Bad request"
+            }
+        })
+    );
 }
 
 #[test]

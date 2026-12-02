@@ -22,14 +22,7 @@ fail_matches() {
   fi
 }
 
-if ! rg -n '^reallyme-crypto = \{ version = "=0\.4\.2", default-features = false, features = \["native", "dispatch", "ed25519", "hmac", "jwk", "p256", "rsa", "sha2"\] \}' Cargo.toml >/dev/null; then
-  printf 'workspace reallyme-crypto dependency must stay pinned to crates.io version 0.4.2 with the audited platform feature set\n' >&2
-  status=1
-fi
-
-if rg -q '^reallyme-codec\s*=' Cargo.toml &&
-  ! rg -q '^reallyme-codec = \{ version = "=0\.4\.3", default-features = false \}' Cargo.toml; then
-  printf 'workspace reallyme-codec dependency must use the audited crates.io version 0.4.3\n' >&2
+if ! python3 scripts/policy/verify-reallyme-dependencies.py; then
   status=1
 fi
 

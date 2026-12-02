@@ -17,7 +17,7 @@ include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE-MIT", "/LICENS
 [features]
 default = ["native-client"]
 native-client = ["dep:futures-util", "dep:reqwest", "dep:rustls", "dep:rustls-native-certs", "dep:webpki-roots"]
-worker-client = ["dep:futures-util", "dep:worker"]
+worker-client = ["dep:reallyme-app-kit", "reallyme-app-kit/worker-http", "dep:js-sys", "dep:web-sys"]
 
 [dependencies]
 rustls = { workspace = true, optional = true }
@@ -26,11 +26,14 @@ webpki-roots = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true, features = ["stream"] }
 secrecy = { workspace = true }
+reallyme-codec = { workspace = true }
 thiserror = { workspace = true }
 time = { workspace = true }
 url = { workspace = true }
 zeroize = { workspace = true }
-worker = { workspace = true, optional = true }
+reallyme-app-kit = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+web-sys = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 reallyme-crypto = { workspace = true, features = ["native", "hmac", "sha2"] }

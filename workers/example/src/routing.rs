@@ -4,14 +4,16 @@
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use crate::environment::Env;
 use buffa::Message as _;
 use example_app::app::{ExampleAppContext, context_from_config_document};
 use example_app::ports::ExamplePorts;
-use futures_util::StreamExt;
 use reallyme_app_kit::AppHealthStatus;
+use reallyme_app_kit::adapters::http::worker::{
+    Method, Request, Response, ResponseBuilder, Result, WorkerHttpErrorReason,
+};
 use reallyme_example_contract::generated::proto::reallyme::example::v1::HelloRequest;
 use subtle::ConstantTimeEq;
-use worker::{Env, Method, Request, Response, ResponseBuilder, Result};
 use zeroize::Zeroizing;
 
 use crate::app_adapter::{EXAMPLE_WORKER_HELLO_PATH, ExampleWorkerMethod, handle_worker_request};
@@ -53,9 +55,9 @@ pub(crate) async fn route_worker_request(req: &mut Request, env: &Env) -> Result
     {
         let requested_method = req.headers().get("access-control-request-method")?;
         if let Some(requested_method) = requested_method.as_deref()
-            && Some(requested_method) == allowed_method_for_path(req.path().as_str())
+            && Some(requested_method) == allowed_method_for_path(req.path())
         {
-            let mut response = ResponseBuilder::new().with_status(204).empty();
+            let mut response = ResponseBuilder::new()?.with_status(204).empty()?;
             response
                 .headers_mut()
                 .set("access-control-allow-methods", requested_method)?;
@@ -108,7 +110,7 @@ async fn route_worker_request_inner(req: &mut Request, env: &Env) -> Result<Resp
     if path == reallyme_example_contract::EXAMPLE_HELLO_RPC_PATH && method == Method::Post {
         return route_connect_request(req, env).await;
     }
-    if is_known_app_path(path.as_str()) {
+    if is_known_app_path(path) {
         let allow = if path == EXAMPLE_WORKER_HELLO_PATH {
             "GET"
         } else {
@@ -123,7 +125,7 @@ async fn route_worker_request_inner(req: &mut Request, env: &Env) -> Result<Resp
             Ok(context) => context,
             Err(error) => return map_worker_error(error),
         };
-        return match route_example_app(context, method_to_worker_method(&method), path.as_str()) {
+        return match route_example_app(context, method_to_worker_method(&method), path) {
             Ok(Some(response)) => response.into_worker_response(),
             Ok(None) => method_not_allowed_response(allow),
             Err(error) => map_worker_error(error),
@@ -176,6 +178,13 @@ async fn route_connect_request(req: &mut Request, env: &Env) -> Result<Response>
                 WorkerConnectErrorCode::InvalidArgument,
                 INVALID_REQUEST_MESSAGE,
                 400,
+            );
+        }
+        Err(ConnectBodyError::Timeout) => {
+            return connect_error_response(
+                WorkerConnectErrorCode::DeadlineExceeded,
+                UNAVAILABLE_MESSAGE,
+                504,
             );
         }
     };
@@ -244,11 +253,12 @@ pub(crate) fn is_valid_hello_request(body: &[u8]) -> bool {
 enum ConnectBodyError {
     Invalid,
     TooLarge,
+    Timeout,
 }
 
 async fn read_bounded_connect_body(
     req: &mut Request,
-) -> core::result::Result<Vec<u8>, ConnectBodyError> {
+) -> core::result::Result<Zeroizing<Vec<u8>>, ConnectBodyError> {
     let declared_length = req
         .headers()
         .get("content-length")
@@ -263,23 +273,14 @@ async fn read_bounded_connect_body(
         return Err(ConnectBodyError::TooLarge);
     }
 
-    let mut stream = match req.stream() {
-        Ok(stream) => stream,
-        Err(_) if declared_length.unwrap_or(0) == 0 => return Ok(Vec::new()),
-        Err(_) => return Err(ConnectBodyError::Invalid),
-    };
-    let mut body = Vec::with_capacity(declared_length.unwrap_or(0));
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|_| ConnectBodyError::Invalid)?;
-        let new_length = body
-            .len()
-            .checked_add(chunk.len())
-            .ok_or(ConnectBodyError::TooLarge)?;
-        if new_length > MAX_CONNECT_REQUEST_BYTES {
-            return Err(ConnectBodyError::TooLarge);
-        }
-        body.extend_from_slice(&chunk);
-    }
+    let body = req
+        .bytes(MAX_CONNECT_REQUEST_BYTES)
+        .await
+        .map_err(|reason| match reason {
+            WorkerHttpErrorReason::BodyTooLarge => ConnectBodyError::TooLarge,
+            WorkerHttpErrorReason::Timeout => ConnectBodyError::Timeout,
+            _ => ConnectBodyError::Invalid,
+        })?;
     if declared_length.is_some_and(|length| length != body.len()) {
         return Err(ConnectBodyError::Invalid);
     }
@@ -306,11 +307,11 @@ pub(crate) fn route_example_app_with_deadline(
 fn route_operational(req: &Request, env: &Env) -> Result<Response> {
     let method = req.method();
     let path = req.path();
-    if is_known_operational_path(path.as_str()) && !authorized_operational_probe(req, env)? {
+    if is_known_operational_path(path) && !authorized_operational_probe(req, env)? {
         return stable_error_response(WorkerPublicErrorCode::Forbidden, FORBIDDEN_MESSAGE, 403);
     }
 
-    match (method, path.as_str()) {
+    match (method, path) {
         (Method::Get, "/healthz") => worker_health_response(),
         (Method::Get, "/readyz") => match example_context(env) {
             Ok(context)
@@ -337,7 +338,7 @@ fn authorized_operational_probe(req: &Request, env: &Env) -> Result<bool> {
     };
     let authorization = Zeroizing::new(authorization);
     let expected = match env.secret(OPERATIONAL_PROBE_TOKEN_BINDING) {
-        Ok(secret) => Zeroizing::new(secret.to_string()),
+        Ok(secret) => secret,
         Err(_) => return Ok(false),
     };
     Ok(valid_operational_probe_header(&authorization, &expected))
@@ -387,7 +388,7 @@ fn example_state(
             let config = env
                 .var(APP_CONFIG_BINDING)
                 .map_err(|_| ExampleWorkerHostError::InvalidConfiguration)?;
-            let document = example_app::app::parse_example_app_config_document(&config.to_string())
+            let document = example_app::app::parse_example_app_config_document(&config)
                 .map_err(|_| ExampleWorkerHostError::InvalidConfiguration)?;
             Ok(ExampleWorkerState {
                 allowed_origins: document

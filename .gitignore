@@ -132,7 +132,13 @@ proptest-regressions/
 *.profraw
 *.d
 
-/AGENTS.md
+AGENTS.md
 /agents.md
-/.claude/
-/.codex/
+.claude/
+.codex/
+.local/
+.build/
+
+# Python validation caches
+__pycache__/
+*.py[cod]

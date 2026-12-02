@@ -13,7 +13,8 @@ const MAX_APP_ERROR_CODE_BYTES: usize = 128;
 
 /// Validated stable app error code.
 ///
-/// Concrete app crates define their own error catalogs using this primitive.
+/// App crates derive error catalogs from their protobuf reason enums and use
+/// this primitive for public transport mappings.
 /// Codes must be low-cardinality and safe to expose through transport-specific
 /// public error mappings.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -68,7 +69,10 @@ impl<'de> Deserialize<'de> for AppErrorCode {
 
 /// Stable app error category for public mapping layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(
+    into = "crate::app_contract::AppErrorCategory",
+    try_from = "crate::app_contract::AppErrorCategory"
+)]
 pub enum AppErrorCategory {
     /// Caller supplied invalid input.
     InvalidRequest,
@@ -92,7 +96,10 @@ pub enum AppErrorCategory {
 
 /// Retry guidance for app errors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(
+    into = "crate::app_contract::AppErrorRetryDisposition",
+    try_from = "crate::app_contract::AppErrorRetryDisposition"
+)]
 pub enum AppErrorRetryDisposition {
     /// Retrying without a state/config/input change is not expected to help.
     NotRetryable,
@@ -106,6 +113,10 @@ pub enum AppErrorRetryDisposition {
 /// context. Transport adapters map it to HTTP, gRPC, Connect RPC, or Worker
 /// error responses without leaking internals.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppErrorContract",
+    try_from = "crate::app_contract::AppErrorContract"
+)]
 pub struct AppErrorContract {
     code: AppErrorCode,
     category: AppErrorCategory,

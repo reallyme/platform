@@ -36,9 +36,9 @@ fn map_example_app_error_to_contract_error(
     error: crate::app::ExampleAppError,
 ) -> ExampleContractError {
     match error {
-        crate::app::ExampleAppError::HelloDisabled => ExampleContractError::PermissionDenied,
+        crate::app::ExampleAppError::HelloDisabled => ExampleContractError::HelloDisabled,
         crate::app::ExampleAppError::MetricConfigurationInvalid => {
-            ExampleContractError::Unavailable
+            ExampleContractError::MetricConfigurationInvalid
         }
         crate::app::ExampleAppError::DeadlineExceeded => ExampleContractError::DeadlineExceeded,
     }

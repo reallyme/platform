@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.5.0
+
+- Replace JWT, NKey seed, and credentials-file NATS authentication with
+  `JetStreamCredentials::MutualTls`. Migrate broker identities and permissions
+  to certificate mapping before upgrading; token authentication remains supported.
+- Replace the Worker SDK with a WebAssembly adapter using standard Web APIs.
+  Worker builds require `wasm-bindgen-cli` 0.2.130. Body reads enforce byte,
+  frame and time limits; cancelled exchanges cancel their host streams.
+- Replace server-kit HTTP testing re-exports with a bounded Tower transport.
+  Requests return `Result<TestResponse, TestHttpErrorReason>`; use explicit
+  assertions and handle JSON/text decoding errors. `TestServerBuilder`,
+  `TestServerConfig` and `Transport` are removed. Use Reqwest for listener tests.
+
+- Define shared app metadata and application failure reasons in protobuf schemas.
+  Metadata JSON follows ProtoJSON omission rules; legacy JSON remains readable.
+- Include protobuf failure details in native HTTP, Connect and Worker application
+  errors. Regenerate HTTP bindings for clients that reject unknown JSON fields.
+  In-process example errors distinguish disabled operations and invalid
+  metric configuration; update exhaustive `ExampleContractError` and
+  `ExampleContractErrorKind` matches.
+- Generate RPC identity constants from protobuf descriptors and use ReallyMe
+  Buffa 0.1.3 throughout generated contracts and Connect transport.
+- Update ReallyMe Crypto to 0.5.1 and Codec to 0.4.7, accepting later compatible
+  patches. Update async-nats to 0.53 and permit plaintext loopback connections
+  only under the explicitly disabled TLS policy.
+- Message-ID helpers stream through a zeroizing hasher and return
+  `Result<String, MessageIdErrorReason>`; callers must propagate or handle errors.
+  Existing message IDs and S3 signature encodings are unchanged.
+  Update exhaustive `JetStreamError` and `JetStreamErrorReason` matches for
+  `MessageIdGenerationFailed`.
+
 ## 0.4.0
 
 - Use ReallyMe Buffa 0.1.2 for generated contracts and the example Connect

@@ -88,3 +88,42 @@ async fn plaintext_seed_does_not_follow_discovered_server_with_token() {
     );
     drop(client);
 }
+
+#[tokio::test]
+async fn required_tls_does_not_send_token_to_plaintext_seed() {
+    let seed = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("seed listener binds");
+    let address = seed.local_addr().expect("seed address");
+    let seed_task = tokio::spawn(async move {
+        let (mut stream, _) = seed.accept().await.expect("seed accepts client");
+        // The seed explicitly offers no TLS. Authentication must not start.
+        stream
+            .write_all(b"INFO {\"server_id\":\"plaintext\",\"version\":\"2.10.0\"}\r\n")
+            .await
+            .expect("send INFO");
+        let mut buffer = [0_u8; 512];
+        let count = tokio::time::timeout(Duration::from_secs(3), stream.read(&mut buffer))
+            .await
+            .expect("client disconnect deadline")
+            .expect("read client disconnect");
+        assert_eq!(count, 0, "TLS rejection must precede authentication");
+    });
+    let credential =
+        super::JetStreamCredentials::Token(SecretString::new("test-only-token".to_owned().into()));
+    let result = tokio::time::timeout(
+        Duration::from_secs(5),
+        super::connect_with_credentials(
+            &format!("tls://{address}"),
+            super::JetStreamTlsPolicy::Required,
+            &credential,
+        ),
+    )
+    .await
+    .expect("client connection deadline");
+    assert!(matches!(
+        result,
+        Err(crate::error::JetStreamError::ConnectFailed)
+    ));
+    seed_task.await.expect("seed task completes");
+}

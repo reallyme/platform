@@ -1,8 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "example-worker",
-  "main": "build/worker/shim.mjs",
-  "compatibility_date": "2026-09-11",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-02",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "observability": {
@@ -10,7 +10,7 @@
     "head_sampling_rate": 1
   },
   "build": {
-    "command": "worker-build --release",
+    "command": "../../scripts/build/build-worker.sh",
     "watch_dir": [
       "../../apps/example",
       "../../kits/app",

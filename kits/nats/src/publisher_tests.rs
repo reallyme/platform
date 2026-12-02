@@ -106,8 +106,23 @@ async fn publisher_dedupe_helper_uses_deterministic_message_id() {
     assert_eq!(calls.len(), 1);
     assert_eq!(
         calls[0].message_id.as_deref(),
-        Some(deterministic_message_id_for_payload(TEST_SUBJECT, &payload).as_str())
+        Some(
+            deterministic_message_id_for_payload(TEST_SUBJECT, &payload)
+                .expect("bounded payload")
+                .as_str()
+        )
     );
+}
+
+#[tokio::test]
+async fn deduplicated_publisher_rejects_oversized_payload_before_backend_call() {
+    let backend = Arc::new(FakeJetStreamPublisherBackend::default());
+    let publisher = JetStreamPublisher::new_with_backend(publisher_config(), backend.clone());
+    assert_eq!(
+        publisher.publish_bytes_deduplicated(vec![0_u8; 33]).await,
+        Err(JetStreamError::PayloadTooLarge)
+    );
+    assert!(backend.calls().expect("backend calls").is_empty());
 }
 
 #[tokio::test]

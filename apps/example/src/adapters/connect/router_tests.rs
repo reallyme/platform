@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use axum_test::{TestServer, http::StatusCode};
+use axum::http::StatusCode;
 use buffa::Message;
 use buffa::view::MessageView;
 use bytes::Bytes;
@@ -9,6 +9,7 @@ use reallyme_app_kit::ConnectCodeGenerationWorkflow;
 use reallyme_example_contract::generated::proto::reallyme::example::v1::{
     HelloRequest, HelloResponse, HelloResponseOwnedView, HelloResponseView,
 };
+use reallyme_server_kit::http::TestServer;
 
 use super::connect_router;
 use crate::adapters::connect::{ConnectAdapterConventions, EXAMPLE_HELLO_CONNECT_RPC_PATH};
@@ -27,9 +28,10 @@ async fn binary_connect_route_calls_host_neutral_app_core() {
         .post(EXAMPLE_HELLO_CONNECT_RPC_PATH)
         .bytes(Bytes::from(HelloRequest::default().encode_to_vec()))
         .add_header("content-type", "application/proto")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_ok();
+    assert_eq!(response.status_code().as_u16(), 200);
     assert_eq!(
         response.as_bytes().as_ref(),
         b"\x0a\x16hello from example-app"
@@ -48,9 +50,10 @@ async fn binary_connect_rejects_a_truncated_protobuf_field() {
         .post(EXAMPLE_HELLO_CONNECT_RPC_PATH)
         .bytes(Bytes::from_static(b"\x0a\x02a"))
         .add_header("content-type", "application/proto")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status_bad_request();
+    assert_eq!(response.status_code().as_u16(), 400);
 }
 
 #[tokio::test]
@@ -60,9 +63,10 @@ async fn native_connect_rejects_json_requests() {
         .post(EXAMPLE_HELLO_CONNECT_RPC_PATH)
         .bytes(Bytes::from_static(b"{}"))
         .add_header("content-type", "application/json")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status(StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert_eq!(response.status_code(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
 }
 
 #[test]

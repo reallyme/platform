@@ -138,14 +138,25 @@ fn secure_config(token: SecretString) -> Result<JetStreamPublisherConfig, JetStr
 }
 ```
 
-`JetStreamCredentials` supports `None`, `Token`, `Jwt { jwt, nkey_seed }`,
-`NKey`, and `CredentialsFile(PathBuf)`. Token, JWT, and NKey material use
-`secrecy::SecretString`. `JetStreamTlsPolicy` defaults to `Required`;
-`Optional` is a compatibility spelling that also requires TLS. `Disabled`
-allows explicit plaintext local development connections. The publisher's
-convenience constructor selects `Disabled` for loopback plaintext endpoints
-and `Required` for TLS or non-loopback endpoints. Credentials and URL userinfo
-are redacted from `Debug`.
+`JetStreamCredentials` supports `None`, `Token(SecretString)`, and
+`MutualTls(JetStreamClientIdentity)`. JWT, NKey seed, and credentials-file
+signing are not supported. Migrate those deployments to client certificates
+before upgrading. Configure NATS `verify_and_map` and account permissions when
+the certificate identifies the authenticated user; certificate verification
+alone does not establish application authorization.
+
+Construct `JetStreamClientIdentity::from_der` with a certificate chain and a
+`secrecy::SecretBox<rustls::pki_types::PrivateKeyDer<'static>>`. Construction
+rejects malformed or mismatched keys, empty chains, more than eight certificates,
+and certificates or keys larger than 64 KiB. The input key is erased after
+import into the TLS signing provider. The provider owns its signing-key memory.
+
+`JetStreamTlsPolicy` defaults to `Required`; `Optional` is a compatibility
+spelling that also requires TLS. `Disabled` allows explicit plaintext local
+development connections and rejects `MutualTls`. The publisher's convenience
+constructor selects `Disabled` for loopback plaintext endpoints and `Required`
+for TLS or non-loopback endpoints. Credentials and URL userinfo are redacted
+from `Debug`.
 
 The default connector uses operating-system certificate roots, falling back
 to bundled public roots only if the host store is empty. For a private CA,

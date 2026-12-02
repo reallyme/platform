@@ -5,7 +5,10 @@ use serde::{Deserialize, Serialize};
 
 /// App health contribution status.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(
+    into = "crate::app_contract::AppHealthStatus",
+    try_from = "crate::app_contract::AppHealthStatus"
+)]
 pub enum AppHealthStatus {
     /// App is ready from its own perspective.
     Ready,
@@ -17,6 +20,10 @@ pub enum AppHealthStatus {
 
 /// Host-neutral app health contribution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppHealthContribution",
+    try_from = "crate::app_contract::AppHealthContribution"
+)]
 pub struct AppHealthContribution {
     status: AppHealthStatus,
 }

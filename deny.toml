@@ -19,6 +19,8 @@ no-default-features = false
 feature-depth = 1
 
 [advisories]
+# Keep transitive maintenance warnings visible across cargo-deny upgrades.
+unmaintained = "all"
 ignore = []
 
 [licenses]

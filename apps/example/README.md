@@ -19,7 +19,10 @@ buf curl --schema apps/example/contract/proto --protocol connect --data '{}' \
   http://127.0.0.1:8080/reallyme.example.v1.ExampleService/Hello
 ```
 
-The default native build also exposes `GET /ws`. Standalone Tonic gRPC is not
+The default native build exposes `GET /ws` as an opaque-frame transport diagnostic.
+It echoes text and binary frames and drops echoes when its bounded outbound queue
+is full. Application message formats belong in their owning protobuf contracts.
+Standalone Tonic gRPC is not
 implemented by this application. For Cloudflare setup and authenticated probes,
 use the [Worker instructions](../../workers/example/README.md).
 
@@ -34,7 +37,7 @@ and logging are host settings. Its JSONC parser does not accept an
 
 | Feature | Enables |
 | --- | --- |
-| `contract` | Generated protobuf DTOs. |
+| `contract` | Compatibility feature; protobuf DTOs are always available. |
 | `connect` | Contract DTOs and Connect router. |
 | `connect-axum` | Connect and Axum mounting helpers. |
 | `http` | HTTP routes and server-kit HTTP primitives. |
@@ -54,7 +57,7 @@ The [architecture guide](../../docs/concepts/architecture.md) defines the
 crate boundaries.
 
 For an RPC change, update `contract/proto/`, the DTOs and ports in
-`contract/src/`, and canonical RPC paths in `contract/src/rpc.rs`. Regenerate
+`contract/src/`. RPC identity constants are generated from the schemas. Regenerate
 from the repository root:
 
 ```sh

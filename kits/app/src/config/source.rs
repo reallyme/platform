@@ -11,7 +11,10 @@ const MAX_CONFIG_SOURCE_NAME_BYTES: usize = 128;
 
 /// App config source format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(
+    into = "crate::app_contract::AppConfigFormat",
+    try_from = "crate::app_contract::AppConfigFormat"
+)]
 pub enum AppConfigFormat {
     /// JSON with comments.
     Jsonc,
@@ -52,26 +55,14 @@ impl AppConfigProfile {
 ///
 /// This type must never contain raw config bodies or secret values. It is only
 /// for startup summaries and diagnostics such as `local.jsonc` or `env`.
-#[derive(Clone, PartialEq, Eq, Serialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppConfigSource",
+    try_from = "crate::app_contract::AppConfigSource"
+)]
 pub struct AppConfigSource {
     format: AppConfigFormat,
     name: String,
-}
-
-impl<'de> Deserialize<'de> for AppConfigSource {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        #[derive(Deserialize)]
-        struct SourceFields {
-            format: AppConfigFormat,
-            name: String,
-        }
-
-        let fields = SourceFields::deserialize(deserializer)?;
-        Self::new(fields.format, fields.name).map_err(serde::de::Error::custom)
-    }
 }
 
 impl AppConfigSource {

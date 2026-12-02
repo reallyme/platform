@@ -7,7 +7,7 @@ archive][archive] at upstream commit
 The upstream [Apache-2.0 license](LICENSE) and [README](README.md) are retained.
 
 Local changes are in [buffa-compatibility.patch](buffa-compatibility.patch).
-The transport uses ReallyMe Buffa and Buffa Types 0.1.2; generated example
+The transport uses ReallyMe Buffa and Buffa Types 0.1.3; generated example
 messages must use that runtime too. Public Platform crates do not depend on
 this vendored copy. The Connect generator runs separately.
 

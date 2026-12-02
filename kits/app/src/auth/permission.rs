@@ -72,6 +72,10 @@ impl<'de> Deserialize<'de> for AppPermissionName {
 /// decisions stay in app crates or domain crates so app-kit can remain reusable
 /// across server and Worker hosts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppPermission",
+    try_from = "crate::app_contract::AppPermission"
+)]
 pub struct AppPermission {
     name: AppPermissionName,
 }

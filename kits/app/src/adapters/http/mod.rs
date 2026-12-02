@@ -6,6 +6,8 @@
 mod conventions;
 #[cfg(feature = "native-http")]
 mod native;
+#[cfg(feature = "worker-http")]
+pub mod worker;
 
 pub use conventions::HttpAdapterConventions;
 #[cfg(feature = "native-http")]

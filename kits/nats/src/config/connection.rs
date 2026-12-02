@@ -8,7 +8,6 @@ use std::time::Duration;
 
 use async_nats::ConnectOptions;
 use async_nats::jetstream::context::ContextBuilder;
-use nkeys::KeyPair;
 use secrecy::ExposeSecret;
 
 use super::validation::validate_nats_url;
@@ -52,36 +51,35 @@ async fn connect_with_tls_roots(
     custom_roots: Option<rustls::RootCertStore>,
 ) -> Result<async_nats::Client, JetStreamError> {
     let trimmed = validate_nats_url(nats_url, true, tls_policy)?;
+    let identity = match credentials {
+        JetStreamCredentials::MutualTls(identity) => {
+            if tls_policy == JetStreamTlsPolicy::Disabled {
+                return Err(JetStreamError::InvalidConfiguration);
+            }
+            Some(identity)
+        }
+        _ => None,
+    };
     let options = match credentials {
         JetStreamCredentials::None => ConnectOptions::new(),
         JetStreamCredentials::Token(token) => {
             ConnectOptions::with_token(token.expose_secret().to_owned())
         }
-        JetStreamCredentials::Jwt { jwt, nkey_seed } => {
-            let key_pair = Arc::new(
-                KeyPair::from_seed(nkey_seed.expose_secret())
-                    .map_err(|_| JetStreamError::InvalidConfiguration)?,
-            );
-            ConnectOptions::with_jwt(jwt.expose_secret().to_owned(), move |nonce| {
-                let key_pair = Arc::clone(&key_pair);
-                async move { key_pair.sign(&nonce).map_err(async_nats::AuthError::new) }
-            })
-        }
-        JetStreamCredentials::NKey(seed) => {
-            ConnectOptions::with_nkey(seed.expose_secret().to_owned())
-        }
-        JetStreamCredentials::CredentialsFile(path) => ConnectOptions::with_credentials_file(path)
-            .await
-            .map_err(|_| JetStreamError::ConnectFailed)?,
+        JetStreamCredentials::MutualTls(_) => ConnectOptions::new(),
     };
 
     // async-nats otherwise calls rustls' process-default builder, which can
     // panic when a binary links more than one crypto provider.
-    let tls = nats_tls_config(custom_roots)?;
+    let mut tls = nats_tls_config(custom_roots)?;
+    if let Some(identity) = identity {
+        tls.client_auth_cert_resolver = identity.resolver();
+    }
     // A plaintext loopback seed must not redirect credential-bearing
     // reconnects to arbitrary servers advertised in INFO or cluster updates.
     let options = if tls_policy == JetStreamTlsPolicy::Disabled {
-        options.ignore_discovered_servers()
+        // A custom rustls config implies required TLS in async-nats. Only the
+        // validated loopback plaintext policy may leave TLS to the server.
+        options.ignore_discovered_servers().tls_optional()
     } else {
         options
     };

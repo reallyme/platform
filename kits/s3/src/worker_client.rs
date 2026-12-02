@@ -3,13 +3,11 @@
 
 #![forbid(unsafe_code)]
 
-use futures_util::StreamExt;
+use reallyme_app_kit::adapters::http::worker::{Headers, WorkerHttpErrorReason, fetch};
 use std::sync::Arc;
 use time::OffsetDateTime;
-use worker::{Fetch, Headers, Method, Request, RequestInit, RequestRedirect};
-use zeroize::{Zeroize, Zeroizing};
-
-use crate::bounded_body::append_sensitive_chunk;
+use web_sys::{Request, RequestInit, RequestRedirect};
+use zeroize::Zeroizing;
 
 use crate::{
     S3SignedMethod, S3StorageConfig, S3StorageError, S3StorageErrorReason, sign_object_request,
@@ -57,14 +55,14 @@ impl WorkerS3StorageClient {
             worker_time()?,
         )?;
         let headers = signed_headers(&signed, None)?;
-        let mut init = RequestInit::new();
+        let init = RequestInit::new();
         // Never forward signed credentials or object data to a redirect target.
-        init.with_redirect(RequestRedirect::Manual);
-        init.with_method(Method::Get).with_headers(headers);
-        let request = Request::new_with_init(signed.object_url().as_str(), &init)
+        init.set_redirect(RequestRedirect::Manual);
+        init.set_method("GET");
+        init.set_headers(&headers.into_web());
+        let request = Request::new_with_str_and_init(signed.object_url().as_str(), &init)
             .map_err(|_| storage_error(S3StorageErrorReason::DownloadUnavailable))?;
-        let mut response = Fetch::Request(request)
-            .send()
+        let mut response = fetch(&request)
             .await
             .map_err(|_| storage_error(S3StorageErrorReason::DownloadUnavailable))?;
         if response.status_code() == STATUS_NOT_FOUND {
@@ -73,18 +71,16 @@ impl WorkerS3StorageClient {
         if !(200..300).contains(&response.status_code()) {
             return Err(storage_error(S3StorageErrorReason::DownloadUnavailable));
         }
-        enforce_content_length(response.headers(), maximum_bytes)?;
-        let mut stream = response
-            .stream()
-            .map_err(|_| storage_error(S3StorageErrorReason::DownloadUnavailable))?;
-        let mut body = Zeroizing::new(Vec::new());
-        while let Some(next) = stream.next().await {
-            let mut chunk =
-                next.map_err(|_| storage_error(S3StorageErrorReason::DownloadUnavailable))?;
-            let appended = append_sensitive_chunk(&mut body, chunk.as_slice(), maximum_bytes);
-            chunk.zeroize();
-            appended?;
-        }
+        enforce_content_length(&response.headers(), maximum_bytes)?;
+        let body = response
+            .bytes(maximum_bytes)
+            .await
+            .map_err(|reason| match reason {
+                WorkerHttpErrorReason::BodyTooLarge => {
+                    storage_error(S3StorageErrorReason::ObjectTooLarge)
+                }
+                _ => storage_error(S3StorageErrorReason::DownloadUnavailable),
+            })?;
         Ok(Some(body))
     }
 
@@ -102,14 +98,14 @@ impl WorkerS3StorageClient {
             worker_time()?,
         )?;
         let headers = signed_headers(&signed, None)?;
-        let mut init = RequestInit::new();
+        let init = RequestInit::new();
         // Never forward signed credentials or object data to a redirect target.
-        init.with_redirect(RequestRedirect::Manual);
-        init.with_method(Method::Delete).with_headers(headers);
-        let request = Request::new_with_init(signed.object_url().as_str(), &init)
+        init.set_redirect(RequestRedirect::Manual);
+        init.set_method("DELETE");
+        init.set_headers(&headers.into_web());
+        let request = Request::new_with_str_and_init(signed.object_url().as_str(), &init)
             .map_err(|_| storage_error(S3StorageErrorReason::DeleteUnavailable))?;
-        let response = Fetch::Request(request)
-            .send()
+        let response = fetch(&request)
             .await
             .map_err(|_| storage_error(S3StorageErrorReason::DeleteUnavailable))?;
         if response.status_code() == STATUS_NOT_FOUND {
@@ -130,14 +126,14 @@ impl WorkerS3StorageClient {
             worker_time()?,
         )?;
         let headers = signed_headers(&signed, None)?;
-        let mut init = RequestInit::new();
+        let init = RequestInit::new();
         // Never forward signed credentials or object data to a redirect target.
-        init.with_redirect(RequestRedirect::Manual);
-        init.with_method(Method::Head).with_headers(headers);
-        let request = Request::new_with_init(signed.object_url().as_str(), &init)
+        init.set_redirect(RequestRedirect::Manual);
+        init.set_method("HEAD");
+        init.set_headers(&headers.into_web());
+        let request = Request::new_with_str_and_init(signed.object_url().as_str(), &init)
             .map_err(|_| storage_error(S3StorageErrorReason::DeleteUnavailable))?;
-        let response = Fetch::Request(request)
-            .send()
+        let response = fetch(&request)
             .await
             .map_err(|_| storage_error(S3StorageErrorReason::DeleteUnavailable))?;
         if response.status_code() == STATUS_NOT_FOUND {
@@ -166,17 +162,20 @@ impl WorkerS3StorageClient {
             worker_time()?,
         )?;
         let headers = signed_headers(&signed, Some(content_type))?;
-        let bytes = worker::js_sys::Uint8Array::from(body);
-        let mut init = RequestInit::new();
+        let bytes = js_sys::Uint8Array::from(body);
+        let init = RequestInit::new();
         // Never forward signed credentials or object data to a redirect target.
-        init.with_redirect(RequestRedirect::Manual);
-        init.with_method(Method::Put)
-            .with_headers(headers)
-            .with_body(Some(bytes.into()));
-        let request = Request::new_with_init(signed.object_url().as_str(), &init)
-            .map_err(|_| storage_error(S3StorageErrorReason::UploadUnavailable))?;
-        let response = Fetch::Request(request)
-            .send()
+        init.set_redirect(RequestRedirect::Manual);
+        init.set_method("PUT");
+        init.set_headers(&headers.into_web());
+        init.set_body(&bytes);
+        // Request copies BufferSource input. Erase our JavaScript array even
+        // when construction fails; only the host-owned request body remains.
+        let request = Request::new_with_str_and_init(signed.object_url().as_str(), &init);
+        bytes.fill(0, 0, bytes.length());
+        let request =
+            request.map_err(|_| storage_error(S3StorageErrorReason::UploadUnavailable))?;
+        let response = fetch(&request)
             .await
             .map_err(|_| storage_error(S3StorageErrorReason::UploadUnavailable))?;
         crate::upload_status::upload_status(response.status_code())
@@ -196,7 +195,8 @@ fn signed_headers(
     signed: &crate::S3SignedRequest<'_>,
     content_type: Option<&str>,
 ) -> Result<Headers, S3StorageError> {
-    let headers = Headers::new();
+    let headers =
+        Headers::new().map_err(|_| storage_error(S3StorageErrorReason::InvalidRequest))?;
     headers
         .set(HEADER_AUTHORIZATION, signed.authorization())
         .and_then(|()| headers.set(HEADER_X_AMZ_CONTENT_SHA256, signed.payload_hash()))
@@ -244,7 +244,10 @@ fn validate_content_length(
 }
 
 fn worker_time() -> Result<OffsetDateTime, S3StorageError> {
-    let millis = worker::Date::now().as_millis();
+    let millis = js_sys::Date::now()
+        .to_string()
+        .parse::<u64>()
+        .map_err(|_| storage_error(S3StorageErrorReason::InvalidRequest))?;
     let nanos = i128::from(millis)
         .checked_mul(1_000_000)
         .ok_or_else(|| storage_error(S3StorageErrorReason::InvalidRequest))?;

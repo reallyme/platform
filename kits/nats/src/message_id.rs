@@ -3,50 +3,81 @@
 
 //! Deterministic message-id helpers for JetStream dedupe.
 
-use reallyme_crypto::sha2;
+use reallyme_codec::hex::bytes_to_lower_hex;
+use reallyme_crypto::core::CryptoError;
+use reallyme_crypto::sha2::Sha2_256Hasher;
+use thiserror::Error;
+
+/// Safe failure reasons for deterministic message-id generation.
+#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
+pub enum MessageIdErrorReason {
+    /// The transcript exceeds SHA-256's supported input length.
+    #[error("message-id transcript is too large")]
+    InputTooLarge,
+    /// The hashing backend could not complete the transcript.
+    #[error("message-id hashing failed")]
+    HashFailed,
+}
 
 /// Returns a deterministic message id derived from a subject and full payload.
-pub fn deterministic_message_id_for_payload(subject: &str, payload: &[u8]) -> String {
+/// Returns a typed error when the transcript cannot be hashed within SHA-256's limit.
+pub fn deterministic_message_id_for_payload(
+    subject: &str,
+    payload: &[u8],
+) -> Result<String, MessageIdErrorReason> {
     deterministic_message_id_from_parts(subject, &[payload])
 }
 
 /// Returns a deterministic message id derived from a subject and ordered parts.
-pub fn deterministic_message_id_from_parts(subject: &str, parts: &[&[u8]]) -> String {
-    let mut message = Vec::new();
-    append_length_prefixed_bytes(&mut message, subject.as_bytes());
-
-    for part in parts {
-        append_length_prefixed_bytes(&mut message, part);
-    }
-
-    lowercase_hex(sha2::digest(message.as_slice()).as_bytes())
+/// Returns a typed error when the transcript cannot be hashed within SHA-256's limit.
+pub fn deterministic_message_id_from_parts(
+    subject: &str,
+    parts: &[&[u8]],
+) -> Result<String, MessageIdErrorReason> {
+    hash_parts(subject, parts.iter().copied())
 }
 
 /// Returns a deterministic message id derived from arbitrary ordered text parts.
-pub fn deterministic_message_id(subject: &str, parts: &[&str]) -> String {
-    let byte_parts: Vec<&[u8]> = parts.iter().map(|part| part.as_bytes()).collect();
-    deterministic_message_id_from_parts(subject, byte_parts.as_slice())
+/// Returns a typed error when the transcript cannot be hashed within SHA-256's limit.
+pub fn deterministic_message_id(
+    subject: &str,
+    parts: &[&str],
+) -> Result<String, MessageIdErrorReason> {
+    hash_parts(subject, parts.iter().map(|part| part.as_bytes()))
 }
 
-fn append_length_prefixed_bytes(message: &mut Vec<u8>, value: &[u8]) {
-    let length = u64::try_from(value.len()).unwrap_or(u64::MAX);
-
-    message.extend_from_slice(&length.to_be_bytes());
-    message.extend_from_slice(value);
-}
-
-fn lowercase_hex(bytes: &[u8]) -> String {
-    let mut output = String::with_capacity(bytes.len().saturating_mul(2));
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-
-    for byte in bytes {
-        let high = (byte >> 4) as usize;
-        let low = (byte & 0x0F) as usize;
-        output.push(HEX[high] as char);
-        output.push(HEX[low] as char);
+fn hash_parts<T: AsRef<[u8]>>(
+    subject: &str,
+    parts: impl IntoIterator<Item = T>,
+) -> Result<String, MessageIdErrorReason> {
+    // The hasher zeroizes buffered input; no concatenated payload copies or
+    // reallocations may leave earlier transcript fragments in freed memory.
+    let mut hasher = Sha2_256Hasher::new();
+    append_length_prefixed_bytes(&mut hasher, subject.as_bytes())?;
+    for part in parts {
+        append_length_prefixed_bytes(&mut hasher, part.as_ref())?;
     }
+    let digest = hasher.finalize().map_err(classify_hash_error)?;
+    Ok(bytes_to_lower_hex(digest.as_bytes()))
+}
 
-    output
+fn append_length_prefixed_bytes(
+    hasher: &mut Sha2_256Hasher,
+    value: &[u8],
+) -> Result<(), MessageIdErrorReason> {
+    let length = u64::try_from(value.len()).map_err(|_| MessageIdErrorReason::InputTooLarge)?;
+    hasher
+        .update(&length.to_be_bytes())
+        .map_err(classify_hash_error)?;
+    hasher.update(value).map_err(classify_hash_error)
+}
+
+fn classify_hash_error(error: CryptoError) -> MessageIdErrorReason {
+    if error == CryptoError::PRIMITIVE_INVALID_LENGTH {
+        MessageIdErrorReason::InputTooLarge
+    } else {
+        MessageIdErrorReason::HashFailed
+    }
 }
 
 #[cfg(test)]

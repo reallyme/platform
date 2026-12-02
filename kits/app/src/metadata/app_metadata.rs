@@ -7,6 +7,10 @@ use super::{AppName, AppVersion};
 
 /// Static metadata describing a logical app.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppMetadata",
+    try_from = "crate::app_contract::AppMetadata"
+)]
 pub struct AppMetadata {
     name: AppName,
     version: AppVersion,

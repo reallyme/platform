@@ -7,14 +7,9 @@
 //! crate rather than from each other. That keeps Connect-only, gRPC-only,
 //! native-server-only, and Worker builds independently composable.
 
-/// Canonical protobuf service name for the example app.
-pub const EXAMPLE_RPC_SERVICE_NAME: &str = "reallyme.example.v1.ExampleService";
-
-/// Canonical protobuf method name for the example hello use-case.
-pub const EXAMPLE_HELLO_RPC_METHOD_NAME: &str = "Hello";
-
-/// Canonical Connect/gRPC path for the example hello use-case.
-pub const EXAMPLE_HELLO_RPC_PATH: &str = "/reallyme.example.v1.ExampleService/Hello";
+pub use crate::generated::rpc::{
+    EXAMPLE_HELLO_RPC_METHOD_NAME, EXAMPLE_HELLO_RPC_PATH, EXAMPLE_RPC_SERVICE_NAME,
+};
 
 /// Backward-compatible alias for the canonical example hello RPC path.
 pub const EXAMPLE_HELLO_CONNECT_RPC_PATH: &str = EXAMPLE_HELLO_RPC_PATH;

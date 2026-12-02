@@ -28,6 +28,7 @@ const {
   assertReallyMeReleasePackagePolicy,
   assertRustReleasePolicy,
   assertRustSourcePolicy,
+  assertTypeScriptSourcePolicy,
   assertSpdxHeaders,
   assertTextPolicy,
   assertWorkflowActionsPinned,
@@ -37,7 +38,7 @@ const {
 
 assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
-  version: "0.9.5",
+  version: "0.9.12",
 });
 assertWorkflowActionsPinned();
 assertNodeWorkflowJobsPinNode({ nodeVersion: "26" });
@@ -92,6 +93,18 @@ assertRustSourcePolicy({
   forbidSubstantiveFacades: true,
   forbidPanickingProductionCode: true,
   forbidDynamicErrorSurfaces: true,
+});
+assertTypeScriptSourcePolicy({
+  roots: ["workers/example/src"],
+  tsconfigPaths: ["workers/example/tsconfig.json"],
+  staticAnalysis: {
+    files: [{ path: "workers/example/biome.json", required: ['"preset": "recommended"'] }],
+  },
+  verification: [{
+    roles: ["typecheck", "lint", "test"],
+    command: "bash",
+    args: ["scripts/build/check-worker.sh"],
+  }],
 });
 assertSpdxHeaders({
   copyright: "SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited",
@@ -196,6 +209,8 @@ assertProtobufFirstPolicy({
   contractPath: "docs/concepts/architecture.md",
   schemaPaths: [
     "apps/example/contract/proto/reallyme/example/v1/example.proto",
+    "apps/example/contract/proto/reallyme/example/v1/failure.proto",
+    "apps/platform/contract/proto/reallyme/platform/app/v1/app.proto",
     "apps/platform/contract/proto/reallyme/platform/http/v1/http.proto",
     "apps/platform/contract/proto/reallyme/platform/storage/v1/tenant.proto",
   ],

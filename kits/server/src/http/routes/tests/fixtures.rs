@@ -124,10 +124,19 @@ pub(super) fn assert_stable_json_error_response(
     code: &'static str,
     message: &'static str,
 ) {
-    response.assert_status(status);
-    response.assert_header(header::CONTENT_TYPE, "application/json");
+    assert_eq!(response.status_code(), status);
+    assert_eq!(
+        response
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .expect("header present")
+            .as_bytes(),
+        ("application/json").as_bytes()
+    );
 
-    let body = response.json::<serde_json::Value>();
+    let body = response
+        .json::<serde_json::Value>()
+        .expect("valid JSON response");
 
     assert_eq!(body["error"]["code"], json!(code));
     assert_eq!(body["error"]["message"], json!(message));

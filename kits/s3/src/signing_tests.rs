@@ -6,6 +6,18 @@ use time::macros::datetime;
 
 use crate::{EMPTY_SHA256_HEX, S3ObjectKey, S3SignedMethod, S3StorageConfig, sign_object_request};
 
+#[test]
+fn digest_encoding_preserves_sha256_and_hmac_vectors() {
+    assert_eq!(
+        super::sha256_hex(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    assert_eq!(
+        super::hmac_hex(&[0x0b; 20], b"Hi There").expect("RFC 4231 key is valid"),
+        "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
+    );
+}
+
 fn config() -> S3StorageConfig {
     S3StorageConfig::new(
         String::from("https://objects.example.com"),

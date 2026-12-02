@@ -23,7 +23,7 @@ foundationdb = { workspace = true, features = ["embedded-fdb-include", "fdb-7_3"
 # Keep the C API version aligned with the Rust binding. Recovery needs the
 # resolved ID of an opened tenant, which the Rust binding does not expose.
 foundationdb-sys = { workspace = true, optional = true, features = ["embedded-fdb-include", "fdb-7_3"] }
-getrandom = { version = "0.4", optional = true }
+getrandom = { version = "0.4.3", optional = true }
 metrics = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }

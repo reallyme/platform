@@ -38,10 +38,18 @@ async fn unsupported_websocket_version_advertises_version_thirteen() {
         .add_header(header::UPGRADE, "websocket")
         .add_header(header::SEC_WEBSOCKET_VERSION, "12")
         .add_header(header::SEC_WEBSOCKET_KEY, "dGhlIHNhbXBsZSBub25jZQ==")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status(StatusCode::BAD_REQUEST);
-    response.assert_header(header::SEC_WEBSOCKET_VERSION, "13");
+    assert_eq!(response.status_code(), StatusCode::BAD_REQUEST);
+    assert_eq!(
+        response
+            .headers()
+            .get(header::SEC_WEBSOCKET_VERSION)
+            .expect("header present")
+            .as_bytes(),
+        ("13").as_bytes()
+    );
 }
 
 #[tokio::test]
@@ -50,7 +58,7 @@ async fn non_json_not_found_is_normalized_to_stable_error_envelope() {
     let app = apply_standard_router_layers(Router::new(), &config);
     let server = TestServer::new(app);
 
-    let response = server.get("/missing").await;
+    let response = server.get("/missing").await.expect("HTTP test exchange");
 
     assert_stable_json_error_response(&response, StatusCode::NOT_FOUND, "not_found", "Not found");
 }
@@ -62,9 +70,9 @@ async fn non_json_method_not_allowed_is_normalized_to_stable_error_envelope() {
         apply_standard_router_layers(Router::new().route("/get-only", get(|| async {})), &config);
     let server = TestServer::new(app);
 
-    let response = server.post("/get-only").await;
+    let response = server.post("/get-only").await.expect("HTTP test exchange");
 
-    response.assert_contains_header(header::ALLOW);
+    assert!(response.headers().contains_key(header::ALLOW));
     assert_stable_json_error_response(
         &response,
         StatusCode::METHOD_NOT_ALLOWED,
@@ -85,15 +93,23 @@ async fn explicit_json_error_responses_are_not_rewrapped() {
     );
     let server = TestServer::new(app);
 
-    let response = server.get("/explicit-json-not-found").await;
+    let response = server
+        .get("/explicit-json-not-found")
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status(StatusCode::NOT_FOUND);
-    response.assert_json(&json!({
-        "error": {
-            "code": "explicit_not_found",
-            "message": "Explicit not found"
-        }
-    }));
+    assert_eq!(response.status_code(), StatusCode::NOT_FOUND);
+    assert_eq!(
+        response
+            .json::<serde_json::Value>()
+            .expect("valid JSON response"),
+        json!({
+            "error": {
+                "code": "explicit_not_found",
+                "message": "Explicit not found"
+            }
+        })
+    );
 }
 
 #[tokio::test]
@@ -102,7 +118,7 @@ async fn timeout_layer_returns_stable_public_error_without_internal_leakage() {
     let app = apply_standard_router_layers(Router::new().route("/slow", get(slow_route)), &config);
     let server = TestServer::new(app);
 
-    let response = server.get("/slow").await;
+    let response = server.get("/slow").await.expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -121,7 +137,11 @@ async fn body_limit_rejects_oversized_requests() {
     );
     let server = TestServer::new(app);
 
-    let response = server.post("/echo-body").text("abcdef").await;
+    let response = server
+        .post("/echo-body")
+        .text("abcdef")
+        .await
+        .expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -143,8 +163,9 @@ async fn malformed_json_maps_to_stable_bad_request_error() {
     let response = server
         .post("/json-body")
         .bytes(Bytes::from_static(b"{ malformed json"))
-        .content_type("application/json")
-        .await;
+        .add_header(axum::http::header::CONTENT_TYPE, "application/json")
+        .await
+        .expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -152,7 +173,7 @@ async fn malformed_json_maps_to_stable_bad_request_error() {
         "bad_request",
         "Bad request",
     );
-    let body_text = response.text();
+    let body_text = response.text().expect("valid UTF-8 response");
 
     assert!(!body_text.contains("expected ident"));
     assert!(!body_text.contains("JsonRejection"));
@@ -170,8 +191,9 @@ async fn invalid_json_value_maps_to_stable_unprocessable_entity() {
     let response = server
         .post("/json-body")
         .bytes(Bytes::from_static(br#"{"value":123}"#))
-        .content_type("application/json")
-        .await;
+        .add_header(axum::http::header::CONTENT_TYPE, "application/json")
+        .await
+        .expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -179,7 +201,12 @@ async fn invalid_json_value_maps_to_stable_unprocessable_entity() {
         "unprocessable_entity",
         "Unprocessable entity",
     );
-    assert!(!response.text().contains("invalid type"));
+    assert!(
+        !response
+            .text()
+            .expect("valid UTF-8 response")
+            .contains("invalid type")
+    );
 }
 
 #[tokio::test]
@@ -200,16 +227,21 @@ async fn normalized_auth_error_preserves_challenge_without_raw_body() {
     );
     let server = TestServer::new(app);
 
-    let response = server.get("/auth").await;
+    let response = server.get("/auth").await.expect("HTTP test exchange");
 
-    response.assert_contains_header(header::WWW_AUTHENTICATE);
+    assert!(response.headers().contains_key(header::WWW_AUTHENTICATE));
     assert_stable_json_error_response(
         &response,
         StatusCode::UNAUTHORIZED,
         "unauthorized",
         "Unauthorized",
     );
-    assert!(!response.text().contains("internal auth detail"));
+    assert!(
+        !response
+            .text()
+            .expect("valid UTF-8 response")
+            .contains("internal auth detail")
+    );
 }
 
 #[tokio::test]
@@ -233,7 +265,10 @@ async fn normalized_auth_error_preserves_every_authenticate_challenge() {
         ),
         &config,
     );
-    let response = TestServer::new(app).get("/auth-many").await;
+    let response = TestServer::new(app)
+        .get("/auth-many")
+        .await
+        .expect("HTTP test exchange");
     let challenges: Vec<_> = response
         .headers()
         .get_all(header::WWW_AUTHENTICATE)
@@ -242,7 +277,12 @@ async fn normalized_auth_error_preserves_every_authenticate_challenge() {
     assert_eq!(challenges.len(), 2);
     assert_eq!(challenges[0], "Bearer realm=\"api\"");
     assert_eq!(challenges[1], "Basic realm=\"legacy\"");
-    assert!(!response.text().contains("private detail"));
+    assert!(
+        !response
+            .text()
+            .expect("valid UTF-8 response")
+            .contains("private detail")
+    );
 }
 
 #[tokio::test]
@@ -254,7 +294,11 @@ async fn unsupported_json_media_type_maps_to_stable_error() {
     );
     let server = TestServer::new(app);
 
-    let response = server.post("/json-body").text("not json").await;
+    let response = server
+        .post("/json-body")
+        .text("not json")
+        .await
+        .expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -262,7 +306,7 @@ async fn unsupported_json_media_type_maps_to_stable_error() {
         "unsupported_media_type",
         "Unsupported media type",
     );
-    let body_text = response.text();
+    let body_text = response.text().expect("valid UTF-8 response");
 
     assert!(!body_text.contains("Expected request with"));
     assert!(!body_text.contains("JsonRejection"));
@@ -283,11 +327,14 @@ async fn connect_unsupported_media_type_preserves_accept_post() {
         ),
         &config,
     );
-    let response = TestServer::new(app).post("/service/Call").await;
+    let response = TestServer::new(app)
+        .post("/service/Call")
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status(StatusCode::UNSUPPORTED_MEDIA_TYPE);
-    response.assert_contains_header("accept-post");
-    assert!(response.text().is_empty());
+    assert_eq!(response.status_code(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert!(response.headers().contains_key("accept-post"));
+    assert!(response.text().expect("valid UTF-8 response").is_empty());
 }
 
 #[tokio::test]
@@ -304,15 +351,19 @@ async fn concurrency_limit_returns_stable_service_unavailable_error() {
     tokio::task::LocalSet::new()
         .run_until(async move {
             let first_server = Arc::clone(&server);
-            let first_request =
-                tokio::task::spawn_local(async move { first_server.get("/blocked").await });
+            let first_request = tokio::task::spawn_local(async move {
+                first_server
+                    .get("/blocked")
+                    .await
+                    .expect("HTTP test exchange")
+            });
 
             tokio::time::timeout(Duration::from_secs(2), state.entered.notified())
                 .await
                 .expect("first request should enter the handler before overload probe");
             assert_eq!(state.entered_count(), 1);
 
-            let overloaded = server.get("/blocked").await;
+            let overloaded = server.get("/blocked").await.expect("HTTP test exchange");
             assert_stable_json_error_response(
                 &overloaded,
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -325,7 +376,7 @@ async fn concurrency_limit_returns_stable_service_unavailable_error() {
                 .await
                 .expect("first request should complete after release")
                 .expect("first request task should join");
-            first_response.assert_status_ok();
+            assert_eq!(first_response.status_code().as_u16(), 200);
         })
         .await;
 }
@@ -339,7 +390,10 @@ async fn internal_error_mapping_does_not_leak_internal_details() {
     );
     let server = TestServer::new(app);
 
-    let response = server.get("/internal-error").await;
+    let response = server
+        .get("/internal-error")
+        .await
+        .expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -347,7 +401,7 @@ async fn internal_error_mapping_does_not_leak_internal_details() {
         "internal_server_error",
         "Internal server error",
     );
-    let body = response.text();
+    let body = response.text().expect("valid UTF-8 response");
     assert!(body.contains("\"internal_server_error\""));
     assert!(body.contains("\"Internal server error\""));
     assert!(!body.contains("InternalDependencyFailure"));
@@ -364,13 +418,18 @@ async fn default_cors_posture_is_not_permissive() {
     let server = TestServer::new(app);
 
     let response = server
-        .method(Method::OPTIONS, "/cors-probe")
+        .request(Method::OPTIONS, "/cors-probe")
         .add_header(header::ORIGIN, "https://example.com")
         .add_header(header::ACCESS_CONTROL_REQUEST_METHOD, "GET")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
-    response.assert_status(StatusCode::NO_CONTENT);
-    assert!(!response.contains_header(header::ACCESS_CONTROL_ALLOW_ORIGIN));
+    assert_eq!(response.status_code(), StatusCode::NO_CONTENT);
+    assert!(
+        !response
+            .headers()
+            .contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+    );
 }
 
 #[tokio::test]
@@ -379,13 +438,41 @@ async fn standard_layers_add_security_headers() {
     let app = apply_standard_router_layers(Router::new().route("/ok", get(|| async {})), &config);
     let server = TestServer::new(app);
 
-    let response = server.get("/ok").await;
+    let response = server.get("/ok").await.expect("HTTP test exchange");
 
-    response.assert_status_ok();
-    response.assert_header("x-content-type-options", "nosniff");
-    response.assert_header("referrer-policy", "strict-origin-when-cross-origin");
-    response.assert_header("x-frame-options", "DENY");
-    response.assert_header("content-security-policy", "frame-ancestors 'none'");
+    assert_eq!(response.status_code().as_u16(), 200);
+    assert_eq!(
+        response
+            .headers()
+            .get("x-content-type-options")
+            .expect("header present")
+            .as_bytes(),
+        ("nosniff").as_bytes()
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get("referrer-policy")
+            .expect("header present")
+            .as_bytes(),
+        ("strict-origin-when-cross-origin").as_bytes()
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get("x-frame-options")
+            .expect("header present")
+            .as_bytes(),
+        ("DENY").as_bytes()
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get("content-security-policy")
+            .expect("header present")
+            .as_bytes(),
+        ("frame-ancestors 'none'").as_bytes()
+    );
 }
 
 #[tokio::test]
@@ -398,7 +485,8 @@ async fn host_authority_allowlist_blocks_unexpected_hosts() {
     let response = server
         .get("/ok")
         .add_header(header::HOST, "evil.example")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -406,7 +494,14 @@ async fn host_authority_allowlist_blocks_unexpected_hosts() {
         "bad_request",
         "Bad request",
     );
-    response.assert_header("cache-control", "no-store");
+    assert_eq!(
+        response
+            .headers()
+            .get("cache-control")
+            .expect("header present")
+            .as_bytes(),
+        ("no-store").as_bytes()
+    );
 }
 
 #[tokio::test]
@@ -420,11 +515,12 @@ async fn cors_preflight_does_not_bypass_host_security() {
     let server = TestServer::new(app);
 
     let response = server
-        .method(Method::OPTIONS, "/cors-probe")
+        .request(Method::OPTIONS, "/cors-probe")
         .add_header(header::HOST, "evil.example")
         .add_header(header::ORIGIN, "https://app.reallyme.net")
         .add_header(header::ACCESS_CONTROL_REQUEST_METHOD, "GET")
-        .await;
+        .await
+        .expect("HTTP test exchange");
 
     assert_stable_json_error_response(
         &response,
@@ -432,5 +528,12 @@ async fn cors_preflight_does_not_bypass_host_security() {
         "bad_request",
         "Bad request",
     );
-    response.assert_header("x-content-type-options", "nosniff");
+    assert_eq!(
+        response
+            .headers()
+            .get("x-content-type-options")
+            .expect("header present")
+            .as_bytes(),
+        ("nosniff").as_bytes()
+    );
 }

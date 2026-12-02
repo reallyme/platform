@@ -68,6 +68,10 @@ impl<'de> Deserialize<'de> for AppCapabilityName {
 
 /// Host-neutral app capability.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(
+    into = "crate::app_contract::AppCapability",
+    try_from = "crate::app_contract::AppCapability"
+)]
 pub struct AppCapability {
     name: AppCapabilityName,
 }

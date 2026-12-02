@@ -15,8 +15,6 @@ permissions:
 env:
   FDB_CLIENT_SHA256: b6c263723009bddbc30b6ae8cf9854340bd35cef14152abb0da8fb5af2b91254
   FDB_VERSION: 7.3.77
-  CARGO_AUDIT_VERSION: 0.22.2
-  CARGO_SEMVER_CHECKS_VERSION: 0.51.0
 
 jobs:
   rust-fast:
@@ -33,9 +31,9 @@ jobs:
           fetch-depth: 0
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
           components: clippy,rustfmt
           targets: x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu,wasm32-unknown-unknown
 
@@ -67,7 +65,7 @@ jobs:
           sudo dpkg -i "$package_path"
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
@@ -81,7 +79,7 @@ jobs:
           install: false
 
       - name: Install pinned Worker build tool
-        run: cargo install worker-build --version '=0.9.0' --locked
+        run: cargo install wasm-bindgen-cli --version '=0.2.130' --locked
 
       - name: Validate Worker deployment bundle
         run: scripts/build/check-worker.sh
@@ -93,7 +91,10 @@ jobs:
         run: cargo check --locked --workspace --all-features
 
       - name: Cargo test
-        run: cargo +1.100.0 test --locked --workspace --all-features
+        run: cargo +1.100.1 test --locked --workspace --all-features
+
+      - name: Install the workspace MSRV
+        run: rustup toolchain install 1.100.0 --profile minimal
 
       - name: Test reallyme-app-kit at its MSRV
         run: cargo +1.100.0 test --locked --package reallyme-app-kit --all-features
@@ -138,30 +139,28 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
-        with:
-          tool: cargo-deny@0.20.2
-          fallback: none
+        run: cargo +1.100.1 install cargo-deny --version '=0.22.2' --locked --force
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
-          tool: cargo-audit@${{ env.CARGO_AUDIT_VERSION }}
+          tool: cargo-audit@0.23.0
 
       - name: Install cargo-semver-checks
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
-          tool: cargo-semver-checks@${{ env.CARGO_SEMVER_CHECKS_VERSION }}
+          tool: cargo-semver-checks@0.52.0
 
       - name: Review locked dependencies
         run: >-
-          cargo +1.100.0 deny --locked --workspace --all-features
+          cargo +1.100.1 deny --locked --workspace --all-features
           --config deny.toml check advisories licenses sources
 
       - name: Dependency and public API checks
         run: |
           cargo deny --all-features check bans
           cargo audit
+          cargo audit --file conformance/contracts/vendor/connectrpc/Cargo.lock
           baseline_tag="$(git describe --tags --match 'v[0-9]*' --abbrev=0)"
           # Infer the compatibility requirement from the workspace version change,
           # including breaking minor-version bumps before 1.0.

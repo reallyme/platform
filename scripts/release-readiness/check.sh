@@ -16,7 +16,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${repo_root}"
 
 RELEASE_READINESS_PUBLIC_REPO=true npm exec --yes --allow-git=root \
-  --package=github:reallyme/release-readiness#55115f21d5bf9a3fbc1bb8d10484aecba6e7bd8f \
+  --package=github:reallyme/release-readiness#6846528ed9ada3f1d2a0d34004b01e9a8dcf053d \
   -- reallyme-release-readiness
 cargo fmt --all -- --check
 if [[ "${contracts_are_generated}" != true ]]; then
@@ -52,6 +52,7 @@ fi
 
 if command -v cargo-audit >/dev/null 2>&1; then
   cargo audit
+  cargo audit --file conformance/contracts/vendor/connectrpc/Cargo.lock
 else
   printf 'SKIP cargo audit: cargo-audit is not installed\n' >&2
 fi
