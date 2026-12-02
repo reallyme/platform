@@ -78,9 +78,12 @@ jobs:
           scripts/generation/import-connectrpc-source.sh --check "$archive"
 
       - name: Test the pinned ConnectRPC transport
+        # The HTTP/2 stress tests run their own concurrent clients. Bound the
+        # number of simultaneous test runtimes on shared runners.
         run: >-
           cargo +1.100.1 test --locked --all-features --lib
           --manifest-path conformance/contracts/vendor/connectrpc/Cargo.toml
+          -- --test-threads=2
 
       - name: Lint the pinned ConnectRPC transport
         run: >-

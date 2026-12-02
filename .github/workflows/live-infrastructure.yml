@@ -248,16 +248,25 @@ jobs:
           cargo test --locked -p reallyme-foundationdb-kit \
             --features tenant-admin --lib "$cutoff_test" -- --ignored --exact
           cargo build --locked -p reallyme-foundationdb-kit \
-            --features tenant-admin --bin fdb-tenant-admin
-          FDB_TENANT_ADMIN_TEST_BIN="${CARGO_TARGET_DIR:-target}/debug/fdb-tenant-admin" \
-            cargo test --locked -p reallyme-foundationdb-kit --features tenant-admin \
+            --features tenant-admin --bin fdb-tenant-admin --message-format=json \
+            > "$RUNNER_TEMP/fdb-tenant-admin-build.jsonl"
+          # Cargo runs tests from the package directory. Use its absolute
+          # artifact path rather than assuming a workspace-relative layout.
+          FDB_TENANT_ADMIN_TEST_BIN="$(jq -ser '
+            map(select(.reason == "compiler-artifact" and
+              .target.name == "fdb-tenant-admin" and .profile.test == false and
+              .executable != null)) |
+            if length == 1 then .[0].executable else error("expected one operator binary") end
+          ' "$RUNNER_TEMP/fdb-tenant-admin-build.jsonl")"
+          test -x "$FDB_TENANT_ADMIN_TEST_BIN"
+          export FDB_TENANT_ADMIN_TEST_BIN
+          cargo test --locked -p reallyme-foundationdb-kit --features tenant-admin \
               --bin fdb-tenant-admin tests::live::durable_delete_survives_crashes_late_clear_and_name_reuse \
               -- --ignored --exact
           reserved_cli_test=tests::live::reserved_delete_reconciles_across_processes
           cargo test --locked -p reallyme-foundationdb-kit \
             --features tenant-admin --bin fdb-tenant-admin -- --list | rg -Fx "$reserved_cli_test: test"
-          FDB_TENANT_ADMIN_TEST_BIN="${CARGO_TARGET_DIR:-target}/debug/fdb-tenant-admin" \
-            cargo test --locked -p reallyme-foundationdb-kit --features tenant-admin \
+          cargo test --locked -p reallyme-foundationdb-kit --features tenant-admin \
               --bin fdb-tenant-admin "$reserved_cli_test" -- --ignored --exact
 
       - name: Start Typesense

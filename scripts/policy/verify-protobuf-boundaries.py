@@ -107,6 +107,8 @@ MANUAL_SERIALIZER = re.compile(
 
 def audit_source(path: str, source: str, schema_names: set[str]) -> list[str]:
     failures = []
+    if re.search(r"\b(?:serde_json::)?json\s*!", source):
+        failures.append(f"{path}: ad-hoc JSON payloads must use generated protobuf wire types")
     if re.search(r"#\[cfg_attr\([^\]]*derive\([^)]*\b(?:Serialize|Deserialize)\b", source):
         failures.append(f"{path}: conditional serialization requires an explicit schema-policy rule")
     if re.search(r"\b(?:Serialize|Deserialize)\s+as\s+\w+", source):

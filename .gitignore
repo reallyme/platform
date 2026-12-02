@@ -138,6 +138,7 @@ AGENTS.md
 .codex/
 .local/
 .build/
+.release-readiness/
 
 # Python validation caches
 __pycache__/

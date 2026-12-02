@@ -13,6 +13,11 @@ SPEC.loader.exec_module(MODULE)
 
 
 class ProtobufBoundaryTests(unittest.TestCase):
+    def test_json_macros_cannot_bypass_schema_owned_types(self):
+        for macro in ["json", "serde_json::json"]:
+            source = f'let response = {macro}!({{"status": "invented"}});'
+            self.assertTrue(MODULE.audit_source("apps/records/src/http.rs", source, set()))
+
     def test_rust_only_application_serialization_is_rejected(self):
         for trait in ["Serialize", "Deserialize", "serde::Serialize"]:
             source = f"#[derive({trait})]\npub struct Record {{ value: u32 }}"
