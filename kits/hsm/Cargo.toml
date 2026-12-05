@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-hsm-kit"
+description = "Pinned key and signing contracts for application key custody"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+connect = ["dep:connectrpc", "dep:reallyme-hsm-contract"]
+
+[dependencies]
+connectrpc = { workspace = true, optional = true }
+reallyme-crypto.workspace = true
+reallyme-hsm-contract = { path = "contract", version = "^0.5.0", optional = true }
+thiserror.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+buffa.workspace = true
+connectrpc = { workspace = true, features = ["axum"] }
+http-body-util.workspace = true
+tokio.workspace = true
+tower = { workspace = true, features = ["util"] }
+
+[lints]
+workspace = true

@@ -13,8 +13,8 @@ scripts/policy/verify-contract-boundaries.sh
 python3 -B -m unittest discover -s scripts/generation -p 'test_*.py'
 python3 -B -m unittest discover -s scripts/policy -p 'test_*.py'
 
-contract_dirs=(apps/example/contract apps/platform/contract)
-generated_dirs=(apps/example/contract/src/generated kits/app/src/generated kits/foundationdb/src/generated)
+contract_dirs=(apps/example/contract apps/platform/contract kits/hsm/contract)
+generated_dirs=(apps/example/contract/src/generated kits/app/src/generated kits/foundationdb/src/generated kits/hsm/contract/src/generated)
 release_tag="$(git describe --tags --match 'v[0-9]*' --abbrev=0)"
 release_sha="$(git rev-parse --verify "${release_tag}^{commit}")"
 base_sha="${CONTRACT_BASELINE_SHA:-}"
@@ -52,5 +52,5 @@ scripts/generation/generate-rust-contracts.sh
 git diff --exit-code -- "${generated_dirs[@]}"
 test -z "$(git ls-files --others --exclude-standard -- "${generated_dirs[@]}")"
 cargo +1.100.1 check --locked \
-  -p reallyme-app-kit -p reallyme-example-contract -p reallyme-foundationdb-kit \
+  -p reallyme-app-kit -p reallyme-example-contract -p reallyme-foundationdb-kit -p reallyme-hsm-contract \
   --features reallyme-app-kit/http-contract,reallyme-example-contract/connect,reallyme-foundationdb-kit/tenant-admin

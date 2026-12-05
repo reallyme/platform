@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.hsm.v1;
+
+// Internal workload RPC. The host authorizes each caller for a pinned key.
+service SigningService {
+  rpc Sign(SignRequest) returns (SignResponse);
+}
+
+enum SigningAlgorithm {
+  SIGNING_ALGORITHM_UNSPECIFIED = 0;
+  SIGNING_ALGORITHM_ES256 = 1;
+  SIGNING_ALGORITHM_ML_DSA_44 = 2;
+  SIGNING_ALGORITHM_ML_DSA_65 = 3;
+  SIGNING_ALGORITHM_ML_DSA_87 = 4;
+}
+
+enum SigningFailureReason {
+  SIGNING_FAILURE_REASON_UNSPECIFIED = 0;
+  SIGNING_FAILURE_REASON_OUTCOME_UNKNOWN = 1;
+  SIGNING_FAILURE_REASON_INVALID_SIGNATURE = 2;
+}
+
+message SigningFailure {
+  SigningFailureReason reason = 1;
+}
+
+message SignRequest {
+  // SHA-256 of the pinned DER SubjectPublicKeyInfo. This is public key material.
+  bytes key_fingerprint = 1;
+  SigningAlgorithm algorithm = 2;
+  oneof input {
+    // Pure ML-DSA, empty context. Send the original bytes without prehashing.
+    bytes message = 3;
+    // ES256. Exactly 32 bytes, computed from the protocol's signing input.
+    bytes sha256_digest = 4;
+  }
+}
+
+message SignResponse {
+  // ES256 is 64-byte R || S. ML-DSA uses the FIPS 204 signature encoding.
+  bytes signature = 1;
+}

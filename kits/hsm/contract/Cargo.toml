@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-hsm-contract"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+buffa = { workspace = true, features = ["json", "zeroize"] }
+connectrpc.workspace = true
+reallyme-codec-proto = { version = "^0.4.7", default-features = false, features = ["generated"] }
+serde.workspace = true
+zeroize.workspace = true
+
+[lints]
+workspace = true

@@ -80,6 +80,7 @@ assertRustSourcePolicy({
     "apps/example/contract/src/generated",
     "kits/app/src/generated",
     "kits/foundationdb/src/generated",
+    "kits/hsm/contract/src/generated",
     "conformance/contracts/vendor/connectrpc/src/generated",
   ],
   baselinePath: null,
@@ -118,6 +119,7 @@ assertSpdxHeaders({
     },
     { path: "kits/app/src/generated", reason: "generated" },
     { path: "kits/foundationdb/src/generated", reason: "generated" },
+    { path: "kits/hsm/contract/src/generated", reason: "generated" },
     {
       path: "conformance/contracts/vendor/connectrpc",
       reason: "vendored",
@@ -168,6 +170,7 @@ assertRepositoryShapePolicy({
     kits: [
       "app",
       "foundationdb",
+      "hsm",
       "nats",
       "postgres",
       "s3",

@@ -14,7 +14,7 @@ trap 'rm -rf "${temporary_dir}"' EXIT
 
 while IFS= read -r generated_dir; do
   case "${generated_dir}" in
-    apps/example/contract/src/generated | kits/app/src/generated | kits/foundationdb/src/generated) ;;
+    apps/example/contract/src/generated | kits/app/src/generated | kits/foundationdb/src/generated | kits/hsm/contract/src/generated) ;;
     *)
       printf 'generated Rust directory is outside an approved contract boundary: %s\n' "${generated_dir}" >&2
       status=1
@@ -32,7 +32,7 @@ while IFS= read -r contract_manifest; do
     printf 'contract crate is missing generated boundary module: %s\n' "${contract_dir}" >&2
     status=1
   fi
-done < <(find apps -path '*/contract/Cargo.toml' -type f | sort)
+done < <(find apps kits -path '*/contract/Cargo.toml' -type f | sort)
 
 generated_path_imports_file="${temporary_dir}/generated-path-imports.txt"
 if rg -n '#\[path = "generated/' apps/example/src \

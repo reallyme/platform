@@ -6,6 +6,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly example_contract="apps/example/contract"
+readonly hsm_contract="kits/hsm/contract"
 readonly platform_contract="apps/platform/contract"
 readonly app_schema="proto/reallyme/platform/app/v1"
 readonly http_schema="proto/reallyme/platform/http/v1"
@@ -41,6 +42,7 @@ while IFS= read -r -d '' schema; do
 done <"${scratch}/paths" | LC_ALL=C sort -u >"${scratch}/repository"
 {
   list_schema_inputs "${example_contract}"
+  list_schema_inputs "${hsm_contract}"
   list_schema_inputs "${platform_contract}" --path "${http_schema}"
   list_schema_inputs "${platform_contract}" --path "${app_schema}"
   list_schema_inputs "${platform_contract}" --path "${storage_schema}"
@@ -113,3 +115,9 @@ generate_kit_bindings() {
 generate_kit_bindings "${http_schema}" buf.gen.http.yaml kits/app/src/generated
 generate_kit_bindings "${app_schema}" buf.gen.app.yaml kits/app/src/generated/app
 generate_kit_bindings "${storage_schema}" buf.gen.storage.yaml kits/foundationdb/src/generated
+
+rm -rf -- "${repo_root:?}/${hsm_contract}/src/generated"
+(cd "${repo_root}/${hsm_contract}" && buf generate --disable-symlinks)
+while IFS= read -r -d '' rust_file; do
+  rustfmt --edition 2024 "${rust_file}"
+done < <(find "${repo_root}/${hsm_contract}/src/generated" -name '*.rs' -print0)

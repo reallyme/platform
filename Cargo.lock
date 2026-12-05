@@ -3759,6 +3759,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "reallyme-hsm-contract"
+version = "0.5.0"
+dependencies = [
+ "connectrpc",
+ "reallyme-buffa",
+ "reallyme-codec-proto",
+ "serde",
+ "zeroize",
+]
+
+[[package]]
+name = "reallyme-hsm-kit"
+version = "0.5.0"
+dependencies = [
+ "axum",
+ "connectrpc",
+ "http-body-util",
+ "reallyme-buffa",
+ "reallyme-crypto",
+ "reallyme-hsm-contract",
+ "thiserror",
+ "tokio",
+ "tower",
+ "zeroize",
+]
+
+[[package]]
 name = "reallyme-nats-kit"
 version = "0.5.0"
 dependencies = [

@@ -9,6 +9,8 @@ members = [
     "crates/platform",
     "kits/app",
     "kits/foundationdb",
+    "kits/hsm",
+    "kits/hsm/contract",
     "kits/nats",
     "kits/postgres",
     "kits/s3",
