@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -48,7 +48,9 @@ jobs:
         with:
           runtime: node@26
           cache: true
-          cache-dependency-path: workers/example/pnpm-lock.yaml
+          cache-dependency-path: |
+            workers/example/pnpm-lock.yaml
+            kits/app/worker-mcp/pnpm-lock.yaml
           working-directory: workers/example
           install: false
 

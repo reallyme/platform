@@ -12,9 +12,9 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 FLOORS = {
     "reallyme-codec": (0, 4, 7),
-    "reallyme-crypto": (0, 5, 1),
-    "reallyme-cose": (0, 5, 1),
-    "reallyme-jose": (0, 8, 0),
+    "reallyme-crypto": (0, 5, 3),
+    "reallyme-cose": (0, 5, 2),
+    "reallyme-jose": (0, 8, 2),
 }
 CRYPTO_FEATURES = {"hmac", "sha2"}
 ADAPTER_CRYPTO_FEATURES = CRYPTO_FEATURES | {"native", "wasm"}
