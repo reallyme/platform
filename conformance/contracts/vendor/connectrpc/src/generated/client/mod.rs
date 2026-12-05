@@ -1956,9 +1956,20 @@ where
             .await
             .map_err(|e| map_transport_send_error(e, "request failed"))?;
 
+        if spec.guarded_payload {
+            crate::guarded::admit_response(&response, false)?;
+        }
         match config.protocol {
             Protocol::Connect => {
-                parse_connect_unary_with_decoder(response, config, &options, deadline, decode).await
+                parse_connect_unary_with_decoder(
+                    response,
+                    config,
+                    &options,
+                    deadline,
+                    decode,
+                    spec.guarded_payload,
+                )
+                .await
             }
             Protocol::Grpc | Protocol::GrpcWeb => {
                 parse_grpc_unary_with_decoder(response, config, &options, deadline, decode).await
@@ -2207,6 +2218,7 @@ where
         options,
         deadline,
         decode_response_view::<RespView>,
+        false,
     )
     .await
 }
@@ -2217,6 +2229,7 @@ async fn parse_connect_unary_with_decoder<B, M>(
     options: &CallOptions,
     deadline: Option<std::time::Instant>,
     decode: WireDecoder<M>,
+    response_head_checked: bool,
 ) -> Result<UnaryResponse<M>, ConnectError>
 where
     B: Body<Data = Bytes> + Send,
@@ -2321,7 +2334,9 @@ where
     }
 
     let expected_content_type = config.codec_format.content_type();
-    if let Some(resp_content_type) = response.headers().get(http::header::CONTENT_TYPE) {
+    if !response_head_checked
+        && let Some(resp_content_type) = response.headers().get(http::header::CONTENT_TYPE)
+    {
         let ct = resp_content_type.to_str().unwrap_or("");
         if !ct.starts_with(expected_content_type) {
             let code = if ct.starts_with(content_type::PROTO) || ct.starts_with(content_type::JSON)
@@ -3410,6 +3425,9 @@ where
             .await
             .map_err(|e| map_transport_send_error(e, "request failed"))?;
 
+        if spec.guarded_payload {
+            crate::guarded::admit_response(&response, true)?;
+        }
         make_server_stream(
             response,
             config.protocol,

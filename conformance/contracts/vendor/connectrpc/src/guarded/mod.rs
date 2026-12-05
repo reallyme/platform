@@ -10,7 +10,7 @@ mod router;
 mod wire;
 
 pub(crate) use buffer::{WipingBuffer, wiping_bytes};
-pub(crate) use protocol::admit_request;
+pub(crate) use protocol::{admit_request, admit_response};
 pub use request::ServiceRequest;
 pub use router::{view_handler_fn, view_streaming_handler_fn};
 pub use wire::{

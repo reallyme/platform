@@ -35,13 +35,15 @@ fn guarded_config(
                 "connect-content-encoding",
                 "accept-encoding",
                 "connect-accept-encoding",
+                "content-type",
+                "connect-protocol-version",
             ]
             .iter()
             .any(|name| headers.contains_key(*name))
         })
     {
         return Err(ConnectError::unimplemented(
-            "guarded RPC requires transport-owned identity encoding",
+            "guarded RPC requires transport-owned protocol headers and identity encoding",
         ));
     }
     let mut config = config.clone();
