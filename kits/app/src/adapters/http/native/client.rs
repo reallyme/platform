@@ -57,7 +57,7 @@ impl BoundedHttpsClient {
         let body = zeroizing_body(request.body)?;
         let mut builder = self
             .client
-            .request(request.method.as_reqwest(), url)
+            .request(request.method, url)
             .timeout(request.timeout)
             .header(header::ACCEPT_ENCODING, "identity")
             .body(body);

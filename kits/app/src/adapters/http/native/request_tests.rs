@@ -24,7 +24,7 @@ fn accepts_a_bounded_request_and_protocol_headers() {
     .expect("valid accept")
     .with_captured_response_header(captured);
 
-    assert_eq!(request.method, HttpsMethod::Post);
+    assert_eq!(request.method, reqwest::Method::POST);
     assert_eq!(request.captured_response_header, Some(captured));
 }
 
@@ -157,4 +157,21 @@ fn accepts_reviewed_expanded_targets_and_rejects_the_hard_limit_plus_one() {
         error.dispatch_outcome(),
         HttpsDispatchOutcome::NotDispatched
     );
+}
+
+#[test]
+fn bounded_get_sends_no_body_and_rejects_unsafe_targets() {
+    let limits = HttpsExchangeLimits::new(1, 8192).expect("read limits");
+    let timeout = Duration::from_secs(1);
+    let request = BoundedHttpsRequest::get("/issuer/status/1", timeout, limits).expect("valid GET");
+    assert_eq!(request.method, reqwest::Method::GET);
+    assert!(request.body.is_empty());
+    for invalid in ["//other.example/list", "/issuer/../list", "/list?token=bad"] {
+        assert_eq!(
+            BoundedHttpsRequest::get(invalid, timeout, limits)
+                .expect_err("GET target must remain on its configured origin")
+                .reason(),
+            HttpsTransportErrorReason::InvalidTarget,
+        );
+    }
 }

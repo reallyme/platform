@@ -5,7 +5,10 @@
 
 use std::time::Duration;
 
-use reqwest::header::{HeaderName, HeaderValue};
+use reqwest::{
+    Method,
+    header::{HeaderName, HeaderValue},
+};
 
 use super::{
     HttpsTransportError, HttpsTransportErrorReason,
@@ -118,7 +121,7 @@ impl CapturedResponseHeader {
 
 /// A borrowed request whose sensitive body is copied only into zeroizing storage.
 pub struct BoundedHttpsRequest<'a> {
-    pub(super) method: HttpsMethod,
+    pub(super) method: Method,
     pub(super) target: &'a str,
     pub(super) body: &'a [u8],
     pub(super) timeout: Duration,
@@ -154,6 +157,25 @@ impl<'a> BoundedHttpsRequest<'a> {
     /// Validates the bounded request envelope.
     pub fn new(
         method: HttpsMethod,
+        target: &'a str,
+        body: &'a [u8],
+        timeout: Duration,
+        limits: HttpsExchangeLimits,
+    ) -> Result<Self, HttpsTransportError> {
+        Self::build(method.as_reqwest(), target, body, timeout, limits)
+    }
+
+    /// Validates a read-only GET request with an empty body.
+    pub fn get(
+        target: &'a str,
+        timeout: Duration,
+        limits: HttpsExchangeLimits,
+    ) -> Result<Self, HttpsTransportError> {
+        Self::build(Method::GET, target, &[], timeout, limits)
+    }
+
+    fn build(
+        method: Method,
         target: &'a str,
         body: &'a [u8],
         timeout: Duration,
