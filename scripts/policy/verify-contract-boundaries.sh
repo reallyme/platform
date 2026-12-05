@@ -23,7 +23,7 @@ while IFS= read -r generated_dir; do
   esac
 done < <(find apps kits \
   \( -name node_modules -o -name .build -o -name target \) -prune -o \
-  -path '*/src/generated' -type d -print | sort)
+  -path '*/src/generated' -type d -print -prune | sort)
 
 while IFS= read -r contract_manifest; do
   contract_dir="${contract_manifest%/Cargo.toml}"

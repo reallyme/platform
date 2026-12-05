@@ -126,6 +126,7 @@ assertSpdxHeaders({
       reason: "generated",
     },
     { path: "kits/app/src/generated", reason: "generated" },
+    { path: "kits/app/worker-mcp/src/generated/package", reason: "generated" },
     { path: "kits/foundationdb/src/generated", reason: "generated" },
     { path: "kits/hsm/contract/src/generated", reason: "generated" },
     {

@@ -10,3 +10,5 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
     --path proto/reallyme/platform/http/v1 --path proto/reallyme/platform/mcp/v1
 )
 pnpm --dir "${repo_root}/kits/app/worker-mcp" exec biome format --write src/generated
+pnpm --dir "${repo_root}/kits/app/worker-mcp" exec tsc --project tsconfig.package.json
+pnpm --dir "${repo_root}/kits/app/worker-mcp" exec biome format --write src/generated/package

@@ -24,7 +24,7 @@ while IFS= read -r generated_path; do
     continue
   fi
   case "${generated_path}" in
-    kits/app/worker-mcp/src/generated/*_pb.ts | \
+    kits/app/worker-mcp/src/generated/*_pb.ts | kits/app/worker-mcp/src/generated/package/* | \
     apps/example/contract/src/generated/* | kits/app/src/generated/* | \
     kits/foundationdb/src/generated/* | kits/hsm/contract/src/generated/* | conformance/contracts/vendor/connectrpc/src/generated/*) ;;
     *)

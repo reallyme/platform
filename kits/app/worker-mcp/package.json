@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.25.1",
-  "exports": "./index.ts",
+  "exports": {
+    "types": "./src/generated/package/index.d.ts",
+    "import": "./src/generated/package/index.js"
+  },
   "files": [
-    "index.ts",
-    "oauth.ts",
-    "serve_stateless_mcp.ts",
-    "src/generated"
+    "src/generated/package"
   ],
   "scripts": {
     "typecheck": "tsc",

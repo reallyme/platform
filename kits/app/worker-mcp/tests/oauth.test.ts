@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromJsonString } from '@bufbuild/protobuf';
-import { createMcpOAuth, mcpResourceMetadataPath } from '../oauth.ts';
+import { createMcpOAuth, mcpResourceMetadataPath } from '@reallyme/platform-worker-mcp';
 import {
   HttpErrorCode,
   HttpErrorEnvelopeSchema,
@@ -101,4 +101,44 @@ test('protects discovery and emits the generated Platform HTTP envelope', async 
   assert.match(denial.headers.get('www-authenticate') ?? '', /error="insufficient_scope"/u);
   const error = fromJsonString(HttpErrorEnvelopeSchema, await denial.text());
   assert.equal(error.error?.code, HttpErrorCode.forbidden);
+});
+
+test('rejects credentials above the native UTF-8 limit', () => {
+  assert.ok(createMcpOAuth({ ...config, clientSecret: 'é'.repeat(256) }, scope));
+  assert.equal(createMcpOAuth({ ...config, clientSecret: 'é'.repeat(257) }, scope), undefined);
+});
+
+test('abandons an introspection stream that supplies no bytes', async () => {
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      controller.enqueue(new Uint8Array());
+    },
+    async cancel() {
+      cancelled = true;
+      await new Promise<void>(() => {});
+    },
+  });
+  const gate = createMcpOAuth(config, scope, async () => new Response(stream, { headers: media }));
+  assert.ok(gate);
+  assert.deepEqual(await gate.authorize(request()), { status: 'unavailable' });
+  assert.equal(cancelled, true);
+});
+
+test('bounds a stalled binding exchange and a stalled body', { timeout: 6500 }, async () => {
+  const binding = createMcpOAuth(config, scope, async () => new Promise<Response>(() => {}));
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const body = createMcpOAuth(config, scope, async () => new Response(stream, { headers: media }));
+  assert.ok(binding);
+  assert.ok(body);
+  assert.deepEqual(await Promise.all([binding.authorize(request()), body.authorize(request())]), [
+    { status: 'unavailable' },
+    { status: 'unavailable' },
+  ]);
+  assert.equal(cancelled, true);
 });

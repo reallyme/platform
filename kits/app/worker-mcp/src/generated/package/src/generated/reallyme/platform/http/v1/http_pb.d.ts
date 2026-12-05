@@ -1,0 +1,368 @@
+import type { GenEnum, GenFile, GenMessage } from '@bufbuild/protobuf/codegenv2';
+import type { Value } from '@bufbuild/protobuf/wkt';
+import type { Message } from '@bufbuild/protobuf';
+/**
+ * Describes the file reallyme/platform/http/v1/http.proto.
+ */
+export declare const file_reallyme_platform_http_v1_http: GenFile;
+/**
+ * @generated from message reallyme.platform.http.v1.HealthResponse
+ */
+export type HealthResponse = Message<'reallyme.platform.http.v1.HealthResponse'> & {
+  /**
+   * @generated from field: reallyme.platform.http.v1.HealthKind kind = 1;
+   */
+  kind: HealthKind;
+  /**
+   * @generated from field: reallyme.platform.http.v1.HealthStatus status = 2;
+   */
+  status: HealthStatus;
+  /**
+   * @generated from field: optional reallyme.platform.http.v1.LivenessState liveness = 3;
+   */
+  liveness?: LivenessState | undefined;
+  /**
+   * @generated from field: optional reallyme.platform.http.v1.ReadinessState readiness = 4;
+   */
+  readiness?: ReadinessState | undefined;
+};
+/**
+ * Describes the message reallyme.platform.http.v1.HealthResponse.
+ * Use `create(HealthResponseSchema)` to create a new message.
+ */
+export declare const HealthResponseSchema: GenMessage<HealthResponse>;
+/**
+ * @generated from message reallyme.platform.http.v1.WorkerHealthResponse
+ */
+export type WorkerHealthResponse = Message<'reallyme.platform.http.v1.WorkerHealthResponse'> & {
+  /**
+   * @generated from field: reallyme.platform.http.v1.HealthStatus status = 1;
+   */
+  status: HealthStatus;
+};
+/**
+ * Describes the message reallyme.platform.http.v1.WorkerHealthResponse.
+ * Use `create(WorkerHealthResponseSchema)` to create a new message.
+ */
+export declare const WorkerHealthResponseSchema: GenMessage<WorkerHealthResponse>;
+/**
+ * @generated from message reallyme.platform.http.v1.VersionResponse
+ */
+export type VersionResponse = Message<'reallyme.platform.http.v1.VersionResponse'> & {
+  /**
+   * @generated from field: optional string server_name = 1 [json_name = "server_name"];
+   */
+  serverName?: string | undefined;
+  /**
+   * @generated from field: optional string service_version = 2 [json_name = "service_version"];
+   */
+  serviceVersion?: string | undefined;
+  /**
+   * The HTTP contract always emits these fields, using null when unavailable.
+   *
+   * @generated from field: google.protobuf.Value git_sha = 3 [json_name = "git_sha"];
+   */
+  gitSha?: Value | undefined;
+  /**
+   * @generated from field: google.protobuf.Value build_timestamp = 4 [json_name = "build_timestamp"];
+   */
+  buildTimestamp?: Value | undefined;
+  /**
+   * @generated from field: google.protobuf.Value build_profile = 5 [json_name = "build_profile"];
+   */
+  buildProfile?: Value | undefined;
+  /**
+   * @generated from field: google.protobuf.Value rustc_version = 6 [json_name = "rustc_version"];
+   */
+  rustcVersion?: Value | undefined;
+};
+/**
+ * Describes the message reallyme.platform.http.v1.VersionResponse.
+ * Use `create(VersionResponseSchema)` to create a new message.
+ */
+export declare const VersionResponseSchema: GenMessage<VersionResponse>;
+/**
+ * The payload is an app-owned protobuf message identified by its full name.
+ * This matches Connect's error-detail representation across HTTP and Worker hosts.
+ *
+ * @generated from message reallyme.platform.http.v1.ErrorDetail
+ */
+export type ErrorDetail = Message<'reallyme.platform.http.v1.ErrorDetail'> & {
+  /**
+   * @generated from field: string type = 1;
+   */
+  type: string;
+  /**
+   * @generated from field: bytes value = 2;
+   */
+  value: Uint8Array;
+};
+/**
+ * Describes the message reallyme.platform.http.v1.ErrorDetail.
+ * Use `create(ErrorDetailSchema)` to create a new message.
+ */
+export declare const ErrorDetailSchema: GenMessage<ErrorDetail>;
+/**
+ * @generated from message reallyme.platform.http.v1.HttpErrorBody
+ */
+export type HttpErrorBody = Message<'reallyme.platform.http.v1.HttpErrorBody'> & {
+  /**
+   * @generated from field: reallyme.platform.http.v1.HttpErrorCode code = 1;
+   */
+  code: HttpErrorCode;
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+  /**
+   * @generated from field: optional string request_id = 3 [json_name = "request_id"];
+   */
+  requestId?: string | undefined;
+  /**
+   * @generated from field: repeated reallyme.platform.http.v1.ErrorDetail details = 4;
+   */
+  details: ErrorDetail[];
+};
+/**
+ * Describes the message reallyme.platform.http.v1.HttpErrorBody.
+ * Use `create(HttpErrorBodySchema)` to create a new message.
+ */
+export declare const HttpErrorBodySchema: GenMessage<HttpErrorBody>;
+/**
+ * @generated from message reallyme.platform.http.v1.HttpErrorEnvelope
+ */
+export type HttpErrorEnvelope = Message<'reallyme.platform.http.v1.HttpErrorEnvelope'> & {
+  /**
+   * @generated from field: reallyme.platform.http.v1.HttpErrorBody error = 1;
+   */
+  error?: HttpErrorBody | undefined;
+};
+/**
+ * Describes the message reallyme.platform.http.v1.HttpErrorEnvelope.
+ * Use `create(HttpErrorEnvelopeSchema)` to create a new message.
+ */
+export declare const HttpErrorEnvelopeSchema: GenMessage<HttpErrorEnvelope>;
+/**
+ * @generated from message reallyme.platform.http.v1.ConnectErrorBody
+ */
+export type ConnectErrorBody = Message<'reallyme.platform.http.v1.ConnectErrorBody'> & {
+  /**
+   * @generated from field: reallyme.platform.http.v1.ConnectErrorCode code = 1;
+   */
+  code: ConnectErrorCode;
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+  /**
+   * @generated from field: repeated reallyme.platform.http.v1.ErrorDetail details = 3;
+   */
+  details: ErrorDetail[];
+};
+/**
+ * Describes the message reallyme.platform.http.v1.ConnectErrorBody.
+ * Use `create(ConnectErrorBodySchema)` to create a new message.
+ */
+export declare const ConnectErrorBodySchema: GenMessage<ConnectErrorBody>;
+/**
+ * The lowercase enum values are the published JSON spellings.
+ *
+ * @generated from enum reallyme.platform.http.v1.HealthKind
+ */
+export declare enum HealthKind {
+  /**
+   * @generated from enum value: HEALTH_KIND_UNSPECIFIED = 0;
+   */
+  HEALTH_KIND_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: liveness = 1;
+   */
+  liveness = 1,
+  /**
+   * @generated from enum value: readiness = 2;
+   */
+  readiness = 2,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.HealthKind.
+ */
+export declare const HealthKindSchema: GenEnum<HealthKind>;
+/**
+ * @generated from enum reallyme.platform.http.v1.HealthStatus
+ */
+export declare enum HealthStatus {
+  /**
+   * @generated from enum value: HEALTH_STATUS_UNSPECIFIED = 0;
+   */
+  HEALTH_STATUS_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: serving = 1;
+   */
+  serving = 1,
+  /**
+   * @generated from enum value: not_serving = 2;
+   */
+  not_serving = 2,
+  /**
+   * @generated from enum value: ok = 3;
+   */
+  ok = 3,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.HealthStatus.
+ */
+export declare const HealthStatusSchema: GenEnum<HealthStatus>;
+/**
+ * @generated from enum reallyme.platform.http.v1.LivenessState
+ */
+export declare enum LivenessState {
+  /**
+   * @generated from enum value: LIVENESS_STATE_UNSPECIFIED = 0;
+   */
+  LIVENESS_STATE_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: live = 1;
+   */
+  live = 1,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.LivenessState.
+ */
+export declare const LivenessStateSchema: GenEnum<LivenessState>;
+/**
+ * @generated from enum reallyme.platform.http.v1.ReadinessState
+ */
+export declare enum ReadinessState {
+  /**
+   * @generated from enum value: READINESS_STATE_UNSPECIFIED = 0;
+   */
+  READINESS_STATE_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: ready = 1;
+   */
+  ready = 1,
+  /**
+   * @generated from enum value: not_ready = 2;
+   */
+  not_ready = 2,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.ReadinessState.
+ */
+export declare const ReadinessStateSchema: GenEnum<ReadinessState>;
+/**
+ * @generated from enum reallyme.platform.http.v1.HttpErrorCode
+ */
+export declare enum HttpErrorCode {
+  /**
+   * @generated from enum value: HTTP_ERROR_CODE_UNSPECIFIED = 0;
+   */
+  HTTP_ERROR_CODE_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: bad_request = 1;
+   */
+  bad_request = 1,
+  /**
+   * @generated from enum value: unauthorized = 2;
+   */
+  unauthorized = 2,
+  /**
+   * @generated from enum value: forbidden = 3;
+   */
+  forbidden = 3,
+  /**
+   * @generated from enum value: not_found = 4;
+   */
+  not_found = 4,
+  /**
+   * @generated from enum value: method_not_allowed = 5;
+   */
+  method_not_allowed = 5,
+  /**
+   * @generated from enum value: conflict = 6;
+   */
+  conflict = 6,
+  /**
+   * @generated from enum value: length_required = 7;
+   */
+  length_required = 7,
+  /**
+   * @generated from enum value: payload_too_large = 8;
+   */
+  payload_too_large = 8,
+  /**
+   * @generated from enum value: uri_too_long = 9;
+   */
+  uri_too_long = 9,
+  /**
+   * @generated from enum value: request_header_fields_too_large = 10;
+   */
+  request_header_fields_too_large = 10,
+  /**
+   * @generated from enum value: request_timeout = 11;
+   */
+  request_timeout = 11,
+  /**
+   * @generated from enum value: too_many_requests = 12;
+   */
+  too_many_requests = 12,
+  /**
+   * @generated from enum value: service_unavailable = 13;
+   */
+  service_unavailable = 13,
+  /**
+   * @generated from enum value: unsupported_media_type = 14;
+   */
+  unsupported_media_type = 14,
+  /**
+   * @generated from enum value: unprocessable_entity = 15;
+   */
+  unprocessable_entity = 15,
+  /**
+   * @generated from enum value: upgrade_required = 16;
+   */
+  upgrade_required = 16,
+  /**
+   * @generated from enum value: internal_server_error = 17;
+   */
+  internal_server_error = 17,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.HttpErrorCode.
+ */
+export declare const HttpErrorCodeSchema: GenEnum<HttpErrorCode>;
+/**
+ * Connect defines a separate, unwrapped JSON error shape.
+ *
+ * @generated from enum reallyme.platform.http.v1.ConnectErrorCode
+ */
+export declare enum ConnectErrorCode {
+  /**
+   * @generated from enum value: CONNECT_ERROR_CODE_UNSPECIFIED = 0;
+   */
+  CONNECT_ERROR_CODE_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: invalid_argument = 1;
+   */
+  invalid_argument = 1,
+  /**
+   * @generated from enum value: permission_denied = 2;
+   */
+  permission_denied = 2,
+  /**
+   * @generated from enum value: resource_exhausted = 3;
+   */
+  resource_exhausted = 3,
+  /**
+   * @generated from enum value: deadline_exceeded = 4;
+   */
+  deadline_exceeded = 4,
+  /**
+   * @generated from enum value: internal = 5;
+   */
+  internal = 5,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.ConnectErrorCode.
+ */
+export declare const ConnectErrorCodeSchema: GenEnum<ConnectErrorCode>;

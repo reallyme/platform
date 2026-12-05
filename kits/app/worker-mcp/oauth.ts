@@ -16,6 +16,8 @@ import {
 
 const maximumTokenBytes = 4096;
 const maximumResponseBytes = 8192;
+const maximumClientSecretBytes = 512;
+const maximumConsecutiveEmptyChunks = 64;
 const introspectionTimeoutMs = 4000;
 const slug = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/u);
 const subject = z
@@ -26,7 +28,7 @@ const configuration = z.strictObject({
   resource: z.string().max(512).pipe(z.url()),
   issuer: z.string().max(512).pipe(z.url()),
   clientId: slug,
-  clientSecret: z.string().min(1).max(512),
+  clientSecret: z.string().min(1).max(maximumClientSecretBytes),
 });
 
 type Subject = z.infer<typeof subject>;
@@ -64,25 +66,68 @@ function bearer(request: Request): string | undefined {
   return token !== undefined && token.length <= maximumTokenBytes ? token : undefined;
 }
 
-async function scopedResponse(response: Response): Promise<TokenIntrospection | undefined> {
+function discardBody(
+  body: ReadableStream<Uint8Array> | ReadableStreamDefaultReader<Uint8Array> | null,
+): void {
+  // A service binding can supply its own stream. Its cancellation hook must
+  // not extend the admission deadline once the response has been rejected.
+  void body?.cancel().catch(() => undefined);
+}
+
+async function fetchBeforeDeadline(
+  transport: McpOAuthTransport,
+  request: Request,
+): Promise<Response | undefined> {
+  const signal = request.signal;
+  if (signal.aborted) return undefined;
+  const expired = Promise.withResolvers<undefined>();
+  const expire = (): void => expired.resolve(undefined);
+  signal.addEventListener('abort', expire, { once: true });
+  try {
+    return await Promise.race([
+      expired.promise,
+      transport(request).then((response) => {
+        if (!signal.aborted) return response;
+        discardBody(response.body);
+        return undefined;
+      }),
+    ]);
+  } finally {
+    signal.removeEventListener('abort', expire);
+  }
+}
+
+async function scopedResponse(
+  response: Response,
+  signal: AbortSignal,
+): Promise<TokenIntrospection | undefined> {
   if (
+    signal.aborted ||
     response.status !== 200 ||
     response.body === null ||
     response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json'
   ) {
-    await response.body?.cancel();
+    discardBody(response.body);
     return undefined;
   }
   const reader = response.body.getReader();
   const buffer = new Uint8Array(maximumResponseBytes);
+  const abort = (): void => discardBody(reader);
+  signal.addEventListener('abort', abort, { once: true });
   let offset = 0;
+  let emptyChunks = 0;
   try {
     for (;;) {
       const part = await reader.read();
       if (part.done) break;
       try {
-        if (part.value.length > buffer.length - offset) {
-          await reader.cancel();
+        emptyChunks = part.value.length === 0 ? emptyChunks + 1 : 0;
+        if (
+          signal.aborted ||
+          emptyChunks > maximumConsecutiveEmptyChunks ||
+          part.value.length > buffer.length - offset
+        ) {
+          abort();
           return undefined;
         }
         buffer.set(part.value, offset);
@@ -91,12 +136,14 @@ async function scopedResponse(response: Response): Promise<TokenIntrospection | 
         part.value.fill(0);
       }
     }
+    if (signal.aborted) return undefined;
     return fromJsonString(
       TokenIntrospectionSchema,
       new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, offset)),
       { ignoreUnknownFields: true },
     );
   } finally {
+    signal.removeEventListener('abort', abort);
     buffer.fill(0);
     reader.releaseLock();
   }
@@ -157,6 +204,11 @@ export function createMcpOAuth(
   const parsed = configuration.safeParse(input);
   if (!parsed.success || !slug.safeParse(scope).success) return undefined;
   const config = parsed.data;
+  // Native admission bounds the form credential in UTF-8 bytes.
+  const secret = new TextEncoder().encode(config.clientSecret);
+  const secretSize = secret.length;
+  secret.fill(0);
+  if (secretSize > maximumClientSecretBytes) return undefined;
   const resource = resourceUrl(config.resource, '/mcp');
   const issuer = resourceUrl(config.issuer, '/');
   if (resource === undefined || issuer === undefined) return undefined;
@@ -224,25 +276,25 @@ export function createMcpOAuth(
         clientSecret: config.clientSecret,
       });
       try {
-        const response = await fetchIntrospection(
-          new Request(endpoint, {
-            method: 'POST',
-            // Authn is the credential destination even when it returns a redirect.
-            redirect: 'manual',
-            signal: AbortSignal.timeout(introspectionTimeoutMs),
-            headers: {
-              'content-type': 'application/x-www-form-urlencoded',
-              accept: 'application/json',
-            },
-            body: new URLSearchParams({
-              token: message.token,
-              token_type_hint: message.tokenTypeHint,
-              client_id: message.clientId,
-              client_secret: message.clientSecret,
-            }),
+        const request = new Request(endpoint, {
+          method: 'POST',
+          // Authn is the credential destination even when it returns a redirect.
+          redirect: 'manual',
+          signal: AbortSignal.timeout(introspectionTimeoutMs),
+          headers: {
+            'content-type': 'application/x-www-form-urlencoded',
+            accept: 'application/json',
+          },
+          body: new URLSearchParams({
+            token: message.token,
+            token_type_hint: message.tokenTypeHint,
+            client_id: message.clientId,
+            client_secret: message.clientSecret,
           }),
-        );
-        const result = await scopedResponse(response);
+        });
+        const response = await fetchBeforeDeadline(fetchIntrospection, request);
+        if (response === undefined) return { status: 'unavailable' };
+        const result = await scopedResponse(response, request.signal);
         return result === undefined
           ? { status: 'unavailable' }
           : decide(result, config.resource, scope);
