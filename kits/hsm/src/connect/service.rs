@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use buffa::MessageName;
 use connectrpc::guarded::ServiceRequest;
 use connectrpc::{ConnectError, ErrorDetail, RequestContext, Response, Router, ServiceResult};
 use reallyme_hsm_contract::generated::{
@@ -103,7 +104,7 @@ fn connect_error(error: SigningError) -> ConnectError {
 
 fn failure(error: ConnectError, reason: SigningFailureReason) -> ConnectError {
     error.with_detail(ErrorDetail::from_message(
-        "reallyme.platform.hsm.v1.SigningFailure",
+        SigningFailure::FULL_NAME,
         &SigningFailure {
             reason: reason.into(),
         },
