@@ -15,12 +15,16 @@ mod serve;
 
 pub(crate) use serve::{HttpServePolicy, serve_http};
 
+pub(crate) type ResponseMapper =
+    Arc<dyn Fn(&str, axum::response::Response) -> axum::response::Response + Send + Sync>;
+
 /// HTTP server input owned by server composition and run by [`crate::runtime::ServerRuntime`].
 pub struct HttpServerSpec {
     name: HttpListenerName,
     visibility: HttpListenerVisibility,
     config: HttpServerConfig,
     app_router: Router,
+    response_mapper: Option<ResponseMapper>,
     route_visibility_policy: HttpRouteVisibilityPolicy,
     rate_limit_tier: Option<HttpRateLimitTierName>,
     rate_limit_policies: Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>,
@@ -188,6 +192,7 @@ impl HttpServerSpec {
             visibility: HttpListenerVisibility::Public,
             config,
             app_router,
+            response_mapper: None,
             route_visibility_policy: HttpRouteVisibilityPolicy::allow_all(),
             rate_limit_tier: None,
             rate_limit_policies: Arc::new(Vec::new()),
@@ -206,10 +211,29 @@ impl HttpServerSpec {
             visibility,
             config,
             app_router,
+            response_mapper: None,
             route_visibility_policy: HttpRouteVisibilityPolicy::allow_all(),
             rate_limit_tier: None,
             rate_limit_policies: Arc::new(Vec::new()),
         }
+    }
+
+    /// Maps completed responses after every listener guard and transport layer.
+    ///
+    /// Protocol owners can preserve their wire error contract for failures raised
+    /// before application dispatch. The listener retains the status and existing
+    /// non-representation headers. The mapper returns the protocol's body and
+    /// representation headers, including the content type.
+    pub fn with_response_mapper<F>(mut self, mapper: F) -> Self
+    where
+        F: Fn(&str, axum::response::Response) -> axum::response::Response + Send + Sync + 'static,
+    {
+        self.response_mapper = Some(Arc::new(mapper));
+        self
+    }
+
+    pub(crate) fn response_mapper(&self) -> Option<ResponseMapper> {
+        self.response_mapper.as_ref().map(Arc::clone)
     }
 
     /// Attaches route visibility policy evaluated before app handlers run.

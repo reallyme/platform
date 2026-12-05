@@ -4,7 +4,6 @@
 //! Runtime builder validation and listener composition.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Arc;
 
 use axum::Router;
 use axum::routing::get;
@@ -12,10 +11,6 @@ use tokio::net::TcpListener;
 
 use crate::config::ObservabilityConfig;
 use crate::health::Readiness;
-use crate::http::{
-    apply_standard_router_layers_after_cors, cors_layer, listener_identity_layer,
-    operational_routes, route_visibility_layer_with_rate_limit_registry,
-};
 use crate::shutdown::ShutdownPolicy;
 use crate::startup::{DeploymentRegion, ServerName, StartupBanner, TaskName};
 use crate::task::ShutdownTimeout;
@@ -32,13 +27,14 @@ use super::super::error::{
 use super::super::grpc::GrpcServerSpec;
 use super::super::http::HttpServerSpec;
 use super::super::phase::ServerRuntimePhaseReporter;
-use super::super::rate_limit::RateLimitRegistry;
 use super::super::readiness_drain::ReadinessDrainDelay;
 use super::super::startup_check::RuntimeStartupCheck;
 use super::ServerRuntime;
 
 #[path = "composition/builder_entry.rs"]
 mod builder_entry;
+
+pub(super) use super::compose_http_router::build_runtime_http_router;
 
 /// Builder for [`ServerRuntime`].
 #[derive(Default)]
@@ -456,45 +452,4 @@ pub(super) async fn bind_grpc_listener(
             bind_address,
             reason: RuntimeListenerBindErrorReason::from_io_error_kind(error.kind()),
         })
-}
-
-pub(super) fn build_runtime_http_router(
-    http_server: HttpServerSpec,
-    request_logging: crate::config::HttpRequestLoggingConfig,
-    readiness: Readiness,
-    build_info: BuildInfo,
-    metrics: crate::observability::MetricsExporter,
-    rate_limit_registry: Arc<RateLimitRegistry>,
-    app_router: Router,
-) -> Router {
-    let config = http_server.config().clone();
-    let local_socket_addr = config.bind_address().as_socket_addr();
-    let listener_name = http_server.name().clone();
-    let visibility = http_server.visibility();
-    let route_visibility_policy = http_server.route_visibility_policy().clone();
-    let listener_rate_limit_tier = http_server.rate_limit_tier().cloned();
-    let router = operational_routes(readiness, build_info, metrics)
-        .merge(app_router)
-        .merge(http_server.into_router());
-
-    let router = match cors_layer(&config) {
-        Some(layer) => router.layer(layer),
-        None => router,
-    };
-    apply_standard_router_layers_after_cors(
-        router.layer(route_visibility_layer_with_rate_limit_registry(
-            listener_name.clone(),
-            visibility.clone(),
-            listener_rate_limit_tier,
-            rate_limit_registry,
-            &route_visibility_policy,
-        )),
-        &config,
-        request_logging,
-    )
-    .layer(listener_identity_layer(
-        listener_name,
-        visibility,
-        local_socket_addr,
-    ))
 }

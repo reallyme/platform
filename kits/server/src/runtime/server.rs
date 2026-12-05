@@ -43,6 +43,8 @@ use super::termination::{
     wait_for_runtime_termination,
 };
 
+#[path = "server/compose_http_router.rs"]
+mod compose_http_router;
 #[path = "server/composition.rs"]
 mod composition;
 #[path = "server/phase.rs"]

@@ -210,7 +210,7 @@ fn public_error_for_transport_response(response: &Response) -> Option<JsonErrorR
         _ => return None,
     };
 
-    if response_has_json_content_type(response) {
+    if response_has_json_content_type(response) || response_has_protobuf_content_type(response) {
         return None;
     }
 
@@ -241,3 +241,25 @@ fn preserve_safe_protocol_headers(source: &Response, target: &mut Response) {
             .insert(header::RETRY_AFTER, retry_after);
     }
 }
+
+fn response_has_protobuf_content_type(response: &Response) -> bool {
+    response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .is_some_and(|kind| {
+            let kind = kind.trim();
+            [
+                "application/x-protobuf",
+                "application/proto",
+                "application/connect+proto",
+            ]
+            .iter()
+            .any(|media| kind.eq_ignore_ascii_case(media))
+        })
+}
+
+#[cfg(test)]
+#[path = "normalize_tests.rs"]
+mod tests;
