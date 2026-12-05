@@ -9,6 +9,7 @@ readonly example_contract="apps/example/contract"
 readonly hsm_contract="kits/hsm/contract"
 readonly platform_contract="apps/platform/contract"
 readonly app_schema="proto/reallyme/platform/app/v1"
+readonly mcp_schema="proto/reallyme/platform/mcp/v1"
 readonly http_schema="proto/reallyme/platform/http/v1"
 readonly storage_schema="proto/reallyme/platform/storage/v1"
 
@@ -45,6 +46,7 @@ done <"${scratch}/paths" | LC_ALL=C sort -u >"${scratch}/repository"
   list_schema_inputs "${hsm_contract}"
   list_schema_inputs "${platform_contract}" --path "${http_schema}"
   list_schema_inputs "${platform_contract}" --path "${app_schema}"
+  list_schema_inputs "${platform_contract}" --path "${mcp_schema}"
   list_schema_inputs "${platform_contract}" --path "${storage_schema}"
 } >"${scratch}/inputs"
 LC_ALL=C sort -u "${scratch}/inputs" >"${scratch}/generation"
@@ -114,6 +116,7 @@ generate_kit_bindings() {
 
 generate_kit_bindings "${http_schema}" buf.gen.http.yaml kits/app/src/generated
 generate_kit_bindings "${app_schema}" buf.gen.app.yaml kits/app/src/generated/app
+generate_kit_bindings "${mcp_schema}" buf.gen.mcp.yaml kits/app/src/generated/mcp
 generate_kit_bindings "${storage_schema}" buf.gen.storage.yaml kits/foundationdb/src/generated
 
 rm -rf -- "${repo_root:?}/${hsm_contract}/src/generated"

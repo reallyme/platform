@@ -14,13 +14,16 @@ trap 'rm -rf "${temporary_dir}"' EXIT
 
 while IFS= read -r generated_dir; do
   case "${generated_dir}" in
-    apps/example/contract/src/generated | kits/app/src/generated | kits/foundationdb/src/generated | kits/hsm/contract/src/generated) ;;
+    apps/example/contract/src/generated | kits/app/src/generated | kits/foundationdb/src/generated | \
+    kits/hsm/contract/src/generated | kits/app/worker-mcp/src/generated) ;;
     *)
       printf 'generated Rust directory is outside an approved contract boundary: %s\n' "${generated_dir}" >&2
       status=1
       ;;
   esac
-done < <(find apps kits -path '*/src/generated' -type d | sort)
+done < <(find apps kits \
+  \( -name node_modules -o -name .build -o -name target \) -prune -o \
+  -path '*/src/generated' -type d -print | sort)
 
 while IFS= read -r contract_manifest; do
   contract_dir="${contract_manifest%/Cargo.toml}"

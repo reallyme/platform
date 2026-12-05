@@ -96,10 +96,14 @@ assertRustSourcePolicy({
   forbidDynamicErrorSurfaces: true,
 });
 assertTypeScriptSourcePolicy({
-  roots: ["workers/example/src"],
-  tsconfigPaths: ["workers/example/tsconfig.json"],
+  roots: ["workers/example/src", "kits/app/worker-mcp"],
+  generatedPrefixes: ["kits/app/worker-mcp/src/generated"],
+  tsconfigPaths: ["workers/example/tsconfig.json", "kits/app/worker-mcp/tsconfig.json"],
   staticAnalysis: {
-    files: [{ path: "workers/example/biome.json", required: ['"preset": "recommended"'] }],
+    files: [
+      { path: "workers/example/biome.json", required: ['"preset": "recommended"'] },
+      { path: "kits/app/worker-mcp/biome.json", required: ['"preset": "recommended"'] },
+    ],
   },
   verification: [{
     roles: ["typecheck", "lint", "test"],
@@ -110,8 +114,12 @@ assertTypeScriptSourcePolicy({
 assertSpdxHeaders({
   copyright: "SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited",
   license: "SPDX-License-Identifier: MIT OR Apache-2.0",
-  // The separate generator has its own license, checked below.
-  excludedPrefixes: ["conformance/contracts/guarded-connect-codegen"],
+  // These files use the licenses checked below.
+  excludedPrefixes: [
+    "conformance/contracts/guarded-connect-codegen",
+    "kits/app/worker-mcp/index.ts",
+    "kits/app/worker-mcp/serve_stateless_mcp.ts",
+  ],
   exclusions: [
     {
       path: "apps/example/contract/src/generated",
@@ -128,6 +136,14 @@ assertSpdxHeaders({
   requireExclusionsMatched: true,
 });
 for (const path of loadTrackedFiles()) {
+  if (path === "kits/app/worker-mcp/index.ts" ||
+      path === "kits/app/worker-mcp/serve_stateless_mcp.ts") {
+    const [copyright, license] = readText(path).split("\n", 2);
+    if (copyright !== "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited" ||
+        license !== "// SPDX-License-Identifier: Proprietary") {
+      fail(`${path} must carry the Worker transport's SPDX headers`);
+    }
+  }
   if (path.startsWith("conformance/contracts/guarded-connect-codegen/") &&
       (path.endsWith(".rs") || path.endsWith("/Cargo.toml"))) {
     const [copyright, license] = readText(path).split("\n", 2);

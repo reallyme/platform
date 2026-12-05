@@ -228,6 +228,13 @@ impl RuntimeApp {
         self
     }
 
+    /// Protects the application's root MCP endpoint with request-local OAuth.
+    #[cfg(feature = "mcp-oauth")]
+    pub fn with_mcp_oauth(mut self, oauth: crate::authn::mcp_oauth::McpOAuth) -> Self {
+        self.http_router = oauth.mount(self.http_router);
+        self
+    }
+
     /// Sets the per-app CORS policy applied to this mount only.
     ///
     /// The server runtime wraps this app's router with a [`tower_http`] CORS

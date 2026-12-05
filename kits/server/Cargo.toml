@@ -29,6 +29,7 @@ http = [
     "dep:tower",
     "dep:tower-http",
 ]
+mcp-oauth = ["http", "reallyme-app-kit/native-http", "reallyme-app-kit/mcp-contract", "dep:rustls", "dep:secrecy"]
 metrics = ["dep:metrics", "dep:metrics-exporter-prometheus", "dep:metrics-util"]
 testing = ["http", "dep:bytes", "tower/util"]
 tonic-grpc = ["http", "dep:tonic", "dep:tonic-health", "dep:tonic-reflection"]
@@ -36,6 +37,8 @@ websocket = ["http", "axum/ws", "dep:bytes", "dep:futures-util", "dep:tungstenit
 
 [dependencies]
 buffa-types.workspace = true
+rustls = { workspace = true, optional = true }
+secrecy = { workspace = true, optional = true }
 axum = { workspace = true, optional = true }
 http-body = { workspace = true, optional = true }
 http-body-util = { workspace = true, optional = true }

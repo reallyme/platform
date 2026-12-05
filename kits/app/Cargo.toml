@@ -17,6 +17,7 @@ include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE-MIT", "/LICENS
 [features]
 default = []
 http-contract = ["dep:buffa-types"]
+mcp-contract = ["dep:buffa-types", "buffa-types/sensitive", "dep:reallyme-codec-proto"]
 native-http = ["dep:bytes", "dep:reqwest", "dep:rustls", "dep:rustls-native-certs", "dep:webpki-roots"]
 worker-http = ["dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:web-sys"]
 
@@ -32,6 +33,7 @@ rustls-native-certs = { workspace = true, optional = true }
 webpki-roots = { workspace = true, optional = true }
 bytes = { workspace = true, optional = true }
 metrics.workspace = true
+reallyme-codec-proto = { version = "^0.4.7", default-features = false, features = ["generated"], optional = true }
 reqwest = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true

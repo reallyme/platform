@@ -1,0 +1,104 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fromJsonString } from '@bufbuild/protobuf';
+import { createMcpOAuth, mcpResourceMetadataPath } from '../oauth.ts';
+import {
+  HttpErrorCode,
+  HttpErrorEnvelopeSchema,
+} from '../src/generated/reallyme/platform/http/v1/http_pb.ts';
+import { ProtectedResourceMetadataSchema } from '../src/generated/reallyme/platform/mcp/v1/oauth_pb.ts';
+
+const config = {
+  resource: 'https://api.example/mcp',
+  issuer: 'https://auth.example',
+  clientId: 'fixture_inspector',
+  clientSecret: 'fixture_secret',
+};
+const scope = 'verifier.read';
+const media = { 'content-type': 'application/json' };
+const active =
+  '{"active":true,"token_type":"Bearer","scope":"openid verifier.read","sub":"fixture-subject","aud":"https://api.example/mcp","exp":0}';
+
+function request(headers: HeadersInit = { authorization: 'Bearer A+/=' }): Request {
+  return new Request(config.resource, { method: 'POST', headers });
+}
+
+test('uses fixed Authn form introspection for an opaque bearer token', async () => {
+  const gate = createMcpOAuth(config, scope, async (outgoing) => {
+    assert.equal(outgoing.url, 'https://auth.example/introspect');
+    assert.equal(outgoing.method, 'POST');
+    assert.equal(outgoing.redirect, 'manual');
+    const form = new URLSearchParams(await outgoing.text());
+    assert.equal(form.get('client_id'), config.clientId);
+    assert.equal(form.get('client_secret'), config.clientSecret);
+    assert.equal(form.get('token_type_hint'), 'access_token');
+    assert.equal(form.get('token'), 'A+/=');
+    return new Response(active, { headers: media });
+  });
+  assert.ok(gate);
+  assert.deepEqual(await gate.authorize(request()), {
+    status: 'granted',
+    subject: 'fixture-subject',
+  });
+});
+
+test('checks audience forms, proof binding, scope, origin and response bounds', async () => {
+  for (const [body, status] of [
+    [
+      active.replace('"aud":"https://api.example/mcp"', '"aud":["https://api.example/mcp"]'),
+      'granted',
+    ],
+    [
+      active.replace(
+        '"aud":"https://api.example/mcp"',
+        '"aud":["https://api.example/mcp","https://other.example/mcp"]',
+      ),
+      'unauthenticated',
+    ],
+    [active.replace('"exp":0', '"cnf":null'), 'unauthenticated'],
+    [active.replace('"active":true', '"active":false'), 'unauthenticated'],
+    [active.replace('verifier.read', 'verifier.reading'), 'insufficient_scope'],
+    ['x'.repeat(8193), 'unavailable'],
+  ]) {
+    const gate = createMcpOAuth(config, scope, async () => new Response(body, { headers: media }));
+    assert.ok(gate);
+    assert.equal((await gate.authorize(request())).status, status);
+  }
+  let dispatched = false;
+  const gate = createMcpOAuth(config, scope, async () => {
+    dispatched = true;
+    return new Response(null, { status: 302 });
+  });
+  assert.ok(gate);
+  assert.equal(
+    (await gate.authorize(request({ origin: 'https://other.example' }))).status,
+    'origin_rejected',
+  );
+  assert.equal(
+    (await gate.authorize(request({ authorization: 'Bearer A, Bearer B' }))).status,
+    'unauthenticated',
+  );
+  assert.equal(dispatched, false);
+  assert.equal((await gate.authorize(request())).status, 'unavailable');
+  assert.equal(dispatched, true);
+});
+
+test('protects discovery and emits the generated Platform HTTP envelope', async () => {
+  const gate = createMcpOAuth(config, scope);
+  assert.ok(gate);
+  const metadata = gate.metadata(new Request(new URL(mcpResourceMetadataPath, config.resource)));
+  assert.equal(metadata.status, 200);
+  assert.equal(metadata.headers.get('cache-control'), 'no-store');
+  const value = fromJsonString(ProtectedResourceMetadataSchema, await metadata.text());
+  assert.equal(value.resource, config.resource);
+  assert.deepEqual(value.authorizationServers, [config.issuer]);
+  assert.deepEqual(value.bearerMethodsSupported, ['header']);
+  const denial = gate.reject('insufficient_scope');
+  assert.equal(denial.status, 403);
+  assert.match(denial.headers.get('www-authenticate') ?? '', /error="insufficient_scope"/u);
+  const error = fromJsonString(HttpErrorEnvelopeSchema, await denial.text());
+  assert.equal(error.error?.code, HttpErrorCode.forbidden);
+});

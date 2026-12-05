@@ -63,6 +63,27 @@ jobs:
           cargo install reallyme-protoc-gen-buffa-packaging --version "=$BUFFA_VERSION" --locked
           cargo install connectrpc-codegen --version "=$CONNECTRPC_CODEGEN_VERSION" --locked
 
+      - name: Install Node for the Worker protobuf generator
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Set up pinned Worker protobuf tooling
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@26
+          cache: true
+          cache-dependency-path: kits/app/worker-mcp/pnpm-lock.yaml
+          working-directory: kits/app/worker-mcp
+          install: false
+
+      - name: Verify Worker protobuf contracts
+        run: |
+          pnpm --dir kits/app/worker-mcp install --ignore-scripts --frozen-lockfile
+          pnpm --dir kits/app/worker-mcp generate
+          git diff --exit-code -- kits/app/worker-mcp/src/generated
+          test -z "$(git ls-files --others --exclude-standard -- kits/app/worker-mcp/src/generated)"
+
       - name: Verify protobuf contracts
         env:
           CONTRACT_BASELINE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}

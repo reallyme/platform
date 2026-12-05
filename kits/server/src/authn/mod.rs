@@ -7,6 +7,8 @@ mod authenticator;
 mod credentials;
 mod decision;
 mod error;
+#[cfg(feature = "mcp-oauth")]
+pub mod mcp_oauth;
 mod principal;
 
 pub use authenticator::Authentication;

@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+version: v2
+plugins:
+  - local: protoc-gen-reallyme-buffa
+    out: kits/app/src/generated/mcp
+    strategy: all
+    opt:
+      - json=true
+      - views=false
+      - unknown_fields=false
+      - extern_path=.google.protobuf.Value=::buffa_types::sensitive::Value
+      - zeroize_in=.reallyme.platform.mcp.v1.TokenIntrospection
+      - zeroize_in=.reallyme.platform.mcp.v1.TokenIntrospectionRequest
+      - string_type_custom_in=.reallyme.platform.mcp.v1.TokenIntrospection=::reallyme_codec_proto::guarded::SecretString
+      - string_type_custom_in=.reallyme.platform.mcp.v1.TokenIntrospectionRequest=::reallyme_codec_proto::guarded::SecretString
+      - json_policy_type=::reallyme_codec_proto::guarded::SecretString
+      - custom_type_impls=false
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: kits/app/src/generated/mcp
+    strategy: all

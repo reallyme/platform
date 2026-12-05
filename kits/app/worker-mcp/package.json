@@ -1,0 +1,32 @@
+{
+  "name": "@reallyme/platform-worker-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "exports": "./index.ts",
+  "files": [
+    "index.ts",
+    "oauth.ts",
+    "serve_stateless_mcp.ts",
+    "src/generated"
+  ],
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "biome check index.ts oauth.ts serve_stateless_mcp.ts tests",
+    "test": "tsc --project tsconfig.test.json && node --test .build/tests/*.test.js",
+    "generate": "bash ../../../scripts/generation/generate-worker-mcp.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@bufbuild/protoc-gen-es": "2.14.0",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.14.0",
+    "@cfworker/json-schema": "4.1.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}
