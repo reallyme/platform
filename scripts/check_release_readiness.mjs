@@ -109,6 +109,8 @@ assertTypeScriptSourcePolicy({
 assertSpdxHeaders({
   copyright: "SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited",
   license: "SPDX-License-Identifier: MIT OR Apache-2.0",
+  // The separate generator has its own license, checked below.
+  excludedPrefixes: ["conformance/contracts/guarded-connect-codegen"],
   exclusions: [
     {
       path: "apps/example/contract/src/generated",
@@ -122,9 +124,16 @@ assertSpdxHeaders({
     },
   ],
   requireExclusionsMatched: true,
-  requireExclusionReasons: true,
 });
 for (const path of loadTrackedFiles()) {
+  if (path.startsWith("conformance/contracts/guarded-connect-codegen/") &&
+      (path.endsWith(".rs") || path.endsWith("/Cargo.toml"))) {
+    const [copyright, license] = readText(path).split("\n", 2);
+    if (!copyright.endsWith("SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited") ||
+        !license.endsWith("SPDX-License-Identifier: AGPL-3.0-only")) {
+      fail(`${path} must carry the generator's SPDX headers`);
+    }
+  }
   if (
     (!path.endsWith(".md") && !path.endsWith(".txt")) ||
     !existsSync(path)

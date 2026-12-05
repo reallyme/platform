@@ -287,23 +287,21 @@ where
     B: Body<Data = Bytes> + Send + 'static,
     B::Error: std::error::Error + Send + Sync + 'static,
 {
-    match http_body_util::Limited::new(body, limit).collect().await {
-        Ok(collected) => Ok(collected.to_bytes()),
-        Err(err) => {
-            if err
-                .downcast_ref::<http_body_util::LengthLimitError>()
-                .is_some()
-            {
-                Err(ConnectError::resource_exhausted(format!(
-                    "request body size exceeds limit {limit}"
-                )))
+    let mut body = std::pin::pin!(http_body_util::Limited::new(body, limit));
+    let mut wire = crate::guarded::WipingBuffer::default();
+    while let Some(frame) = body.as_mut().frame().await {
+        let frame = frame.map_err(|err| {
+            if err.is::<http_body_util::LengthLimitError>() {
+                ConnectError::resource_exhausted(format!("request body size exceeds limit {limit}"))
             } else {
-                Err(ConnectError::internal(format!(
-                    "failed to read request body: {err}"
-                )))
+                ConnectError::internal("failed to read request body")
             }
+        })?;
+        if let Ok(data) = frame.into_data() {
+            wire.append(&data)?;
         }
     }
+    Ok(wire.into_bytes())
 }
 
 /// Run a request future within an absolute server-side deadline.
@@ -1124,6 +1122,7 @@ struct BatchingEnvelopeStream {
     ///
     /// [`EnvelopeEncoder::encode_chained`]: crate::envelope::EnvelopeEncoder::encode_chained
     pending_segments: VecDeque<Bytes>,
+    guarded_payload: bool,
     /// Fused-done flag.
     done: bool,
 }
@@ -1144,8 +1143,14 @@ impl BatchingEnvelopeStream {
             finalizer,
             pending_final: None,
             pending_segments: VecDeque::new(),
+            guarded_payload: false,
             done: false,
         }
+    }
+
+    fn with_guarded_payload(mut self) -> Self {
+        self.guarded_payload = true;
+        self
     }
 
     /// Flush whatever's accumulated in `buf` as a data frame.
@@ -1167,7 +1172,7 @@ impl BatchingEnvelopeStream {
     /// extended with the next envelope.
     fn drain_segments(&mut self) -> Option<Frame<Bytes>> {
         while let Some(segment) = self.pending_segments.pop_front() {
-            if segment.len() < crate::envelope::MIN_CHAIN_SIZE {
+            if !self.guarded_payload && segment.len() < crate::envelope::MIN_CHAIN_SIZE {
                 self.buf.extend_from_slice(&segment);
                 // A body made only of small segments must not grow `buf`
                 // past the batch bound the source loop enforces.
@@ -1253,11 +1258,16 @@ impl Stream for BatchingEnvelopeStream {
                 Poll::Ready(Some(Ok(body))) => {
                     let me = &mut *self;
                     debug_assert!(me.pending_segments.is_empty());
+                    let min_chain = if me.guarded_payload {
+                        0
+                    } else {
+                        crate::envelope::MIN_CHAIN_SIZE
+                    };
                     match me.encoder.encode_chained(
                         body,
                         &mut me.buf,
                         &mut me.pending_segments,
-                        crate::envelope::MIN_CHAIN_SIZE,
+                        min_chain,
                     ) {
                         Err(err) => {
                             // Envelope encoding/compression failed mid-stream.
@@ -1681,7 +1691,7 @@ where
 #[allow(clippy::too_many_arguments)]
 async fn handle_request<D, B>(
     dispatcher: Arc<D>,
-    req: Request<B>,
+    mut req: Request<B>,
     limits: Limits,
     compression: Arc<CompressionRegistry>,
     compression_policy: &CompressionPolicy,
@@ -1709,6 +1719,12 @@ where
     let path = path.strip_prefix('/').unwrap_or(path).to_owned();
     let desc = dispatcher.lookup(&path);
     let limits = desc.and_then(|d| d.limits).unwrap_or(limits);
+    let guarded = desc
+        .and_then(|d| d.spec)
+        .is_some_and(|spec| spec.guarded_payload);
+    if guarded {
+        crate::guarded::admit_request(&mut req, request_protocol.as_ref())?;
+    }
 
     // Only GET and POST carry RPCs. Reject every other verb uniformly with
     // 405 Method Not Allowed plus an `Allow` header (connect-go parity),
@@ -2275,8 +2291,8 @@ where
         let err = ConnectError::unimplemented("request body is empty: expected a message");
         return grpc_unary_error(&err);
     } else {
-        let mut buf = bytes::BytesMut::from(&post_body[..]);
-        let envelope = match Envelope::decode_with_limit(&mut buf, limits.max_message_size) {
+        let mut buf = post_body;
+        let envelope = match Envelope::decode_bytes(&mut buf, limits.max_message_size) {
             Ok(Some(env)) => env,
             Ok(None) => {
                 let err = ConnectError::invalid_argument("incomplete request envelope");
@@ -2579,8 +2595,8 @@ where
         let err = ConnectError::unimplemented("server streaming request requires a message");
         return streaming_error_response(&err, protocol, codec_format);
     } else {
-        let mut buf = bytes::BytesMut::from(&post_body[..]);
-        let envelope = match Envelope::decode_with_limit(&mut buf, limits.max_message_size) {
+        let mut buf = post_body;
+        let envelope = match Envelope::decode_bytes(&mut buf, limits.max_message_size) {
             Ok(Some(env)) => env,
             Ok(None) => {
                 let err = ConnectError::invalid_argument("incomplete request envelope");
@@ -2707,13 +2723,32 @@ where
     // the deadline does not shift relative to request arrival.
     let remaining = deadline.map(|d| d.saturating_duration_since(std::time::Instant::now()));
     let resp_body = deadline_policy.enforce_on_response_stream(resp.body, remaining);
-    let body = StreamingResponseBody::new(
-        resp_body,
-        resp.trailers,
-        protocol,
-        stream_compression,
-        effective_policy,
-    );
+    let guarded = method_desc
+        .and_then(|desc| desc.spec)
+        .is_some_and(|spec| spec.guarded_payload);
+    let body = if guarded {
+        StreamingResponseBody {
+            inner: Box::pin(
+                BatchingEnvelopeStream::new(
+                    resp_body,
+                    resp.trailers,
+                    None,
+                    CompressionPolicy::disabled(),
+                    StreamFinalizer::ConnectEndStream,
+                )
+                .with_guarded_payload(),
+            ),
+            _reader_task: None,
+        }
+    } else {
+        StreamingResponseBody::new(
+            resp_body,
+            resp.trailers,
+            protocol,
+            stream_compression,
+            effective_policy,
+        )
+    };
 
     response.body(body).unwrap_or_else(|_| {
         let err = ConnectError::internal("failed to build streaming response");

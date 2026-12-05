@@ -99,6 +99,10 @@
 //!
 //! [h2 #531]: https://github.com/hyperium/h2/issues/531
 
+/// Client adapters retaining wiping response owners.
+#[path = "../../guarded_client/mod.rs"]
+pub mod guarded;
+
 use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::pin::Pin;
@@ -1846,13 +1850,39 @@ where
     RespView: ViewLifetimeParametric + Send,
     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
 {
+    call_unary_with_decoder(
+        transport,
+        config,
+        spec,
+        request,
+        options,
+        decode_response_view::<RespView>,
+    )
+    .await
+}
+
+type WireDecoder<M> = fn(Bytes, CodecFormat, &buffa::DecodeOptions) -> Result<M, ConnectError>;
+
+async fn call_unary_with_decoder<T, Req, M>(
+    transport: &T,
+    config: &ClientConfig,
+    spec: Spec,
+    request: Req,
+    options: CallOptions,
+    decode: WireDecoder<M>,
+) -> Result<UnaryResponse<M>, ConnectError>
+where
+    T: ClientTransport,
+    <T::ResponseBody as Body>::Error: std::fmt::Display,
+    Req: buffa::Message + crate::codec::JsonSerialize,
+{
     check_client_spec(spec, StreamType::Unary, "call_unary")?;
     let options = effective_options(config, options);
     let uri = procedure_uri(config, spec.procedure, None)?;
 
     // Encode the request body
     let body = match config.codec_format {
-        CodecFormat::Proto => request.encode_to_bytes(),
+        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
         CodecFormat::Json => encode_json(&request)?,
     };
 
@@ -1928,10 +1958,10 @@ where
 
         match config.protocol {
             Protocol::Connect => {
-                parse_connect_unary_response(response, config, &options, deadline).await
+                parse_connect_unary_with_decoder(response, config, &options, deadline, decode).await
             }
             Protocol::Grpc | Protocol::GrpcWeb => {
-                parse_grpc_unary_response(response, config, &options, deadline).await
+                parse_grpc_unary_with_decoder(response, config, &options, deadline, decode).await
             }
         }
     })
@@ -1993,7 +2023,7 @@ where
 
     // Encode the request body
     let body = match config.codec_format {
-        CodecFormat::Proto => request.encode_to_bytes(),
+        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
         CodecFormat::Json => encode_json(&request)?,
     };
 
@@ -2171,6 +2201,27 @@ where
     RespView: ViewLifetimeParametric + Send,
     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
 {
+    parse_connect_unary_with_decoder(
+        response,
+        config,
+        options,
+        deadline,
+        decode_response_view::<RespView>,
+    )
+    .await
+}
+
+async fn parse_connect_unary_with_decoder<B, M>(
+    response: Response<B>,
+    config: &ClientConfig,
+    options: &CallOptions,
+    deadline: Option<std::time::Instant>,
+    decode: WireDecoder<M>,
+) -> Result<UnaryResponse<M>, ConnectError>
+where
+    B: Body<Data = Bytes> + Send,
+    B::Error: std::fmt::Display,
+{
     let status = response.status();
     if !status.is_success() {
         let response_headers = response.headers().clone();
@@ -2325,9 +2376,7 @@ where
         )));
     }
 
-    let message =
-        decode_response_view::<RespView>(body, config.codec_format, &options.decode_options())
-            .map_err(&attach)?;
+    let message = decode(body, config.codec_format, &options.decode_options()).map_err(&attach)?;
     drop(attach);
 
     Ok(UnaryResponse {
@@ -2352,6 +2401,27 @@ where
     B::Error: std::fmt::Display,
     RespView: ViewLifetimeParametric + Send,
     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+{
+    parse_grpc_unary_with_decoder(
+        response,
+        config,
+        options,
+        deadline,
+        decode_response_view::<RespView>,
+    )
+    .await
+}
+
+async fn parse_grpc_unary_with_decoder<B, M>(
+    response: Response<B>,
+    config: &ClientConfig,
+    options: &CallOptions,
+    deadline: Option<std::time::Instant>,
+    decode: WireDecoder<M>,
+) -> Result<UnaryResponse<M>, ConnectError>
+where
+    B: Body<Data = Bytes> + Send,
+    B::Error: std::fmt::Display,
 {
     let status = response.status();
     let resp_headers = response.headers().clone();
@@ -2587,8 +2657,7 @@ where
         ));
     }
 
-    let message =
-        decode_response_view::<RespView>(data, config.codec_format, &options.decode_options())?;
+    let message = decode(data, config.codec_format, &options.decode_options())?;
 
     Ok(UnaryResponse {
         headers: resp_headers,
@@ -2792,7 +2861,7 @@ enum BodyPoll {
 pub struct ServerStream<B, RespView> {
     headers: http::HeaderMap,
     body: B,
-    buf: BytesMut,
+    buf: crate::guarded::WipingBuffer,
     encoding: Option<String>,
     compression: CompressionRegistry,
     codec_format: CodecFormat,
@@ -2934,6 +3003,16 @@ where
         reason = "Keep the terminal record inline to avoid allocating on normal end of stream."
     )]
     async fn next_message_or_end(&mut self) -> Result<OwnedView<RespView>, StreamEnd> {
+        let data = self.next_payload_or_end().await?;
+        decode_response_view::<RespView>(data, self.codec_format, &self.decode_options())
+            .map_err(StreamEnd::from)
+    }
+
+    #[allow(
+        clippy::result_large_err,
+        reason = "Keep the terminal record inline to avoid allocating on normal end of stream."
+    )]
+    async fn next_payload_or_end(&mut self) -> Result<Bytes, StreamEnd> {
         loop {
             // For gRPC-Web, check for a complete trailer frame (flag 0x80)
             // before attempting envelope decode (which would treat 0x80 as
@@ -2976,7 +3055,7 @@ where
                 // so signal that more data is needed.
                 None
             } else {
-                Envelope::decode_with_limit(
+                Envelope::decode_wiping(
                     &mut self.buf,
                     self.max_message_size
                         .unwrap_or(crate::service::DEFAULT_MAX_MESSAGE_SIZE),
@@ -3004,12 +3083,7 @@ where
                         .into());
                     }
 
-                    let msg = decode_response_view::<RespView>(
-                        data,
-                        self.codec_format,
-                        &self.decode_options(),
-                    )?;
-                    return Ok(msg);
+                    return Ok(data);
                 }
                 None => match self.poll_body().await? {
                     BodyPoll::Data => {} // loop back to try decoding again
@@ -3170,7 +3244,7 @@ where
                                     "response buffer exceeds limit {max_buf_size}"
                                 )));
                             }
-                            self.buf.extend_from_slice(&data);
+                            self.buf.append(&data)?;
                             return Ok(BodyPoll::Data);
                         }
                     } else if frame.is_trailers()
@@ -3286,7 +3360,7 @@ where
 
     // Encode the request body
     let body = match config.codec_format {
-        CodecFormat::Proto => request.encode_to_bytes(),
+        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
         CodecFormat::Json => encode_json(&request)?,
     };
 
@@ -3302,9 +3376,13 @@ where
         compression_for_encoder,
         config.compression_policy.with_override(options.compress),
     );
-    let mut request_buf = bytes::BytesMut::new();
-    tokio_util::codec::Encoder::encode(&mut encoder, body, &mut request_buf)?;
-    let request_body = request_buf.freeze();
+    let request_body = if spec.guarded_payload {
+        Envelope::data(body).encode_wiping()?
+    } else {
+        let mut request_buf = bytes::BytesMut::new();
+        tokio_util::codec::Encoder::encode(&mut encoder, body, &mut request_buf)?;
+        request_buf.freeze()
+    };
 
     // Compute deadline BEFORE sending, matching Go's ctx.Deadline() semantics
     let deadline = client_deadline(options.timeout, config.protocol);
@@ -3449,7 +3527,7 @@ where
         element_memory_limit,
         headers: response_headers,
         body: response.into_body(),
-        buf: BytesMut::new(),
+        buf: crate::guarded::WipingBuffer::default(),
         encoding,
         compression: compression.clone(),
         codec_format,
@@ -3553,7 +3631,7 @@ where
         };
 
         let msg_bytes = match this.codec_format {
-            CodecFormat::Proto => request.encode_to_bytes(),
+            CodecFormat::Proto => crate::codec::encode_proto(&request)?,
             CodecFormat::Json => match encode_json(&request) {
                 Ok(bytes) => bytes,
                 Err(err) => {
@@ -4920,7 +4998,7 @@ where
     B: Body<Data = Bytes>,
     B::Error: std::fmt::Display,
 {
-    let mut buf = BytesMut::new();
+    let mut buf = crate::guarded::WipingBuffer::default();
     let mut stream = std::pin::pin!(body);
     loop {
         match std::future::poll_fn(|cx| stream.as_mut().poll_frame(cx)).await {
@@ -4935,7 +5013,7 @@ where
                             format!("response body size exceeds limit {max_size}"),
                         ));
                     }
-                    buf.extend_from_slice(&data);
+                    buf.append(&data)?;
                 }
             }
             Some(Err(e)) => {
@@ -4948,7 +5026,7 @@ where
             None => break,
         }
     }
-    Ok(buf.freeze())
+    Ok(buf.into_bytes())
 }
 
 /// Percent-decode a gRPC message string.
@@ -6110,7 +6188,7 @@ mod tests {
             element_memory_limit,
             headers: http::HeaderMap::new(),
             body: Full::new(envelope.clone()),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6147,7 +6225,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6198,7 +6276,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6252,7 +6330,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body: Full::new(body.freeze()),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6320,7 +6398,7 @@ mod tests {
             element_memory_limit: None,
             headers,
             body: Full::new(body.freeze()),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6386,7 +6464,7 @@ mod tests {
             element_memory_limit: None,
             headers,
             body: Full::new(body.freeze()),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6454,7 +6532,7 @@ mod tests {
             element_memory_limit: None,
             headers,
             body: StreamBody::new(futures::stream::iter(frames)),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6514,7 +6592,7 @@ mod tests {
             element_memory_limit: None,
             headers,
             body: StreamBody::new(futures::stream::iter(frames)),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6604,7 +6682,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6662,7 +6740,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6690,7 +6768,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body: Full::new(Bytes::new()),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6736,7 +6814,7 @@ mod tests {
             element_memory_limit: None,
             headers,
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6776,7 +6854,7 @@ mod tests {
             element_memory_limit: None,
             headers,
             body: Full::new(Bytes::new()),
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6813,7 +6891,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6878,7 +6956,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,
@@ -6933,7 +7011,7 @@ mod tests {
             element_memory_limit: None,
             headers: http::HeaderMap::new(),
             body,
-            buf: BytesMut::new(),
+            buf: crate::guarded::WipingBuffer::default(),
             encoding: None,
             compression: CompressionRegistry::new(),
             codec_format: CodecFormat::Proto,

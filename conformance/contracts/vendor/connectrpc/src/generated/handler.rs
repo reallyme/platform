@@ -759,6 +759,28 @@ pub trait ViewHandler<ReqView>: Send + Sync + 'static
 where
     ReqView: ViewLifetimeParametric + Send + Sync + 'static,
 {
+    /// Whether this handler admits the negotiated codec. Checked before
+    /// decoding so an unsupported codec cannot materialize a request first.
+    fn supports_codec(&self, _codec: CodecFormat) -> bool {
+        true
+    }
+
+    #[doc(hidden)]
+    fn call_wire(
+        &self,
+        ctx: RequestContext,
+        wire: Bytes,
+        format: CodecFormat,
+    ) -> BoxFuture<'static, Result<EncodedResponse, ConnectError>>
+    where
+        ReqView::Owned: Message + JsonDeserialize,
+    {
+        match decode_request_view::<ReqView>(wire, format, ctx.decode_options()) {
+            Ok(request) => self.call(ctx, request, format),
+            Err(error) => Box::pin(async { Err(error) }),
+        }
+    }
+
     /// Handle a unary RPC request with a zero-copy view, encoding the
     /// response in `format`.
     fn call(
@@ -852,13 +874,16 @@ where
     ) -> BoxFuture<'static, Result<EncodedResponse, ConnectError>> {
         let handler = Arc::clone(&self.handler);
         Box::pin(async move {
+            if !handler.supports_codec(format) {
+                return Err(ConnectError::unimplemented(
+                    "guarded transport requires the protobuf codec",
+                ));
+            }
             // The cache stores owned messages, not views, so it can't help
             // here. `encoded()` is the wire bytes — a cheap `Bytes` clone
             // unless an interceptor replaced the body, in which case it
             // re-encodes the replacement.
-            let req =
-                decode_request_view::<ReqView>(request.encoded()?, format, ctx.decode_options())?;
-            handler.call(ctx, req, format).await
+            handler.call_wire(ctx, request.encoded()?, format).await
         })
     }
 
@@ -873,11 +898,33 @@ where
     ReqView: ViewLifetimeParametric + Send + Sync + 'static,
     Res: Message + Send + 'static,
 {
+    /// Whether this handler admits the negotiated codec. Checked before
+    /// decoding so an unsupported codec cannot materialize a request first.
+    fn supports_codec(&self, _codec: CodecFormat) -> bool {
+        true
+    }
+
     /// The stream item type. Typically `Res` itself; may be
     /// [`PreEncoded`](crate::PreEncoded) or
     /// [`MaybeBorrowed`](crate::MaybeBorrowed) for handlers that encode
     /// borrowing views per item.
     type Item: Encodable<Res> + Send + 'static;
+
+    #[doc(hidden)]
+    fn call_wire(
+        &self,
+        ctx: RequestContext,
+        wire: Bytes,
+        format: CodecFormat,
+    ) -> BoxFuture<'static, ServiceResult<ServiceStream<Self::Item>>>
+    where
+        ReqView::Owned: Message + JsonDeserialize,
+    {
+        match decode_request_view::<ReqView>(wire, format, ctx.decode_options()) {
+            Ok(request) => self.call(ctx, request),
+            Err(error) => Box::pin(async { Err(error) }),
+        }
+    }
 
     /// Handle a server streaming RPC request with a zero-copy view.
     fn call(
@@ -973,8 +1020,12 @@ where
     ) -> StreamingHandlerResult {
         let handler = Arc::clone(&self.handler);
         Box::pin(async move {
-            let req = decode_request_view::<ReqView>(request, format, ctx.decode_options())?;
-            let resp = handler.call(ctx, req).await?;
+            if !handler.supports_codec(format) {
+                return Err(ConnectError::unimplemented(
+                    "guarded transport requires the protobuf codec",
+                ));
+            }
+            let resp = handler.call_wire(ctx, request, format).await?;
             Ok(resp.map_body(|s| encode_body_stream(s, format)))
         })
     }

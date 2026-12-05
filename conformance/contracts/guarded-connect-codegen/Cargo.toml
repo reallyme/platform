@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Alternative commercial licensing is available from ReallyMe Technologies Limited.
+# See LICENSE.md for details.
+
+[package]
+name = "reallyme-guarded-connect-codegen"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+license = "AGPL-3.0-only"
+
+[workspace]
+resolver = "2"
+
+[[bin]]
+name = "protoc-gen-guarded-connect"
+path = "src/main.rs"
+
+[dependencies]
+buffa = { package = "reallyme-buffa", version = "=0.1.3" }
+buffa-codegen = { package = "reallyme-buffa-codegen", version = "=0.1.3" }
+prettyplease = "^0.3"
+syn = { version = "^3", features = ["full", "visit", "visit-mut"] }
+thiserror = "^2"
+zeroize = "^1.9"
+
+[lints.rust]
+unsafe_code = "forbid"
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

@@ -5,7 +5,6 @@
 //! - 1 byte: flags (0x00 for data, 0x02 for end-stream)
 //! - 4 bytes: message length (big-endian uint32)
 
-use bytes::Buf;
 use bytes::BufMut;
 use bytes::Bytes;
 use bytes::BytesMut;
@@ -152,34 +151,71 @@ impl Envelope {
         buf: &mut BytesMut,
         max_size: usize,
     ) -> Result<Option<Self>, ConnectError> {
-        if buf.len() < HEADER_SIZE {
+        let Some((flags, end)) = complete_frame(buf, max_size)? else {
             return Ok(None);
-        }
-
-        let flags = buf[0];
-        let length = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
-
-        // Check size limit before waiting for more data
-        if length > max_size {
-            return Err(ConnectError::resource_exhausted(format!(
-                "message size {length} exceeds limit {max_size}"
-            )));
-        }
-
-        // `saturating_add`: `length` is an untrusted u32 from the wire. On a
-        // 32-bit target `HEADER_SIZE + length` can overflow `usize` and panic
-        // in a debug build. Via `decode` (max_size = usize::MAX) the size check
-        // above does not bound `length`, so saturate here. A saturated sum is
-        // never <= buf.len(), so an over-large frame waits for more data.
-        if buf.len() < HEADER_SIZE.saturating_add(length) {
-            return Ok(None);
-        }
-
-        buf.advance(HEADER_SIZE);
-        let data = buf.split_to(length).freeze();
-
+        };
+        let data = buf.split_to(end).freeze().slice(HEADER_SIZE..);
         Ok(Some(Self { flags, data }))
     }
+
+    pub(crate) fn decode_bytes(
+        buf: &mut Bytes,
+        max_size: usize,
+    ) -> Result<Option<Self>, ConnectError> {
+        let Some((flags, end)) = complete_frame(buf, max_size)? else {
+            return Ok(None);
+        };
+        let data = buf.split_to(end).slice(HEADER_SIZE..);
+        Ok(Some(Self { flags, data }))
+    }
+
+    pub(crate) fn decode_wiping(
+        buf: &mut crate::guarded::WipingBuffer,
+        max_size: usize,
+    ) -> Result<Option<Self>, ConnectError> {
+        let Some((flags, end)) = complete_frame(buf, max_size)? else {
+            return Ok(None);
+        };
+        let data = crate::guarded::wiping_bytes(&buf[HEADER_SIZE..end])?;
+        buf.discard_prefix(end)?;
+        Ok(Some(Self { flags, data }))
+    }
+
+    pub(crate) fn encode_wiping(&self) -> Result<Bytes, ConnectError> {
+        let mut wire = crate::guarded::WipingBuffer::default();
+        let len = envelope_length(self.data.len())?;
+        wire.append(&[self.flags])?;
+        wire.append(&len.to_be_bytes())?;
+        wire.append(&self.data)?;
+        Ok(wire.into_bytes())
+    }
+}
+
+fn complete_frame(buf: &[u8], max_size: usize) -> Result<Option<(u8, usize)>, ConnectError> {
+    if buf.len() < HEADER_SIZE {
+        return Ok(None);
+    }
+
+    let flags = buf[0];
+    let length = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
+
+    // Check size limit before waiting for more data
+    if length > max_size {
+        return Err(ConnectError::resource_exhausted(format!(
+            "message size {length} exceeds limit {max_size}"
+        )));
+    }
+
+    // `saturating_add`: `length` is an untrusted u32 from the wire. On a
+    // 32-bit target `HEADER_SIZE + length` can overflow `usize` and panic
+    // in a debug build. Via `decode` (max_size = usize::MAX) the size check
+    // above does not bound `length`, so saturate here. A saturated sum is
+    // never <= buf.len(), so an over-large frame waits for more data.
+    let end = HEADER_SIZE.saturating_add(length);
+    if buf.len() < end {
+        return Ok(None);
+    }
+    Ok(Some((flags, end)))
 }
 
 /// Decoder for Connect envelope-framed messages on a streaming request.

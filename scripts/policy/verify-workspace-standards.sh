@@ -51,8 +51,14 @@ while IFS= read -r rust_file; do
   fi
   first_line="$(sed -n '1p' "${rust_file}")"
   second_line="$(sed -n '2p' "${rust_file}")"
+  case "${rust_file}" in
+    conformance/contracts/guarded-connect-codegen/src/*) license='AGPL-3.0-only' ;;
+    conformance/contracts/vendor/connectrpc/src/guarded/* | \
+    conformance/contracts/vendor/connectrpc/src/guarded_client/*) license='Apache-2.0' ;;
+    *) license='MIT OR Apache-2.0' ;;
+  esac
   if [[ "${first_line}" != '// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited' ]] || \
-    [[ "${second_line}" != '// SPDX-License-Identifier: MIT OR Apache-2.0' ]]; then
+    [[ "${second_line}" != "// SPDX-License-Identifier: ${license}" ]]; then
     printf 'missing exact ReallyMe SPDX header: %s\n' "${rust_file}" >&2
     status=1
   fi

@@ -1,259 +1,1082 @@
 diff --git a/client/mod.rs b/client/mod.rs
+index ca8c94e..d72014d 100644
 --- a/client/mod.rs
 +++ b/client/mod.rs
-@@ -116,2 +116,3 @@
+@@ -99,6 +99,10 @@
+ //!
+ //! [h2 #531]: https://github.com/hyperium/h2/issues/531
+
++/// Client adapters retaining wiping response owners.
++#[path = "../../guarded_client/mod.rs"]
++pub mod guarded;
++
+ use std::collections::HashMap;
+ use std::marker::PhantomData;
+ use std::pin::Pin;
+@@ -114,6 +118,7 @@ use http_body_util::BodyExt;
+ use http_body_util::Full;
+ use http_body_util::combinators::BoxBody;
 
 +use buffa::ViewLifetimeParametric;
  use buffa::view::HasMessageView;
-@@ -1673,3 +1674,3 @@
+ use buffa::view::MessageView;
+ use buffa::view::OwnedView;
+@@ -1671,7 +1676,7 @@ impl<Resp> UnaryResponse<Resp> {
+ /// [`OwnedView`]. Generated unary client methods always return this shape.
+ impl<V> UnaryResponse<OwnedView<V>>
  where
 -    V: MessageView<'static>,
 +    V: ViewReborrow,
  {
-@@ -1777,3 +1778,3 @@
+     /// Consume the response and return the fully-owned message, discarding
+     /// headers and trailers.
+@@ -1775,7 +1780,7 @@ fn decode_response_view<RespView>(
+     options: &buffa::DecodeOptions,
+ ) -> Result<OwnedView<RespView>, ConnectError>
  where
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -1844,3 +1845,3 @@
+ {
+     match format {
+@@ -1842,8 +1847,34 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
      Req: buffa::Message + crate::codec::JsonSerialize,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -1979,3 +1980,3 @@
++{
++    call_unary_with_decoder(
++        transport,
++        config,
++        spec,
++        request,
++        options,
++        decode_response_view::<RespView>,
++    )
++    .await
++}
++
++type WireDecoder<M> = fn(Bytes, CodecFormat, &buffa::DecodeOptions) -> Result<M, ConnectError>;
++
++async fn call_unary_with_decoder<T, Req, M>(
++    transport: &T,
++    config: &ClientConfig,
++    spec: Spec,
++    request: Req,
++    options: CallOptions,
++    decode: WireDecoder<M>,
++) -> Result<UnaryResponse<M>, ConnectError>
++where
++    T: ClientTransport,
++    <T::ResponseBody as Body>::Error: std::fmt::Display,
++    Req: buffa::Message + crate::codec::JsonSerialize,
+ {
+     check_client_spec(spec, StreamType::Unary, "call_unary")?;
+     let options = effective_options(config, options);
+@@ -1851,7 +1882,7 @@ where
+
+     // Encode the request body
+     let body = match config.codec_format {
+-        CodecFormat::Proto => request.encode_to_bytes(),
++        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+         CodecFormat::Json => encode_json(&request)?,
+     };
+
+@@ -1927,10 +1958,10 @@ where
+
+         match config.protocol {
+             Protocol::Connect => {
+-                parse_connect_unary_response(response, config, &options, deadline).await
++                parse_connect_unary_with_decoder(response, config, &options, deadline, decode).await
+             }
+             Protocol::Grpc | Protocol::GrpcWeb => {
+-                parse_grpc_unary_response(response, config, &options, deadline).await
++                parse_grpc_unary_with_decoder(response, config, &options, deadline, decode).await
+             }
+         }
+     })
+@@ -1977,7 +2008,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
      Req: buffa::Message + crate::codec::JsonSerialize,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -2169,3 +2170,3 @@
+ {
+     check_client_spec(spec, StreamType::Unary, "call_unary_get")?;
+@@ -1992,7 +2023,7 @@ where
+
+     // Encode the request body
+     let body = match config.codec_format {
+-        CodecFormat::Proto => request.encode_to_bytes(),
++        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+         CodecFormat::Json => encode_json(&request)?,
+     };
+
+@@ -2167,8 +2198,29 @@ async fn parse_connect_unary_response<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
      B::Error: std::fmt::Display,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -2351,3 +2352,3 @@
++{
++    parse_connect_unary_with_decoder(
++        response,
++        config,
++        options,
++        deadline,
++        decode_response_view::<RespView>,
++    )
++    .await
++}
++
++async fn parse_connect_unary_with_decoder<B, M>(
++    response: Response<B>,
++    config: &ClientConfig,
++    options: &CallOptions,
++    deadline: Option<std::time::Instant>,
++    decode: WireDecoder<M>,
++) -> Result<UnaryResponse<M>, ConnectError>
++where
++    B: Body<Data = Bytes> + Send,
++    B::Error: std::fmt::Display,
+ {
+     let status = response.status();
+     if !status.is_success() {
+@@ -2324,9 +2376,7 @@ where
+         )));
+     }
+
+-    let message =
+-        decode_response_view::<RespView>(body, config.codec_format, &options.decode_options())
+-            .map_err(&attach)?;
++    let message = decode(body, config.codec_format, &options.decode_options()).map_err(&attach)?;
+     drop(attach);
+
+     Ok(UnaryResponse {
+@@ -2349,8 +2399,29 @@ async fn parse_grpc_unary_response<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
      B::Error: std::fmt::Display,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -2848,3 +2849,3 @@
++{
++    parse_grpc_unary_with_decoder(
++        response,
++        config,
++        options,
++        deadline,
++        decode_response_view::<RespView>,
++    )
++    .await
++}
++
++async fn parse_grpc_unary_with_decoder<B, M>(
++    response: Response<B>,
++    config: &ClientConfig,
++    options: &CallOptions,
++    deadline: Option<std::time::Instant>,
++    decode: WireDecoder<M>,
++) -> Result<UnaryResponse<M>, ConnectError>
++where
++    B: Body<Data = Bytes> + Send,
++    B::Error: std::fmt::Display,
+ {
+     let status = response.status();
+     let resp_headers = response.headers().clone();
+@@ -2586,8 +2657,7 @@ where
+         ));
+     }
+
+-    let message =
+-        decode_response_view::<RespView>(data, config.codec_format, &options.decode_options())?;
++    let message = decode(data, config.codec_format, &options.decode_options())?;
+
+     Ok(UnaryResponse {
+         headers: resp_headers,
+@@ -2791,7 +2861,7 @@ enum BodyPoll {
+ pub struct ServerStream<B, RespView> {
+     headers: http::HeaderMap,
+     body: B,
+-    buf: BytesMut,
++    buf: crate::guarded::WipingBuffer,
+     encoding: Option<String>,
+     compression: CompressionRegistry,
+     codec_format: CodecFormat,
+@@ -2846,7 +2916,7 @@ impl<B, RespView> ServerStream<B, RespView>
+ where
+     B: Body<Data = Bytes> + Unpin,
      B::Error: std::fmt::Display,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -2930,2 +2931,6 @@
+ {
+     /// Returns the response headers.
+@@ -2928,7 +2998,21 @@ where
+     /// decode/transport/deadline errors lift into a `StreamEnd` via
+     /// `From`. There is deliberately no way to exit this loop without
      /// producing the terminal record.
 +    #[allow(
 +        clippy::result_large_err,
 +        reason = "Keep the terminal record inline to avoid allocating on normal end of stream."
 +    )]
      async fn next_message_or_end(&mut self) -> Result<OwnedView<RespView>, StreamEnd> {
-@@ -3274,3 +3279,3 @@
++        let data = self.next_payload_or_end().await?;
++        decode_response_view::<RespView>(data, self.codec_format, &self.decode_options())
++            .map_err(StreamEnd::from)
++    }
++
++    #[allow(
++        clippy::result_large_err,
++        reason = "Keep the terminal record inline to avoid allocating on normal end of stream."
++    )]
++    async fn next_payload_or_end(&mut self) -> Result<Bytes, StreamEnd> {
+         loop {
+             // For gRPC-Web, check for a complete trailer frame (flag 0x80)
+             // before attempting envelope decode (which would treat 0x80 as
+@@ -2971,7 +3055,7 @@ where
+                 // so signal that more data is needed.
+                 None
+             } else {
+-                Envelope::decode_with_limit(
++                Envelope::decode_wiping(
+                     &mut self.buf,
+                     self.max_message_size
+                         .unwrap_or(crate::service::DEFAULT_MAX_MESSAGE_SIZE),
+@@ -2999,12 +3083,7 @@ where
+                         .into());
+                     }
+
+-                    let msg = decode_response_view::<RespView>(
+-                        data,
+-                        self.codec_format,
+-                        &self.decode_options(),
+-                    )?;
+-                    return Ok(msg);
++                    return Ok(data);
+                 }
+                 None => match self.poll_body().await? {
+                     BodyPoll::Data => {} // loop back to try decoding again
+@@ -3165,7 +3244,7 @@ where
+                                     "response buffer exceeds limit {max_buf_size}"
+                                 )));
+                             }
+-                            self.buf.extend_from_slice(&data);
++                            self.buf.append(&data)?;
+                             return Ok(BodyPoll::Data);
+                         }
+                     } else if frame.is_trailers()
+@@ -3272,7 +3351,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
      Req: buffa::Message + crate::codec::JsonSerialize,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -3367,3 +3372,3 @@
+ {
+     check_client_spec(spec, StreamType::ServerStream, "call_server_stream")?;
+@@ -3281,7 +3360,7 @@ where
+
+     // Encode the request body
+     let body = match config.codec_format {
+-        CodecFormat::Proto => request.encode_to_bytes(),
++        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+         CodecFormat::Json => encode_json(&request)?,
+     };
+
+@@ -3297,9 +3376,13 @@ where
+         compression_for_encoder,
+         config.compression_policy.with_override(options.compress),
+     );
+-    let mut request_buf = bytes::BytesMut::new();
+-    tokio_util::codec::Encoder::encode(&mut encoder, body, &mut request_buf)?;
+-    let request_body = request_buf.freeze();
++    let request_body = if spec.guarded_payload {
++        Envelope::data(body).encode_wiping()?
++    } else {
++        let mut request_buf = bytes::BytesMut::new();
++        tokio_util::codec::Encoder::encode(&mut encoder, body, &mut request_buf)?;
++        request_buf.freeze()
++    };
+
+     // Compute deadline BEFORE sending, matching Go's ctx.Deadline() semantics
+     let deadline = client_deadline(options.timeout, config.protocol);
+@@ -3365,7 +3448,7 @@ async fn make_server_stream<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
      B::Error: std::fmt::Display,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -3812,3 +3817,3 @@
+ {
+     let response_headers = response.headers().clone();
+@@ -3444,7 +3527,7 @@ where
+         element_memory_limit,
+         headers: response_headers,
+         body: response.into_body(),
+-        buf: BytesMut::new(),
++        buf: crate::guarded::WipingBuffer::default(),
+         encoding,
+         compression: compression.clone(),
+         codec_format,
+@@ -3548,7 +3631,7 @@ where
+         };
+
+         let msg_bytes = match this.codec_format {
+-            CodecFormat::Proto => request.encode_to_bytes(),
++            CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+             CodecFormat::Json => match encode_json(&request) {
+                 Ok(bytes) => bytes,
+                 Err(err) => {
+@@ -3810,7 +3893,7 @@ impl<B, RespView> BidiRecvHalf<B, RespView>
+ where
+     B: Body<Data = Bytes> + Send + Unpin,
      B::Error: std::fmt::Display,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -4018,3 +4023,3 @@
+ {
+     /// Receive the next response message.
+@@ -4016,7 +4099,7 @@ where
+     B: Body<Data = Bytes> + Send + Unpin,
+     B::Error: std::fmt::Display,
      Req: buffa::Message + crate::codec::JsonSerialize,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -4109,3 +4114,3 @@
+ {
+     /// Send a request message.
+@@ -4107,7 +4190,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
      Req: buffa::Message + crate::codec::JsonSerialize,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -4251,3 +4256,3 @@
+ {
+     check_client_spec(spec, StreamType::BidiStream, "call_bidi_stream")?;
+@@ -4249,7 +4332,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
      Req: buffa::Message + crate::codec::JsonSerialize,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
-@@ -4358,3 +4363,3 @@
+ {
+     check_client_spec(spec, StreamType::ClientStream, "call_client_stream")?;
+@@ -4356,7 +4439,7 @@ async fn parse_connect_client_stream_response<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
      B::Error: std::fmt::Display,
 -    RespView: MessageView<'static> + Send,
 +    RespView: ViewLifetimeParametric + Send,
      RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     let status = response.status();
+@@ -4915,7 +4998,7 @@ where
+     B: Body<Data = Bytes>,
+     B::Error: std::fmt::Display,
+ {
+-    let mut buf = BytesMut::new();
++    let mut buf = crate::guarded::WipingBuffer::default();
+     let mut stream = std::pin::pin!(body);
+     loop {
+         match std::future::poll_fn(|cx| stream.as_mut().poll_frame(cx)).await {
+@@ -4930,7 +5013,7 @@ where
+                             format!("response body size exceeds limit {max_size}"),
+                         ));
+                     }
+-                    buf.extend_from_slice(&data);
++                    buf.append(&data)?;
+                 }
+             }
+             Some(Err(e)) => {
+@@ -4943,7 +5026,7 @@ where
+             None => break,
+         }
+     }
+-    Ok(buf.freeze())
++    Ok(buf.into_bytes())
+ }
+
+ /// Percent-decode a gRPC message string.
+@@ -6105,7 +6188,7 @@ mod tests {
+             element_memory_limit,
+             headers: http::HeaderMap::new(),
+             body: Full::new(envelope.clone()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6142,7 +6225,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6193,7 +6276,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6247,7 +6330,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body: Full::new(body.freeze()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6315,7 +6398,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: Full::new(body.freeze()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6381,7 +6464,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: Full::new(body.freeze()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6449,7 +6532,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: StreamBody::new(futures::stream::iter(frames)),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6509,7 +6592,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: StreamBody::new(futures::stream::iter(frames)),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6599,7 +6682,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6657,7 +6740,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6685,7 +6768,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body: Full::new(Bytes::new()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6731,7 +6814,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6771,7 +6854,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: Full::new(Bytes::new()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6808,7 +6891,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6873,7 +6956,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6928,7 +7011,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+diff --git a/codec.rs b/codec.rs
+index 240e36a..1a593ab 100644
+--- a/codec.rs
++++ b/codec.rs
+@@ -93,7 +93,7 @@ impl<T> JsonDeserialize for T {}
+
+ /// Encode a protobuf message to binary format.
+ pub fn encode_proto<M: Message>(message: &M) -> Result<Bytes, ConnectError> {
+-    Ok(message.encode_to_bytes())
++    crate::guarded::encode_message_proto(message)
+ }
+
+ /// Decode bytes into a protobuf message under buffa's default limits.
 diff --git a/dispatcher.rs b/dispatcher.rs
+index 08d6be3..4c8e6d0 100644
 --- a/dispatcher.rs
 +++ b/dispatcher.rs
-@@ -357,4 +357,4 @@
+@@ -355,8 +355,8 @@ impl<A: Dispatcher, B: Dispatcher> Dispatcher for Chain<A, B> {
+ pub mod codegen {
+     use std::pin::Pin;
 
 -    use buffa::Message;
      use buffa::view::OwnedView;
 +    use buffa::{Message, ViewLifetimeParametric};
      use bytes::Bytes;
-@@ -453,3 +453,3 @@
+     use futures::Stream;
+     use futures::StreamExt;
+@@ -451,7 +451,7 @@ pub mod codegen {
+     ) -> crate::ServiceStream<crate::StreamMessage<M>>
+     where
          M: crate::HasMessageView + JsonDeserialize + 'static,
 -        M::View<'static>: 'static,
 +        M::View<'static>: ViewLifetimeParametric,
      {
+         Box::pin(requests.map(move |r| {
+             r.and_then(|raw| {
+diff --git a/envelope.rs b/envelope.rs
+index dd950b7..5f8a0a1 100644
+--- a/envelope.rs
++++ b/envelope.rs
+@@ -5,7 +5,6 @@
+ //! - 1 byte: flags (0x00 for data, 0x02 for end-stream)
+ //! - 4 bytes: message length (big-endian uint32)
+
+-use bytes::Buf;
+ use bytes::BufMut;
+ use bytes::Bytes;
+ use bytes::BytesMut;
+@@ -152,34 +151,71 @@ impl Envelope {
+         buf: &mut BytesMut,
+         max_size: usize,
+     ) -> Result<Option<Self>, ConnectError> {
+-        if buf.len() < HEADER_SIZE {
++        let Some((flags, end)) = complete_frame(buf, max_size)? else {
+             return Ok(None);
+-        }
+-
+-        let flags = buf[0];
+-        let length = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
++        };
++        let data = buf.split_to(end).freeze().slice(HEADER_SIZE..);
++        Ok(Some(Self { flags, data }))
++    }
+
+-        // Check size limit before waiting for more data
+-        if length > max_size {
+-            return Err(ConnectError::resource_exhausted(format!(
+-                "message size {length} exceeds limit {max_size}"
+-            )));
+-        }
++    pub(crate) fn decode_bytes(
++        buf: &mut Bytes,
++        max_size: usize,
++    ) -> Result<Option<Self>, ConnectError> {
++        let Some((flags, end)) = complete_frame(buf, max_size)? else {
++            return Ok(None);
++        };
++        let data = buf.split_to(end).slice(HEADER_SIZE..);
++        Ok(Some(Self { flags, data }))
++    }
+
+-        // `saturating_add`: `length` is an untrusted u32 from the wire. On a
+-        // 32-bit target `HEADER_SIZE + length` can overflow `usize` and panic
+-        // in a debug build. Via `decode` (max_size = usize::MAX) the size check
+-        // above does not bound `length`, so saturate here. A saturated sum is
+-        // never <= buf.len(), so an over-large frame waits for more data.
+-        if buf.len() < HEADER_SIZE.saturating_add(length) {
++    pub(crate) fn decode_wiping(
++        buf: &mut crate::guarded::WipingBuffer,
++        max_size: usize,
++    ) -> Result<Option<Self>, ConnectError> {
++        let Some((flags, end)) = complete_frame(buf, max_size)? else {
+             return Ok(None);
+-        }
++        };
++        let data = crate::guarded::wiping_bytes(&buf[HEADER_SIZE..end])?;
++        buf.discard_prefix(end)?;
++        Ok(Some(Self { flags, data }))
++    }
+
+-        buf.advance(HEADER_SIZE);
+-        let data = buf.split_to(length).freeze();
++    pub(crate) fn encode_wiping(&self) -> Result<Bytes, ConnectError> {
++        let mut wire = crate::guarded::WipingBuffer::default();
++        let len = envelope_length(self.data.len())?;
++        wire.append(&[self.flags])?;
++        wire.append(&len.to_be_bytes())?;
++        wire.append(&self.data)?;
++        Ok(wire.into_bytes())
++    }
++}
+
+-        Ok(Some(Self { flags, data }))
++fn complete_frame(buf: &[u8], max_size: usize) -> Result<Option<(u8, usize)>, ConnectError> {
++    if buf.len() < HEADER_SIZE {
++        return Ok(None);
++    }
++
++    let flags = buf[0];
++    let length = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
++
++    // Check size limit before waiting for more data
++    if length > max_size {
++        return Err(ConnectError::resource_exhausted(format!(
++            "message size {length} exceeds limit {max_size}"
++        )));
++    }
++
++    // `saturating_add`: `length` is an untrusted u32 from the wire. On a
++    // 32-bit target `HEADER_SIZE + length` can overflow `usize` and panic
++    // in a debug build. Via `decode` (max_size = usize::MAX) the size check
++    // above does not bound `length`, so saturate here. A saturated sum is
++    // never <= buf.len(), so an over-large frame waits for more data.
++    let end = HEADER_SIZE.saturating_add(length);
++    if buf.len() < end {
++        return Ok(None);
+     }
++    Ok(Some((flags, end)))
+ }
+
+ /// Decoder for Connect envelope-framed messages on a streaming request.
 diff --git a/handler.rs b/handler.rs
+index 2aee4ae..a00f914 100644
 --- a/handler.rs
 +++ b/handler.rs
-@@ -27,5 +27,5 @@
+@@ -25,9 +25,9 @@
+ use std::pin::Pin;
+ use std::sync::Arc;
 
 -use buffa::Message;
  use buffa::view::MessageView;
  use buffa::view::OwnedView;
 +use buffa::{Message, ViewLifetimeParametric};
  use bytes::Bytes;
-@@ -689,3 +689,3 @@
+ use futures::Stream;
+
+@@ -687,7 +687,7 @@ pub(crate) fn decode_request_view<ReqView>(
+     options: &buffa::DecodeOptions,
+ ) -> Result<OwnedView<ReqView>, ConnectError>
  where
 -    ReqView: MessageView<'static> + Send,
 +    ReqView: ViewLifetimeParametric + Send,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -759,3 +759,3 @@
+ {
+     let body = request_proto_bytes::<ReqView::Owned>(request, format)?;
+@@ -757,8 +757,30 @@ where
+ /// from the request) without surfacing in the trait object boundary.
+ pub trait ViewHandler<ReqView>: Send + Sync + 'static
  where
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
  {
-@@ -787,3 +787,3 @@
++    /// Whether this handler admits the negotiated codec. Checked before
++    /// decoding so an unsupported codec cannot materialize a request first.
++    fn supports_codec(&self, _codec: CodecFormat) -> bool {
++        true
++    }
++
++    #[doc(hidden)]
++    fn call_wire(
++        &self,
++        ctx: RequestContext,
++        wire: Bytes,
++        format: CodecFormat,
++    ) -> BoxFuture<'static, Result<EncodedResponse, ConnectError>>
++    where
++        ReqView::Owned: Message + JsonDeserialize,
++    {
++        match decode_request_view::<ReqView>(wire, format, ctx.decode_options()) {
++            Ok(request) => self.call(ctx, request, format),
++            Err(error) => Box::pin(async { Err(error) }),
++        }
++    }
++
+     /// Handle a unary RPC request with a zero-copy view, encoding the
+     /// response in `format`.
+     fn call(
+@@ -785,7 +807,7 @@ impl<F, Fut, ReqView> ViewHandler<ReqView> for FnViewHandler<F>
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>, CodecFormat) -> Fut + Send + Sync + 'static,
      Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
  {
-@@ -810,3 +810,3 @@
+     fn call(
+         &self,
+@@ -808,7 +830,7 @@ pub fn view_handler_fn<F, Fut, ReqView>(f: F) -> FnViewHandler<F>
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>, CodecFormat) -> Fut + Send + Sync + 'static,
      Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
  {
-@@ -819,3 +819,3 @@
+     FnViewHandler::new(f)
+ }
+@@ -817,7 +839,7 @@ where
+ pub(crate) struct UnaryViewHandlerWrapper<H, ReqView>
+ where
      H: ViewHandler<ReqView>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -829,3 +829,3 @@
+ {
+     handler: Arc<H>,
+@@ -827,7 +849,7 @@ where
+ impl<H, ReqView> UnaryViewHandlerWrapper<H, ReqView>
+ where
      H: ViewHandler<ReqView>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -843,3 +843,3 @@
+ {
+     pub fn new(handler: H) -> Self {
+@@ -841,7 +863,7 @@ where
+ impl<H, ReqView> ErasedHandler for UnaryViewHandlerWrapper<H, ReqView>
+ where
      H: ViewHandler<ReqView>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -872,3 +872,3 @@
+ {
+     fn call_erased(
+@@ -852,13 +874,16 @@ where
+     ) -> BoxFuture<'static, Result<EncodedResponse, ConnectError>> {
+         let handler = Arc::clone(&self.handler);
+         Box::pin(async move {
++            if !handler.supports_codec(format) {
++                return Err(ConnectError::unimplemented(
++                    "guarded transport requires the protobuf codec",
++                ));
++            }
+             // The cache stores owned messages, not views, so it can't help
+             // here. `encoded()` is the wire bytes — a cheap `Bytes` clone
+             // unless an interceptor replaced the body, in which case it
+             // re-encodes the replacement.
+-            let req =
+-                decode_request_view::<ReqView>(request.encoded()?, format, ctx.decode_options())?;
+-            handler.call(ctx, req, format).await
++            handler.call_wire(ctx, request.encoded()?, format).await
+         })
+     }
+
+@@ -870,15 +895,37 @@ where
+ /// Trait for server streaming RPC handlers using zero-copy request views.
+ pub trait ViewStreamingHandler<ReqView, Res>: Send + Sync + 'static
  where
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      Res: Message + Send + 'static,
-@@ -905,3 +905,3 @@
+ {
++    /// Whether this handler admits the negotiated codec. Checked before
++    /// decoding so an unsupported codec cannot materialize a request first.
++    fn supports_codec(&self, _codec: CodecFormat) -> bool {
++        true
++    }
++
+     /// The stream item type. Typically `Res` itself; may be
+     /// [`PreEncoded`](crate::PreEncoded) or
+     /// [`MaybeBorrowed`](crate::MaybeBorrowed) for handlers that encode
+     /// borrowing views per item.
+     type Item: Encodable<Res> + Send + 'static;
+
++    #[doc(hidden)]
++    fn call_wire(
++        &self,
++        ctx: RequestContext,
++        wire: Bytes,
++        format: CodecFormat,
++    ) -> BoxFuture<'static, ServiceResult<ServiceStream<Self::Item>>>
++    where
++        ReqView::Owned: Message + JsonDeserialize,
++    {
++        match decode_request_view::<ReqView>(wire, format, ctx.decode_options()) {
++            Ok(request) => self.call(ctx, request),
++            Err(error) => Box::pin(async { Err(error) }),
++        }
++    }
++
+     /// Handle a server streaming RPC request with a zero-copy view.
+     fn call(
+         &self,
+@@ -903,7 +950,7 @@ impl<F, Fut, ReqView, Res, B> ViewStreamingHandler<ReqView, Res> for FnViewStrea
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>) -> Fut + Send + Sync + 'static,
      Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      Res: Message + Send + 'static,
-@@ -926,3 +926,3 @@
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -924,7 +971,7 @@ pub fn view_streaming_handler_fn<F, Fut, ReqView, Res, B>(f: F) -> FnViewStreami
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>) -> Fut + Send + Sync + 'static,
      Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      Res: Message + Send + 'static,
-@@ -937,3 +937,3 @@
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -935,7 +982,7 @@ where
+ pub(crate) struct ServerStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
      H: ViewStreamingHandler<ReqView, Res>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -948,3 +948,3 @@
+     Res: Message + Send + 'static,
+ {
+@@ -946,7 +993,7 @@ where
+ impl<H, ReqView, Res> ServerStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
      H: ViewStreamingHandler<ReqView, Res>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -963,3 +963,3 @@
+     Res: Message + Send + 'static,
+ {
+@@ -961,7 +1008,7 @@ where
+ impl<H, ReqView, Res> ErasedStreamingHandler for ServerStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
      H: ViewStreamingHandler<ReqView, Res>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -987,3 +987,3 @@
+     Res: Message + Send + 'static,
+ {
+@@ -973,8 +1020,12 @@ where
+     ) -> StreamingHandlerResult {
+         let handler = Arc::clone(&self.handler);
+         Box::pin(async move {
+-            let req = decode_request_view::<ReqView>(request, format, ctx.decode_options())?;
+-            let resp = handler.call(ctx, req).await?;
++            if !handler.supports_codec(format) {
++                return Err(ConnectError::unimplemented(
++                    "guarded transport requires the protobuf codec",
++                ));
++            }
++            let resp = handler.call_wire(ctx, request, format).await?;
+             Ok(resp.map_body(|s| encode_body_stream(s, format)))
+         })
+     }
+@@ -985,7 +1036,7 @@ where
+ /// `call` returns the response **already encoded**; see [`ViewHandler`].
+ pub trait ViewClientStreamingHandler<ReqView>: Send + Sync + 'static
  where
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
  {
-@@ -1018,3 +1018,3 @@
+     /// Handle a client streaming RPC request with zero-copy view items,
+     /// encoding the response in `format`.
+@@ -1016,7 +1067,7 @@ where
+         + Sync
+         + 'static,
      Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
  {
-@@ -1039,3 +1039,3 @@
+     fn call(
+         &self,
+@@ -1037,7 +1088,7 @@ where
+         + Sync
+         + 'static,
      Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
  {
-@@ -1048,3 +1048,3 @@
+     FnViewClientStreamingHandler::new(f)
+ }
+@@ -1046,7 +1097,7 @@ where
+ pub(crate) struct ClientStreamingViewHandlerWrapper<H, ReqView>
+ where
      H: ViewClientStreamingHandler<ReqView>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -1058,3 +1058,3 @@
+ {
+     handler: Arc<H>,
+@@ -1056,7 +1107,7 @@ where
+ impl<H, ReqView> ClientStreamingViewHandlerWrapper<H, ReqView>
+ where
      H: ViewClientStreamingHandler<ReqView>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -1072,3 +1072,3 @@
+ {
+     pub fn new(handler: H) -> Self {
+@@ -1070,7 +1121,7 @@ where
+ impl<H, ReqView> ErasedClientStreamingHandler for ClientStreamingViewHandlerWrapper<H, ReqView>
+ where
      H: ViewClientStreamingHandler<ReqView>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -1099,3 +1099,3 @@
+ {
+     fn call_erased(
+@@ -1097,7 +1148,7 @@ where
+ /// Trait for bidi streaming RPC handlers using zero-copy request views.
+ pub trait ViewBidiStreamingHandler<ReqView, Res>: Send + Sync + 'static
  where
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      Res: Message + Send + 'static,
-@@ -1133,3 +1133,3 @@
+ {
+     /// The stream item type. Typically `Res` itself; may be
+@@ -1131,7 +1182,7 @@ impl<F, Fut, ReqView, Res, B> ViewBidiStreamingHandler<ReqView, Res>
+ where
+     F: Fn(RequestContext, ServiceStream<OwnedView<ReqView>>) -> Fut + Send + Sync + 'static,
      Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      Res: Message + Send + 'static,
-@@ -1156,3 +1156,3 @@
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -1154,7 +1205,7 @@ pub fn view_bidi_streaming_handler_fn<F, Fut, ReqView, Res, B>(
+ where
+     F: Fn(RequestContext, ServiceStream<OwnedView<ReqView>>) -> Fut + Send + Sync + 'static,
      Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      Res: Message + Send + 'static,
-@@ -1167,3 +1167,3 @@
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -1165,7 +1216,7 @@ where
+ pub(crate) struct BidiStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
      H: ViewBidiStreamingHandler<ReqView, Res>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -1178,3 +1178,3 @@
+     Res: Message + Send + 'static,
+ {
+@@ -1176,7 +1227,7 @@ where
+ impl<H, ReqView, Res> BidiStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
      H: ViewBidiStreamingHandler<ReqView, Res>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
-@@ -1194,3 +1194,3 @@
+     Res: Message + Send + 'static,
+ {
+@@ -1192,7 +1243,7 @@ impl<H, ReqView, Res> ErasedBidiStreamingHandler
+     for BidiStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
      H: ViewBidiStreamingHandler<ReqView, Res>,
 -    ReqView: MessageView<'static> + Send + Sync + 'static,
 +    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
      ReqView::Owned: Message + JsonDeserialize,
+     Res: Message + Send + 'static,
+ {
+diff --git a/lib.rs b/lib.rs
+index 85e7c2f..91cc46a 100644
+--- a/lib.rs
++++ b/lib.rs
+@@ -194,12 +194,16 @@ where
+
+ // Core modules (always available)
+ pub mod codec;
++
+ pub mod compression;
+ pub mod deadline;
+ pub mod dispatcher;
+ pub mod envelope;
+ pub mod error;
+ pub(crate) mod grpc_status;
++/// Cleanup-aware request, response, and router adapters.
++#[path = "../guarded/mod.rs"]
++pub mod guarded;
+ pub mod handler;
+ pub mod interceptor;
+ pub mod payload;
 diff --git a/payload.rs b/payload.rs
+index 9f7209f..33a18fb 100644
 --- a/payload.rs
 +++ b/payload.rs
-@@ -26,4 +26,4 @@
+@@ -24,8 +24,8 @@ use std::any::Any;
+ use std::fmt;
+ use std::sync::OnceLock;
 
 -use buffa::Message;
 -use buffa::view::{MessageView, OwnedView};
 +use buffa::view::OwnedView;
 +use buffa::{Message, ViewLifetimeParametric};
  use bytes::Bytes;
-@@ -426,3 +426,3 @@
+
+ use crate::codec::{
+@@ -424,7 +424,7 @@ impl Payload {
+     ///   buffa's defaults rather than these limits for the same reason.
+     pub fn view<V>(&self) -> Result<OwnedView<V>, ConnectError>
      where
 -        V: MessageView<'static>,
 +        V: ViewLifetimeParametric,
      {
+         if let Some(replaced) = &self.replaced {
+             // A replacement was just encoded from a message this process
 diff --git a/request.rs b/request.rs
+index c4b7a9e..ecd033f 100644
 --- a/request.rs
 +++ b/request.rs
-@@ -13,2 +13,3 @@
+@@ -11,6 +11,7 @@
+ //! middleware sees; `ServiceRequest` is what a service trait implementation
+ //! receives after decoding.
 
 +use buffa::ViewLifetimeParametric;
  use buffa::view::MessageView;
-@@ -139,3 +140,6 @@
+ use buffa::view::OwnedView;
+ use bytes::Bytes;
+@@ -137,7 +138,10 @@ impl<'a, Req: HasMessageView> ServiceRequest<'a, Req> {
+     /// decodes the view from exactly these bytes before constructing the
+     /// `ServiceRequest`.
      #[must_use]
 -    pub fn to_owned_view(&self) -> OwnedView<Req::View<'static>> {
 +    pub fn to_owned_view(&self) -> OwnedView<Req::View<'static>>
@@ -261,73 +1084,356 @@ diff --git a/request.rs b/request.rs
 +        Req::View<'static>: ViewLifetimeParametric,
 +    {
          OwnedView::decode(self.body.clone())
+             .expect("ServiceRequest body was already view-decoded by the dispatch glue")
+     }
+diff --git a/response.rs b/response.rs
+index 3b3bbf5..94306bc 100644
+--- a/response.rs
++++ b/response.rs
+@@ -706,7 +706,7 @@ pub trait Encodable<M> {
+ impl<M: Message + JsonSerialize> Encodable<M> for M {
+     fn encode(&self, codec: CodecFormat) -> Result<Bytes, ConnectError> {
+         match codec {
+-            CodecFormat::Proto => Ok(self.encode_to_bytes()),
++            CodecFormat::Proto => crate::codec::encode_proto(self),
+             CodecFormat::Json => encode_json(self),
+         }
+     }
 diff --git a/router.rs b/router.rs
+index fc4f9b0..348c658 100644
 --- a/router.rs
 +++ b/router.rs
-@@ -9,3 +9,3 @@
+@@ -7,7 +7,7 @@ use std::sync::Arc;
+
+ use buffa::Message;
 
 -use buffa::view::MessageView;
 +use buffa::ViewLifetimeParametric;
 
-@@ -508,3 +508,3 @@
+ use crate::codec::{JsonDeserialize, JsonSerialize};
+ use crate::handler::BidiStreamingHandler;
+@@ -506,7 +506,7 @@ impl Router {
+     pub fn route_view<H, ReqView>(self, service_name: &str, method_name: &str, handler: H) -> Self
+     where
          H: ViewHandler<ReqView>,
 -        ReqView: MessageView<'static> + Send + Sync + 'static,
 +        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
          ReqView::Owned: Message + JsonDeserialize,
-@@ -524,3 +524,3 @@
+     {
+         self.route_view_internal(service_name, method_name, handler, false)
+@@ -522,7 +522,7 @@ impl Router {
+     ) -> Self
+     where
          H: ViewHandler<ReqView>,
 -        ReqView: MessageView<'static> + Send + Sync + 'static,
 +        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
          ReqView::Owned: Message + JsonDeserialize,
-@@ -540,3 +540,3 @@
+     {
+         self.route_view_internal(service_name, method_name, handler, true)
+@@ -538,7 +538,7 @@ impl Router {
+     ) -> Self
+     where
          H: ViewHandler<ReqView>,
 -        ReqView: MessageView<'static> + Send + Sync + 'static,
 +        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
          ReqView::Owned: Message + JsonDeserialize,
-@@ -566,3 +566,3 @@
+     {
+         let path = format!("{service_name}/{method_name}");
+@@ -564,7 +564,7 @@ impl Router {
+     ) -> Self
+     where
          H: ViewStreamingHandler<ReqView, Res>,
 -        ReqView: MessageView<'static> + Send + Sync + 'static,
 +        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
          ReqView::Owned: Message + JsonDeserialize,
-@@ -593,3 +593,3 @@
+         Res: Message + Send + 'static,
+     {
+@@ -591,7 +591,7 @@ impl Router {
+     ) -> Self
+     where
          H: ViewClientStreamingHandler<ReqView>,
 -        ReqView: MessageView<'static> + Send + Sync + 'static,
 +        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
          ReqView::Owned: Message + JsonDeserialize,
-@@ -618,3 +618,3 @@
+     {
+         let path = format!("{service_name}/{method_name}");
+@@ -616,7 +616,7 @@ impl Router {
+     ) -> Self
+     where
          H: ViewBidiStreamingHandler<ReqView, Res>,
 -        ReqView: MessageView<'static> + Send + Sync + 'static,
 +        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
          ReqView::Owned: Message + JsonDeserialize,
+         Res: Message + Send + 'static,
+     {
 diff --git a/server.rs b/server.rs
+index bb4d8dc..5581be9 100644
 --- a/server.rs
 +++ b/server.rs
-@@ -3455,3 +3455,4 @@
+@@ -3453,7 +3453,8 @@ mod tests {
+     /// Parse a SETTINGS frame payload (6-byte id/value entries) for the
+     /// `MAX_CONCURRENT_STREAMS` value.
      fn parse_max_concurrent_streams(payload: &[u8]) -> Option<u32> {
 -        payload.chunks_exact(6).find_map(|entry| {
 +        let (entries, _) = payload.as_chunks::<6>();
 +        entries.iter().find_map(|entry| {
              let id = u16::from_be_bytes([entry[0], entry[1]]);
-@@ -3987,3 +3988,3 @@
+             (id == SETTINGS_MAX_CONCURRENT_STREAMS_ID)
+                 .then(|| u32::from_be_bytes([entry[2], entry[3], entry[4], entry[5]]))
+@@ -3985,7 +3986,7 @@ mod tests {
+         let _ = Server::new(Router::new()).with_max_connection_idle(Duration::ZERO);
+     }
 
 -    #[tokio::test(start_paused = true)]
 +    #[tokio::test]
      async fn max_connection_idle_reaps_quiet_connection() {
-@@ -4016,2 +4017,6 @@
+         let bound = Server::bind("127.0.0.1:0")
+             .await
+@@ -4015,6 +4016,10 @@ mod tests {
+         let (resp, _) = send_request.send_request(req, true).unwrap();
          resp.await.unwrap();
-+
+
 +        // Loopback readiness is driven by the OS. Pause only after the
 +        // first response so startup cannot auto-advance the idle timer.
 +        tokio::time::pause();
++
+         // The request fell inside the first idle window, so that window resets
+         // rather than reaping: the connection must survive it.
+         tokio::time::advance(Duration::from_secs(11)).await;
+diff --git a/service.rs b/service.rs
+index f84b62d..8bbbe9e 100644
+--- a/service.rs
++++ b/service.rs
+@@ -287,23 +287,21 @@ where
+     B: Body<Data = Bytes> + Send + 'static,
+     B::Error: std::error::Error + Send + Sync + 'static,
+ {
+-    match http_body_util::Limited::new(body, limit).collect().await {
+-        Ok(collected) => Ok(collected.to_bytes()),
+-        Err(err) => {
+-            if err
+-                .downcast_ref::<http_body_util::LengthLimitError>()
+-                .is_some()
+-            {
+-                Err(ConnectError::resource_exhausted(format!(
+-                    "request body size exceeds limit {limit}"
+-                )))
++    let mut body = std::pin::pin!(http_body_util::Limited::new(body, limit));
++    let mut wire = crate::guarded::WipingBuffer::default();
++    while let Some(frame) = body.as_mut().frame().await {
++        let frame = frame.map_err(|err| {
++            if err.is::<http_body_util::LengthLimitError>() {
++                ConnectError::resource_exhausted(format!("request body size exceeds limit {limit}"))
+             } else {
+-                Err(ConnectError::internal(format!(
+-                    "failed to read request body: {err}"
+-                )))
++                ConnectError::internal("failed to read request body")
+             }
++        })?;
++        if let Ok(data) = frame.into_data() {
++            wire.append(&data)?;
+         }
+     }
++    Ok(wire.into_bytes())
+ }
 
+ /// Run a request future within an absolute server-side deadline.
+@@ -1124,6 +1122,7 @@ struct BatchingEnvelopeStream {
+     ///
+     /// [`EnvelopeEncoder::encode_chained`]: crate::envelope::EnvelopeEncoder::encode_chained
+     pending_segments: VecDeque<Bytes>,
++    guarded_payload: bool,
+     /// Fused-done flag.
+     done: bool,
+ }
+@@ -1144,10 +1143,16 @@ impl BatchingEnvelopeStream {
+             finalizer,
+             pending_final: None,
+             pending_segments: VecDeque::new(),
++            guarded_payload: false,
+             done: false,
+         }
+     }
+
++    fn with_guarded_payload(mut self) -> Self {
++        self.guarded_payload = true;
++        self
++    }
++
+     /// Flush whatever's accumulated in `buf` as a data frame.
+     #[inline]
+     fn flush_buf(&mut self) -> Frame<Bytes> {
+@@ -1167,7 +1172,7 @@ impl BatchingEnvelopeStream {
+     /// extended with the next envelope.
+     fn drain_segments(&mut self) -> Option<Frame<Bytes>> {
+         while let Some(segment) = self.pending_segments.pop_front() {
+-            if segment.len() < crate::envelope::MIN_CHAIN_SIZE {
++            if !self.guarded_payload && segment.len() < crate::envelope::MIN_CHAIN_SIZE {
+                 self.buf.extend_from_slice(&segment);
+                 // A body made only of small segments must not grow `buf`
+                 // past the batch bound the source loop enforces.
+@@ -1253,11 +1258,16 @@ impl Stream for BatchingEnvelopeStream {
+                 Poll::Ready(Some(Ok(body))) => {
+                     let me = &mut *self;
+                     debug_assert!(me.pending_segments.is_empty());
++                    let min_chain = if me.guarded_payload {
++                        0
++                    } else {
++                        crate::envelope::MIN_CHAIN_SIZE
++                    };
+                     match me.encoder.encode_chained(
+                         body,
+                         &mut me.buf,
+                         &mut me.pending_segments,
+-                        crate::envelope::MIN_CHAIN_SIZE,
++                        min_chain,
+                     ) {
+                         Err(err) => {
+                             // Envelope encoding/compression failed mid-stream.
+@@ -1681,7 +1691,7 @@ where
+ #[allow(clippy::too_many_arguments)]
+ async fn handle_request<D, B>(
+     dispatcher: Arc<D>,
+-    req: Request<B>,
++    mut req: Request<B>,
+     limits: Limits,
+     compression: Arc<CompressionRegistry>,
+     compression_policy: &CompressionPolicy,
+@@ -1709,6 +1719,12 @@ where
+     let path = path.strip_prefix('/').unwrap_or(path).to_owned();
+     let desc = dispatcher.lookup(&path);
+     let limits = desc.and_then(|d| d.limits).unwrap_or(limits);
++    let guarded = desc
++        .and_then(|d| d.spec)
++        .is_some_and(|spec| spec.guarded_payload);
++    if guarded {
++        crate::guarded::admit_request(&mut req, request_protocol.as_ref())?;
++    }
+
+     // Only GET and POST carry RPCs. Reject every other verb uniformly with
+     // 405 Method Not Allowed plus an `Allow` header (connect-go parity),
+@@ -2275,8 +2291,8 @@ where
+         let err = ConnectError::unimplemented("request body is empty: expected a message");
+         return grpc_unary_error(&err);
+     } else {
+-        let mut buf = bytes::BytesMut::from(&post_body[..]);
+-        let envelope = match Envelope::decode_with_limit(&mut buf, limits.max_message_size) {
++        let mut buf = post_body;
++        let envelope = match Envelope::decode_bytes(&mut buf, limits.max_message_size) {
+             Ok(Some(env)) => env,
+             Ok(None) => {
+                 let err = ConnectError::invalid_argument("incomplete request envelope");
+@@ -2579,8 +2595,8 @@ where
+         let err = ConnectError::unimplemented("server streaming request requires a message");
+         return streaming_error_response(&err, protocol, codec_format);
+     } else {
+-        let mut buf = bytes::BytesMut::from(&post_body[..]);
+-        let envelope = match Envelope::decode_with_limit(&mut buf, limits.max_message_size) {
++        let mut buf = post_body;
++        let envelope = match Envelope::decode_bytes(&mut buf, limits.max_message_size) {
+             Ok(Some(env)) => env,
+             Ok(None) => {
+                 let err = ConnectError::invalid_argument("incomplete request envelope");
+@@ -2707,13 +2723,32 @@ where
+     // the deadline does not shift relative to request arrival.
+     let remaining = deadline.map(|d| d.saturating_duration_since(std::time::Instant::now()));
+     let resp_body = deadline_policy.enforce_on_response_stream(resp.body, remaining);
+-    let body = StreamingResponseBody::new(
+-        resp_body,
+-        resp.trailers,
+-        protocol,
+-        stream_compression,
+-        effective_policy,
+-    );
++    let guarded = method_desc
++        .and_then(|desc| desc.spec)
++        .is_some_and(|spec| spec.guarded_payload);
++    let body = if guarded {
++        StreamingResponseBody {
++            inner: Box::pin(
++                BatchingEnvelopeStream::new(
++                    resp_body,
++                    resp.trailers,
++                    None,
++                    CompressionPolicy::disabled(),
++                    StreamFinalizer::ConnectEndStream,
++                )
++                .with_guarded_payload(),
++            ),
++            _reader_task: None,
++        }
++    } else {
++        StreamingResponseBody::new(
++            resp_body,
++            resp.trailers,
++            protocol,
++            stream_compression,
++            effective_policy,
++        )
++    };
+
+     response.body(body).unwrap_or_else(|_| {
+         let err = ConnectError::internal("failed to build streaming response");
+diff --git a/spec.rs b/spec.rs
+index f8cadae..8ce284b 100644
+--- a/spec.rs
++++ b/spec.rs
+@@ -155,6 +155,7 @@ pub struct Spec {
+     /// [`NoSideEffects`](IdempotencyLevel::NoSideEffects) — `Idempotent`
+     /// methods are safe to retry but not GET-eligible.
+     pub idempotency_level: IdempotencyLevel,
++    pub(crate) guarded_payload: bool,
+ }
+
+ impl Spec {
+@@ -179,6 +180,7 @@ impl Spec {
+             stream_type,
+             origin: SpecOrigin::Server,
+             idempotency_level: IdempotencyLevel::Unknown,
++            guarded_payload: false,
+         }
+     }
+
+@@ -213,6 +215,7 @@ impl Spec {
+             stream_type,
+             origin: SpecOrigin::Client,
+             idempotency_level: IdempotencyLevel::Unknown,
++            guarded_payload: false,
+         }
+     }
+
+@@ -238,6 +241,15 @@ impl Spec {
+         self
+     }
+
++    /// Keep application-managed wire buffers in wiping owners for generated
++    /// guarded routes. Identity encoding avoids third-party compression buffers.
++    #[doc(hidden)]
++    #[must_use]
++    pub const fn with_guarded_payload(mut self) -> Self {
++        self.guarded_payload = true;
++        self
++    }
++
+     /// Whether `self` and `other` name the same RPC method: compares
+     /// [`procedure`](Spec::procedure) only, ignoring [`origin`](Spec::origin)
+     /// (and the other fields, which are derived from the method).
 diff --git a/stream_message.rs b/stream_message.rs
+index ab012c0..764a152 100644
 --- a/stream_message.rs
 +++ b/stream_message.rs
-@@ -11,2 +11,3 @@
+@@ -9,6 +9,7 @@
+ //! request streams as `StreamMessage`s, and client stream handles yield
+ //! response messages as `StreamMessage`s from `.message().await`.
 
 +use buffa::ViewLifetimeParametric;
  use buffa::view::{OwnedView, ViewReborrow};
-@@ -82,3 +83,6 @@
+ use bytes::Bytes;
+
+@@ -80,7 +81,10 @@ impl<M: HasMessageView> StreamMessage<M> {
+     /// path. The decode below cannot fail: it reads back bytes just encoded
+     /// here, with every wire-facing limit lifted.
      #[must_use]
 -    pub fn from_message(message: &M) -> Self {
 +    pub fn from_message(message: &M) -> Self
@@ -335,7 +1441,11 @@ diff --git a/stream_message.rs b/stream_message.rs
 +        M::View<'static>: ViewLifetimeParametric,
 +    {
          let bytes = Bytes::from(buffa::Message::encode_to_vec(message));
-@@ -121,3 +125,6 @@
+         // The input is trusted local data, so decode without the wire-facing
+         // recursion, unknown-field, and element-memory limits: a just-encoded
+@@ -119,7 +123,10 @@ impl<M: HasMessageView> StreamMessage<M> {
+     /// `OwnedView` can only come from buffa's wire decoder and conversion
+     /// replays under the budget the decode already charged.
      #[must_use]
 -    pub fn to_owned_message(&self) -> M {
 +    pub fn to_owned_message(&self) -> M
@@ -343,7 +1453,13 @@ diff --git a/stream_message.rs b/stream_message.rs
 +        M::View<'static>: ViewReborrow,
 +    {
          self.inner.as_ref().to_owned_message()
-@@ -185,2 +192,3 @@
+     }
+
+@@ -183,6 +190,7 @@ where
+ impl<M> Encodable<M> for StreamMessage<M>
+ where
      M: HasMessageView + JsonSerialize,
 +    M::View<'static>: ViewReborrow,
  {
+     fn encode(&self, codec: CodecFormat) -> Result<Bytes, ConnectError> {
+         match codec {

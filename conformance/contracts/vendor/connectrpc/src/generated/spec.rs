@@ -155,6 +155,7 @@ pub struct Spec {
     /// [`NoSideEffects`](IdempotencyLevel::NoSideEffects) — `Idempotent`
     /// methods are safe to retry but not GET-eligible.
     pub idempotency_level: IdempotencyLevel,
+    pub(crate) guarded_payload: bool,
 }
 
 impl Spec {
@@ -179,6 +180,7 @@ impl Spec {
             stream_type,
             origin: SpecOrigin::Server,
             idempotency_level: IdempotencyLevel::Unknown,
+            guarded_payload: false,
         }
     }
 
@@ -213,6 +215,7 @@ impl Spec {
             stream_type,
             origin: SpecOrigin::Client,
             idempotency_level: IdempotencyLevel::Unknown,
+            guarded_payload: false,
         }
     }
 
@@ -235,6 +238,15 @@ impl Spec {
     #[must_use]
     pub const fn with_origin(mut self, origin: SpecOrigin) -> Self {
         self.origin = origin;
+        self
+    }
+
+    /// Keep application-managed wire buffers in wiping owners for generated
+    /// guarded routes. Identity encoding avoids third-party compression buffers.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn with_guarded_payload(mut self) -> Self {
+        self.guarded_payload = true;
         self
     }
 

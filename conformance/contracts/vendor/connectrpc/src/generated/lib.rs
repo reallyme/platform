@@ -194,12 +194,16 @@ where
 
 // Core modules (always available)
 pub mod codec;
+
 pub mod compression;
 pub mod deadline;
 pub mod dispatcher;
 pub mod envelope;
 pub mod error;
 pub(crate) mod grpc_status;
+/// Cleanup-aware request, response, and router adapters.
+#[path = "../guarded/mod.rs"]
+pub mod guarded;
 pub mod handler;
 pub mod interceptor;
 pub mod payload;

@@ -760,6 +760,7 @@ dependencies = [
  "tower",
  "tracing",
  "wasm-bindgen-futures",
+ "zeroize",
 ]
 
 [[package]]

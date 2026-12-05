@@ -93,7 +93,7 @@ impl<T> JsonDeserialize for T {}
 
 /// Encode a protobuf message to binary format.
 pub fn encode_proto<M: Message>(message: &M) -> Result<Bytes, ConnectError> {
-    Ok(message.encode_to_bytes())
+    crate::guarded::encode_message_proto(message)
 }
 
 /// Decode bytes into a protobuf message under buffa's default limits.

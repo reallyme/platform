@@ -232,6 +232,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "wasm-bindgen-futures",
+ "zeroize",
  "zstd",
 ]
 
@@ -889,6 +890,7 @@ dependencies = [
  "serde_json",
  "smoothutf8",
  "thiserror",
+ "zeroize",
 ]
 
 [[package]]

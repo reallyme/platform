@@ -706,7 +706,7 @@ pub trait Encodable<M> {
 impl<M: Message + JsonSerialize> Encodable<M> for M {
     fn encode(&self, codec: CodecFormat) -> Result<Bytes, ConnectError> {
         match codec {
-            CodecFormat::Proto => Ok(self.encode_to_bytes()),
+            CodecFormat::Proto => crate::codec::encode_proto(self),
             CodecFormat::Json => encode_json(self),
         }
     }

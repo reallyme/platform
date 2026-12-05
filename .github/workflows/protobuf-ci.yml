@@ -90,6 +90,16 @@ jobs:
           cargo +1.100.1 clippy --locked --all-targets --all-features
           --manifest-path conformance/contracts/vendor/connectrpc/Cargo.toml -- -D warnings
 
+      - name: Test guarded Connect code generation
+        run: >-
+          cargo +1.100.1 test --locked --all-features
+          --manifest-path conformance/contracts/guarded-connect-codegen/Cargo.toml
+
+      - name: Lint guarded Connect code generation
+        run: >-
+          cargo +1.100.1 clippy --locked --all-targets --all-features
+          --manifest-path conformance/contracts/guarded-connect-codegen/Cargo.toml -- -D warnings
+
       - name: Record verified source
         id: verified
         shell: bash
