@@ -27,8 +27,13 @@ done < <(find apps kits \
 
 while IFS= read -r contract_manifest; do
   contract_dir="${contract_manifest%/Cargo.toml}"
-  if [[ ! -d "${contract_dir}/proto" ]]; then
-    printf 'contract crate is missing proto directory: %s\n' "${contract_dir}" >&2
+  schema_dir="${contract_dir}/proto"
+  if [[ "${contract_dir}" == kits/hsm/contract ]]; then
+    # The Platform schema is canonical. The HSM crate owns its generated Rust bindings.
+    schema_dir=apps/platform/contract/proto/reallyme/platform/hsm/v1
+  fi
+  if [[ ! -d "${schema_dir}" ]]; then
+    printf 'contract crate %s is missing its proto directory: %s\n' "${contract_dir}" "${schema_dir}" >&2
     status=1
   fi
   if [[ ! -f "${contract_dir}/src/generated.rs" ]]; then
@@ -38,10 +43,13 @@ while IFS= read -r contract_manifest; do
 done < <(find apps kits -path '*/contract/Cargo.toml' -type f | sort)
 
 generated_path_imports_file="${temporary_dir}/generated-path-imports.txt"
-if rg -n '#\[path = "generated/' apps/example/src \
+if grep -rFn '#[path = "generated/' apps/example/src \
   >"${generated_path_imports_file}"; then
   cat "${generated_path_imports_file}" >&2
   printf 'app implementation crates must import generated code through contract crates only\n' >&2
+  status=1
+elif [[ "$?" -ne 1 ]]; then
+  printf 'could not check application imports of generated code\n' >&2
   status=1
 fi
 
