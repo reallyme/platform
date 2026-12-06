@@ -48,3 +48,9 @@ Use fixed namespace/name pairs. The process accepts at most 1,024 distinct
 pairs. Further new pairs increment the unlabelled
 `reallyme_app_metric_series_rejected_total` counter; existing pairs continue to
 work. Do not put user, request, or object identifiers in metric names.
+
+## Worker MCP transport
+
+The private [`worker-mcp`](worker-mcp) package serves a single stateless
+Streamable HTTP request using a host-authorized tool catalog. Hosts provide the
+server identity, dispatch tool calls, and enforce ingress policy.
