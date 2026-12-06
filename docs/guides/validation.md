@@ -2,7 +2,7 @@
 
 Install the toolchain in `rust-toolchain.toml` and the FoundationDB 7.3.77 C
 client library. Contract and Worker checks also require Node 26, pnpm 12.21.0,
-Buf 1.75.0, Python 3.11 or newer, Ripgrep, jq, and these Cargo tools:
+Buf 1.76.0, Python 3.11 or newer, Ripgrep, jq, and these Cargo tools:
 
 ```sh
 cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
