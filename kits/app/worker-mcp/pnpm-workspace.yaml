@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# CI installs the pinned pnpm version before validating dependencies.
+# Keep toolchain resolution separate from the frozen dependency graph.
+pmOnFail: ignore

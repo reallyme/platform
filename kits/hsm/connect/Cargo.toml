@@ -15,7 +15,7 @@ publish = false
 buffa.workspace = true
 # The guarded service and client bindings require Platform's vendored ConnectRPC.
 connectrpc.workspace = true
-reallyme-hsm-contract = { path = "../../../apps/hsm-signing/contract", version = "^0.5.0" }
+reallyme-hsm-contract = { path = "../../../apps/hsm-signing/contract", version = "^0.5.1" }
 reallyme-hsm-kit.workspace = true
 
 [dev-dependencies]

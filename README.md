@@ -20,31 +20,31 @@ gRPC, or Cloudflare Workers adapters as required by the host.
 
 ## Getting started
 
-Platform 0.5.0 requires Rust 1.100.0 or newer.
+Platform 0.5.1 requires Rust 1.100.0 or newer.
 
 Add the facade crate to use Platform's host-neutral application contracts:
 
 ```console
-cargo add reallyme-platform@0.5.0
+cargo add reallyme-platform@0.5.1
 ```
 
 Infrastructure integrations are opt-in features:
 
 ```console
-cargo add reallyme-platform@0.5.0 --features postgres,nats
+cargo add reallyme-platform@0.5.1 --features postgres,nats
 ```
 
 The native runtime is also opt-in:
 
 ```console
-cargo add reallyme-platform@0.5.0 --features native-server
+cargo add reallyme-platform@0.5.1 --features native-server
 ```
 
 Native application adapters that need the bounded, zeroizing HTTPS transport
 can depend on the application kit directly:
 
 ```console
-cargo add reallyme-app-kit@0.5.0 --features native-http
+cargo add reallyme-app-kit@0.5.1 --features native-http
 ```
 
 Clone the repository and run the reference native server:

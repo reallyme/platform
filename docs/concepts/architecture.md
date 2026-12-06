@@ -29,7 +29,8 @@ application's contract crate, rather than its implementation.
 ## Contracts
 
 Protocol Buffers define Platform-owned application data contracts, API messages,
-persisted records, shared app metadata, and application failure reasons. Schemas live in `apps/example/contract/proto/` and
+persisted records, shared app metadata, and application failure reasons. Schemas
+live in `apps/example/contract/proto/`, `apps/hsm-signing/contract/proto/`, and
 `apps/platform/contract/proto/`. Generated Rust belongs under the owning crate's
 `src/generated/` directory. Do not edit generated files by hand.
 

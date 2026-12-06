@@ -38,10 +38,13 @@ while IFS= read -r contract_manifest; do
 done < <(find apps kits -path '*/contract/Cargo.toml' -type f | sort)
 
 generated_path_imports_file="${temporary_dir}/generated-path-imports.txt"
-if rg -n '#\[path = "generated/' apps/example/src \
+if grep -rFn '#[path = "generated/' apps/example/src \
   >"${generated_path_imports_file}"; then
   cat "${generated_path_imports_file}" >&2
   printf 'app implementation crates must import generated code through contract crates only\n' >&2
+  status=1
+elif [[ "$?" -ne 1 ]]; then
+  printf 'could not check application imports of generated code\n' >&2
   status=1
 fi
 

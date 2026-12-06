@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1
+
+- Add guarded Connect protobuf transport with bounded framing and preserve
+  response metadata when mapping protobuf application failures.
+- Add `reallyme-hsm-kit` and the optional Platform `hsm` feature for signing
+  through host-provided backends. The HSM Connect adapter requires key
+  authorization before signing.
+- Add OAuth token introspection for MCP in the native server kit and the
+  private Worker MCP package. Both adapters use the same protobuf contract.
+- Support bounded HTTPS GET requests in the native application kit.
+- Update ReallyMe Crypto to 0.5.3 and Release Readiness to 0.9.17.
+
 ## 0.5.0
 
 - Replace JWT, NKey seed, and credentials-file NATS authentication with
