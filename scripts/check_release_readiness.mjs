@@ -81,7 +81,7 @@ assertRustSourcePolicy({
     "apps/example/contract/src/generated",
     "kits/app/src/generated",
     "kits/foundationdb/src/generated",
-    "kits/hsm/contract/src/generated",
+    "apps/hsm-signing/contract/src/generated",
     "conformance/contracts/vendor/connectrpc/src/generated",
   ],
   baselinePath: null,
@@ -129,7 +129,7 @@ assertSpdxHeaders({
     { path: "kits/app/src/generated", reason: "generated" },
     { path: "kits/app/worker-mcp/src/generated/package", reason: "generated" },
     { path: "kits/foundationdb/src/generated", reason: "generated" },
-    { path: "kits/hsm/contract/src/generated", reason: "generated" },
+    { path: "apps/hsm-signing/contract/src/generated", reason: "generated" },
     {
       path: "conformance/contracts/vendor/connectrpc",
       reason: "vendored",
@@ -184,7 +184,7 @@ assertRepositoryShapePolicy({
   exceptions: [],
   crates: [{ path: "crates/platform", role: "facade" }],
   subLanes: {
-    apps: ["example", "platform"],
+    apps: ["example", "hsm-signing", "platform"],
     kits: [
       "app",
       "foundationdb",

@@ -26,7 +26,7 @@ while IFS= read -r generated_path; do
   case "${generated_path}" in
     kits/app/worker-mcp/src/generated/*_pb.ts | kits/app/worker-mcp/src/generated/package/* | \
     apps/example/contract/src/generated/* | kits/app/src/generated/* | \
-    kits/foundationdb/src/generated/* | kits/hsm/contract/src/generated/* | conformance/contracts/vendor/connectrpc/src/generated/*) ;;
+    kits/foundationdb/src/generated/* | apps/hsm-signing/contract/src/generated/* | conformance/contracts/vendor/connectrpc/src/generated/*) ;;
     *)
       printf 'generated Rust source is outside an approved source tree: %s\n' \
         "${generated_path}" >&2
@@ -36,7 +36,7 @@ while IFS= read -r generated_path; do
 done < <(git ls-files | rg '/src/generated/|/generated/(buffa|connect|grpc)/')
 
 for generated_directory in apps/example/contract/src/generated kits/app/src/generated \
-  kits/foundationdb/src/generated kits/hsm/contract/src/generated; do
+  kits/foundationdb/src/generated apps/hsm-signing/contract/src/generated; do
   if ! git ls-files -- "${generated_directory}" | rg -q .; then
     printf 'contract generated source must be tracked: %s\n' "${generated_directory}" >&2
     status=1
@@ -125,7 +125,7 @@ done < <(find apps crates kits servers workers -name Cargo.toml -type f | sort)
 while IFS= read -r rust_path; do
   case "${rust_path}" in
     apps/example/contract/src/generated/* | kits/app/src/generated/* | \
-    kits/foundationdb/src/generated/* | kits/hsm/contract/src/generated/*) continue ;;
+    kits/foundationdb/src/generated/* | apps/hsm-signing/contract/src/generated/*) continue ;;
     */tests/* | */tests.rs | *_tests.rs) maximum_lines="${test_maximum_lines}" ;;
     *) maximum_lines="${production_maximum_lines}" ;;
   esac
@@ -153,7 +153,7 @@ done < <(rg -n '^[[:space:]]*(pub[[:space:]]+)?use[[:space:]][^;]*::[*][[:space:
   --glob '!apps/example/contract/src/generated/**' \
   --glob '!kits/app/src/generated/**' \
   --glob '!kits/foundationdb/src/generated/**' \
-  --glob '!kits/hsm/contract/src/generated/**' || true)
+  --glob '!apps/hsm-signing/contract/src/generated/**' || true)
 
 if ! scripts/policy/verify-crypto-policy.sh; then
   status=1

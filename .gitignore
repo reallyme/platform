@@ -101,14 +101,14 @@ proptest-regressions/
 **/src/generated/**
 !apps/example/contract/src/generated/
 !apps/example/contract/src/generated/**
+!apps/hsm-signing/contract/src/generated/
+!apps/hsm-signing/contract/src/generated/**
 !kits/app/src/generated/
 !kits/app/src/generated/**
 !kits/app/worker-mcp/src/generated/
 !kits/app/worker-mcp/src/generated/**
 !kits/foundationdb/src/generated/
 !kits/foundationdb/src/generated/**
-!kits/hsm/contract/src/generated/
-!kits/hsm/contract/src/generated/**
 !conformance/contracts/vendor/connectrpc/src/generated/
 !conformance/contracts/vendor/connectrpc/src/generated/**
 **/src/pb

@@ -24,7 +24,7 @@ if [[ "${contracts_are_generated}" != true ]]; then
 fi
 generated_status="$(git status --porcelain=v1 --untracked-files=all -- \
   apps/example/contract/src/generated kits/app/src/generated kits/foundationdb/src/generated \
-  kits/hsm/contract/src/generated)"
+  apps/hsm-signing/contract/src/generated)"
 if [[ -n "${generated_status}" ]]; then
   printf '%s\n' "${generated_status}" >&2
   printf 'committed generated contract sources are stale; regenerate and commit the result\n' >&2

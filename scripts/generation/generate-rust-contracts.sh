@@ -6,7 +6,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly example_contract="apps/example/contract"
-readonly hsm_contract="kits/hsm/contract"
+readonly hsm_contract="apps/hsm-signing/contract"
 readonly platform_contract="apps/platform/contract"
 readonly app_schema="proto/reallyme/platform/app/v1"
 readonly mcp_schema="proto/reallyme/platform/mcp/v1"

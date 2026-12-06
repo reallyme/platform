@@ -13,8 +13,14 @@ scripts/policy/verify-contract-boundaries.sh
 python3 -B -m unittest discover -s scripts/generation -p 'test_*.py'
 python3 -B -m unittest discover -s scripts/policy -p 'test_*.py'
 
-contract_dirs=(apps/example/contract apps/platform/contract kits/hsm/contract)
-generated_dirs=(apps/example/contract/src/generated kits/app/src/generated kits/foundationdb/src/generated kits/hsm/contract/src/generated)
+readonly hsm_contract="apps/hsm-signing/contract"
+contract_dirs=(apps/example/contract "${hsm_contract}" apps/platform/contract)
+generated_dirs=(
+  apps/example/contract/src/generated
+  "${hsm_contract}/src/generated"
+  kits/app/src/generated
+  kits/foundationdb/src/generated
+)
 release_tag="$(git describe --tags --match 'v[0-9]*' --abbrev=0)"
 release_sha="$(git rev-parse --verify "${release_tag}^{commit}")"
 base_sha="${CONTRACT_BASELINE_SHA:-}"
@@ -35,14 +41,20 @@ fi
 for contract in "${contract_dirs[@]}"; do
   buf lint "${contract}"
   for baseline in "${baselines[@]}"; do
-    if [[ -z "$(git ls-tree -r --name-only "${baseline}" -- "${contract}/proto")" ]]; then
+    baseline_contract="${contract}"
+    # Older Platform trees held the identical HSM protocol beneath the kit.
+    if [[ "${contract}" == "${hsm_contract}" &&
+      -z "$(git ls-tree -r --name-only "${baseline}" -- "${contract}/proto")" ]]; then
+      baseline_contract="kits/hsm/contract"
+    fi
+    if [[ -z "$(git ls-tree -r --name-only "${baseline}" -- "${baseline_contract}/proto")" ]]; then
       printf '%s introduces schemas after %s\n' "${contract}" "${baseline}"
       continue
     fi
     # Compare against a known tree, even when a PR moves or deletes a file.
-    baseline_dir="${scratch}/${baseline}/${contract}"
+    baseline_dir="${scratch}/${baseline}/${baseline_contract}"
     mkdir -p "${baseline_dir}"
-    git archive "${baseline}" -- "${contract}/buf.yaml" "${contract}/proto" |
+    git archive "${baseline}" -- "${baseline_contract}/buf.yaml" "${baseline_contract}/proto" |
       tar -xf - -C "${scratch}/${baseline}"
     buf breaking "${contract}" --against "${baseline_dir}"
   done
