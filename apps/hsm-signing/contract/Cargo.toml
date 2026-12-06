@@ -14,7 +14,6 @@ buffa = { workspace = true, features = ["json", "zeroize"] }
 connectrpc.workspace = true
 reallyme-codec-proto = { version = "^0.4.7", default-features = false, features = ["generated"] }
 serde.workspace = true
-zeroize.workspace = true
 
 [lints]
 workspace = true

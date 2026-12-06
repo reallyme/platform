@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: Apache-2.0
 
-use buffa::sensitive::{ZeroizeOnDrop, Zeroizing};
+use buffa::sensitive::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use bytes::Bytes;
 use core::ops::Deref;
-use zeroize::Zeroize;
 
 use crate::ConnectError;
 
