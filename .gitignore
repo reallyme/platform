@@ -136,8 +136,7 @@ proptest-regressions/
 *.profraw
 *.d
 
-AGENTS.md
-/agents.md
+[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]
 .claude/
 .codex/
 .local/
