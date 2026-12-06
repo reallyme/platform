@@ -6,7 +6,7 @@ clean: true
 plugins:
   - local: protoc-gen-reallyme-buffa
     strategy: all
-    out: src/generated/buffa
+    out: kits/hsm/contract/src/generated/buffa
     opt:
       - views=true
       - json=true
@@ -18,7 +18,7 @@ plugins:
       - deny_view_json=.reallyme.platform.hsm.v1
       - deny_unknown_json_fields=true
   - local: protoc-gen-reallyme-buffa-packaging
-    out: src/generated/buffa
+    out: kits/hsm/contract/src/generated/buffa
     strategy: all
   - local:
       - cargo
@@ -29,9 +29,9 @@ plugins:
       - ../../../conformance/contracts/guarded-connect-codegen/Cargo.toml
       - --bin
       - protoc-gen-guarded-connect
-    out: src/generated/connect
+    out: kits/hsm/contract/src/generated/connect
     opt: [buffa_module=crate::generated::proto]
   - local: protoc-gen-reallyme-buffa-packaging
-    out: src/generated/connect
+    out: kits/hsm/contract/src/generated/connect
     strategy: all
     opt: [filter=services]

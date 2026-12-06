@@ -13,7 +13,7 @@ scripts/policy/verify-contract-boundaries.sh
 python3 -B -m unittest discover -s scripts/generation -p 'test_*.py'
 python3 -B -m unittest discover -s scripts/policy -p 'test_*.py'
 
-contract_dirs=(apps/example/contract apps/platform/contract kits/hsm/contract)
+contract_dirs=(apps/example/contract apps/platform/contract)
 generated_dirs=(apps/example/contract/src/generated kits/app/src/generated kits/foundationdb/src/generated kits/hsm/contract/src/generated)
 release_tag="$(git describe --tags --match 'v[0-9]*' --abbrev=0)"
 release_sha="$(git rev-parse --verify "${release_tag}^{commit}")"

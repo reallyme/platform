@@ -240,7 +240,9 @@ assertProtobufFirstPolicy({
     "apps/example/contract/proto/reallyme/example/v1/example.proto",
     "apps/example/contract/proto/reallyme/example/v1/failure.proto",
     "apps/platform/contract/proto/reallyme/platform/app/v1/app.proto",
+    "apps/platform/contract/proto/reallyme/platform/hsm/v1/signing.proto",
     "apps/platform/contract/proto/reallyme/platform/http/v1/http.proto",
+    "apps/platform/contract/proto/reallyme/platform/mcp/v1/oauth.proto",
     "apps/platform/contract/proto/reallyme/platform/storage/v1/tenant.proto",
   ],
   verification: {

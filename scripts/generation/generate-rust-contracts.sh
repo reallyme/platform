@@ -9,6 +9,7 @@ readonly example_contract="apps/example/contract"
 readonly hsm_contract="kits/hsm/contract"
 readonly platform_contract="apps/platform/contract"
 readonly app_schema="proto/reallyme/platform/app/v1"
+readonly hsm_schema="proto/reallyme/platform/hsm/v1"
 readonly mcp_schema="proto/reallyme/platform/mcp/v1"
 readonly http_schema="proto/reallyme/platform/http/v1"
 readonly storage_schema="proto/reallyme/platform/storage/v1"
@@ -43,7 +44,7 @@ while IFS= read -r -d '' schema; do
 done <"${scratch}/paths" | LC_ALL=C sort -u >"${scratch}/repository"
 {
   list_schema_inputs "${example_contract}"
-  list_schema_inputs "${hsm_contract}"
+  list_schema_inputs "${platform_contract}" --path "${hsm_schema}"
   list_schema_inputs "${platform_contract}" --path "${http_schema}"
   list_schema_inputs "${platform_contract}" --path "${app_schema}"
   list_schema_inputs "${platform_contract}" --path "${mcp_schema}"
@@ -120,7 +121,8 @@ generate_kit_bindings "${mcp_schema}" buf.gen.mcp.yaml kits/app/src/generated/mc
 generate_kit_bindings "${storage_schema}" buf.gen.storage.yaml kits/foundationdb/src/generated
 
 rm -rf -- "${repo_root:?}/${hsm_contract}/src/generated"
-(cd "${repo_root}/${hsm_contract}" && buf generate --disable-symlinks)
+(cd "${repo_root}/${platform_contract}" && buf generate --disable-symlinks --path "${hsm_schema}" \
+  --template buf.gen.hsm.yaml --output "${repo_root}")
 while IFS= read -r -d '' rust_file; do
   rustfmt --edition 2024 "${rust_file}"
 done < <(find "${repo_root}/${hsm_contract}/src/generated" -name '*.rs' -print0)
