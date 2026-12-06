@@ -52,6 +52,7 @@ const rustJob = "rust-fast";
 const publishableCrates = [
   "reallyme-app-kit",
   "reallyme-foundationdb-kit",
+  "reallyme-hsm-kit",
   "reallyme-nats-kit",
   "reallyme-platform",
   "reallyme-postgres-kit",

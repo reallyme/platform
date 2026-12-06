@@ -52,5 +52,6 @@ scripts/generation/generate-rust-contracts.sh
 git diff --exit-code -- "${generated_dirs[@]}"
 test -z "$(git ls-files --others --exclude-standard -- "${generated_dirs[@]}")"
 cargo +1.100.1 check --locked \
-  -p reallyme-app-kit -p reallyme-example-contract -p reallyme-foundationdb-kit -p reallyme-hsm-contract \
+  -p reallyme-app-kit -p reallyme-example-contract -p reallyme-foundationdb-kit \
+  -p reallyme-hsm-contract -p reallyme-hsm-connect \
   --features reallyme-app-kit/http-contract,reallyme-app-kit/mcp-contract,reallyme-example-contract/connect,reallyme-foundationdb-kit/tenant-admin

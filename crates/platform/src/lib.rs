@@ -21,6 +21,10 @@ pub use reallyme_app_kit as app;
 #[cfg(feature = "foundationdb")]
 pub use reallyme_foundationdb_kit as foundationdb;
 
+/// Provider-neutral signing contracts for HSM-backed application keys.
+#[cfg(feature = "hsm")]
+pub use reallyme_hsm_kit as hsm;
+
 /// Production NATS and JetStream integration primitives.
 #[cfg(feature = "nats")]
 pub use reallyme_nats_kit as nats;

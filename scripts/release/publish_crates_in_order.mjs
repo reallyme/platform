@@ -18,6 +18,7 @@ const CRATES_IO_INDEX_RETRY_BASE_MS = 15_000;
 const EXPECTED_PUBLISHABLE_PACKAGES = Object.freeze([
   "reallyme-app-kit",
   "reallyme-foundationdb-kit",
+  "reallyme-hsm-kit",
   "reallyme-nats-kit",
   "reallyme-platform",
   "reallyme-postgres-kit",
@@ -30,6 +31,7 @@ const REQUIRED_PUBLISH_ORDER_EDGES = Object.freeze([
   ["reallyme-app-kit", "reallyme-server-kit"],
   ["reallyme-app-kit", "reallyme-platform"],
   ["reallyme-foundationdb-kit", "reallyme-platform"],
+  ["reallyme-hsm-kit", "reallyme-platform"],
   ["reallyme-nats-kit", "reallyme-platform"],
   ["reallyme-postgres-kit", "reallyme-platform"],
   ["reallyme-s3-kit", "reallyme-platform"],

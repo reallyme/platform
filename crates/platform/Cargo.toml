@@ -22,6 +22,7 @@ server-connect = ["native-server", "reallyme-server-kit/connect"]
 server-websocket = ["native-server", "reallyme-server-kit/websocket"]
 tonic-grpc = ["native-server", "reallyme-server-kit/tonic-grpc"]
 foundationdb = ["dep:reallyme-foundationdb-kit"]
+hsm = ["dep:reallyme-hsm-kit"]
 nats = ["dep:reallyme-nats-kit"]
 postgres = ["dep:reallyme-postgres-kit"]
 s3 = ["dep:reallyme-s3-kit"]
@@ -33,6 +34,7 @@ valkey = ["dep:reallyme-valkey-kit"]
 [dependencies]
 reallyme-app-kit.workspace = true
 reallyme-foundationdb-kit = { workspace = true, optional = true }
+reallyme-hsm-kit = { workspace = true, optional = true }
 reallyme-nats-kit = { workspace = true, optional = true }
 reallyme-postgres-kit = { workspace = true, optional = true }
 reallyme-s3-kit = { workspace = true, optional = true }

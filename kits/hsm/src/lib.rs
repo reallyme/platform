@@ -7,8 +7,6 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-#[cfg(feature = "connect")]
-pub mod connect;
 mod signing;
 
 pub use signing::{

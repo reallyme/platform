@@ -3760,6 +3760,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "reallyme-hsm-connect"
+version = "0.5.0"
+dependencies = [
+ "axum",
+ "connectrpc",
+ "http-body-util",
+ "reallyme-buffa",
+ "reallyme-hsm-contract",
+ "reallyme-hsm-kit",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "reallyme-hsm-contract"
 version = "0.5.0"
 dependencies = [
@@ -3774,15 +3788,8 @@ dependencies = [
 name = "reallyme-hsm-kit"
 version = "0.5.0"
 dependencies = [
- "axum",
- "connectrpc",
- "http-body-util",
- "reallyme-buffa",
  "reallyme-crypto",
- "reallyme-hsm-contract",
  "thiserror",
- "tokio",
- "tower",
  "zeroize",
 ]
 
@@ -3816,6 +3823,7 @@ version = "0.5.0"
 dependencies = [
  "reallyme-app-kit",
  "reallyme-foundationdb-kit",
+ "reallyme-hsm-kit",
  "reallyme-nats-kit",
  "reallyme-postgres-kit",
  "reallyme-s3-kit",

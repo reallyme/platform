@@ -102,6 +102,9 @@ jobs:
       - name: Test reallyme-foundationdb-kit at its MSRV
         run: cargo +1.100.0 test --locked --package reallyme-foundationdb-kit --all-features
 
+      - name: Test reallyme-hsm-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-hsm-kit --all-features
+
       - name: Test reallyme-nats-kit at its MSRV
         run: cargo +1.100.0 test --locked --package reallyme-nats-kit --all-features
 

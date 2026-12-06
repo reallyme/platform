@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-hsm-connect"
+description = "Guarded Connect adapter for the Platform HSM signing service"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+buffa.workspace = true
+# The guarded service and client bindings require Platform's vendored ConnectRPC.
+connectrpc.workspace = true
+reallyme-hsm-contract = { path = "../contract", version = "^0.5.0" }
+reallyme-hsm-kit.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+connectrpc = { workspace = true, features = ["axum"] }
+http-body-util.workspace = true
+tokio.workspace = true
+tower = { workspace = true, features = ["util"] }
+
+[lints]
+workspace = true

@@ -150,6 +150,7 @@ jobs:
               reallyme-app-kit \
               reallyme-server-kit \
               reallyme-foundationdb-kit \
+              reallyme-hsm-kit \
               reallyme-postgres-kit \
               reallyme-nats-kit \
               reallyme-typesense-kit \

@@ -12,6 +12,7 @@ const MAX_COMMAND_OUTPUT_BYTES = 1_048_576;
 const PUBLISHABLE_PACKAGES = Object.freeze([
   "reallyme-app-kit",
   "reallyme-foundationdb-kit",
+  "reallyme-hsm-kit",
   "reallyme-nats-kit",
   "reallyme-platform",
   "reallyme-postgres-kit",

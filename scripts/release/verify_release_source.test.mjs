@@ -14,6 +14,7 @@ import {
 const names = [
   "reallyme-app-kit",
   "reallyme-foundationdb-kit",
+  "reallyme-hsm-kit",
   "reallyme-nats-kit",
   "reallyme-platform",
   "reallyme-postgres-kit",

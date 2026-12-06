@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::expect_used, reason = "test setup and transport assertions")]
-#![cfg(feature = "connect")]
 
 use std::sync::{
     Arc,
@@ -15,13 +14,13 @@ use axum::{
 };
 use buffa::Message;
 use http_body_util::BodyExt;
+use reallyme_hsm_connect::{SigningGrant, register};
 use reallyme_hsm_contract::generated::{
     connect::reallyme::platform::hsm::v1::SIGNING_SERVICE_SIGN_SPEC,
     proto::reallyme::platform::hsm::v1::{
         SignRequest, SignResponse, SigningAlgorithm, sign_request,
     },
 };
-use reallyme_hsm_kit::connect::{SigningGrant, register};
 use reallyme_hsm_kit::{Algorithm, Input, Key, Signature, Signer, Signing};
 use tower::ServiceExt;
 

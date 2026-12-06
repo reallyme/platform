@@ -23,6 +23,10 @@ function runFixture({
   const directory = mkdtempSync(join(tmpdir(), "platform-publish-test-"));
   try {
     mkdirSync(join(directory, "apps/example/contract/src/generated"), { recursive: true });
+    if (mode === "inspect") {
+      writeFileSync(join(directory, "LICENSE-MIT"), "fixture MIT license");
+      writeFileSync(join(directory, "LICENSE-APACHE"), "fixture Apache license");
+    }
     const env = { ...process.env, RELEASE_VERSION: "0.1.0" };
     delete env.CRATE_ARCHIVE_DIR;
     if (reviewedArchive !== undefined) {
@@ -39,7 +43,8 @@ function runFixture({
       `
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 const calls = [];
 const scenario = ${JSON.stringify(scenario)};
 const alreadyPublishedNames = new Set(${JSON.stringify(alreadyPublishedNames)});
@@ -78,6 +83,15 @@ childProcess.spawnSync = (command, args) => {
     writeFileSync(outputPath, scenario === "published-mismatch" ? "different" : "archive");
     return ok;
   }
+  if (command === "tar") {
+    const archiveName = basename(args[1], ".crate");
+    const packageDirectory = join(args[args.indexOf("-C") + 1], archiveName);
+    mkdirSync(packageDirectory, { recursive: true });
+    for (const license of ["LICENSE-MIT", "LICENSE-APACHE"]) {
+      copyFileSync(license, join(packageDirectory, license));
+    }
+    return ok;
+  }
   if (command !== "cargo") return { ...ok, status: 99 };
   if (args[0] === "metadata") return { ...ok, stdout: JSON.stringify({
     target_directory: ${JSON.stringify(directory)},
@@ -87,6 +101,7 @@ childProcess.spawnSync = (command, args) => {
         localDependency("reallyme-app-kit", ${JSON.stringify(requirement)}),
       ]),
       publicMetadata("reallyme-foundationdb-kit"),
+      publicMetadata("reallyme-hsm-kit"),
       publicMetadata("reallyme-postgres-kit"),
       publicMetadata("reallyme-nats-kit", [
         localDependency("reallyme-typesense-kit", "^0.1.0", "dev"),
@@ -98,6 +113,7 @@ childProcess.spawnSync = (command, args) => {
         localDependency("reallyme-app-kit"),
         localDependency("reallyme-server-kit"),
         localDependency("reallyme-foundationdb-kit"),
+        localDependency("reallyme-hsm-kit"),
         localDependency("reallyme-postgres-kit"),
         localDependency("reallyme-nats-kit"),
         localDependency("reallyme-typesense-kit"),
@@ -107,14 +123,16 @@ childProcess.spawnSync = (command, args) => {
     ],
   }) };
   if (args[0] === "package") {
-    const packageName = args[args.indexOf("-p") + 1];
-    if (packageName !== undefined) {
-      const packageDirectory = ${JSON.stringify(directory)} + "/package";
-      mkdirSync(packageDirectory, { recursive: true });
-      writeFileSync(packageDirectory + "/" + packageName + "-0.1.0.crate", "archive");
+    const packageDirectory = join(${JSON.stringify(directory)}, "package");
+    mkdirSync(packageDirectory, { recursive: true });
+    for (const [index, arg] of args.entries()) {
+      if (arg === "-p" || arg === "--package") {
+        writeFileSync(join(packageDirectory, args[index + 1] + "-0.1.0.crate"), "archive");
+      }
     }
     return ok;
   }
+  if (args[0] === "fetch" || args[0] === "check") return ok;
   if (args[0] !== "publish") return { ...ok, status: 99 };
   const packageName = args[args.indexOf("-p") + 1];
   if (alreadyPublishedNames.has(packageName)) {
@@ -181,7 +199,34 @@ test("successful publication respects every local dependency edge", () => {
   assert.ok(indexOf("reallyme-server-kit") < indexOf("reallyme-platform"));
   assert.ok(indexOf("reallyme-typesense-kit") < indexOf("reallyme-nats-kit"));
   assert.ok(indexOf("reallyme-s3-kit") < indexOf("reallyme-platform"));
-  assert.equal(published.length, 9);
+  assert.ok(indexOf("reallyme-hsm-kit") < indexOf("reallyme-platform"));
+  assert.equal(published.length, 10);
+});
+
+test("preflight reviews the HSM kit before checking the packaged facade", () => {
+  const result = runFixture({ mode: "inspect" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(
+    result.calls.some(
+      (call) => call[0] === "cargo" && call[1] === "package" &&
+        call.includes("--package") && call.includes("reallyme-hsm-kit"),
+    ),
+  );
+  const checks = result.calls.filter((call) => call[0] === "cargo" && call[1] === "check");
+  const indexOf = (name) =>
+    checks.findIndex((call) => call[call.indexOf("--manifest-path") + 1]
+      .endsWith(`/${name}-0.1.0/Cargo.toml`));
+  const kitIndex = indexOf("reallyme-hsm-kit");
+  const facadeIndex = indexOf("reallyme-platform");
+  assert.ok(kitIndex >= 0 && kitIndex < facadeIndex);
+  assert.ok(
+    checks[facadeIndex].some(
+      (argument) => argument.startsWith("patch.crates-io.'reallyme-hsm-kit'.path="),
+    ),
+  );
+  const dryRuns = result.calls.filter((call) => call[0] === "cargo" && call[1] === "publish");
+  assert.equal(dryRuns.length, 10);
+  assert.ok(dryRuns.every((call) => call.includes("--dry-run")));
 });
 
 test("rate-limit exhaustion stops before dependent publication", () => {
@@ -211,7 +256,7 @@ test("existing uploads are skipped while later crates continue publishing", () =
     .filter((call) => call[1] === "publish")
     .map((call) => call[3]);
   assert.ok(published.includes("reallyme-platform"));
-  assert.equal(published.length, 9);
+  assert.equal(published.length, 10);
   assert.equal(result.calls.filter((call) => call[0] === "curl").length, 2);
 });
 

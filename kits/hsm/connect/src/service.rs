@@ -14,7 +14,7 @@ use reallyme_hsm_contract::generated::{
     },
 };
 
-use crate::{Algorithm, Error as SigningError, ErrorReason, Input, Signer};
+use reallyme_hsm_kit::{Algorithm, Error as SigningError, ErrorReason, Input, Signer};
 
 /// A host-authenticated workload's key grant.
 ///
