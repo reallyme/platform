@@ -85,6 +85,10 @@ impl ValkeyConnector {
             ValkeyTransportSecurity::RequireTls
         ) && rustls::crypto::CryptoProvider::get_default().is_none()
         {
+            #[allow(
+                deprecated,
+                reason = "Use Ring only when the host has selected no provider."
+            )]
             let _ = rustls::crypto::ring::default_provider().install_default();
             if rustls::crypto::CryptoProvider::get_default().is_none() {
                 return Err(setup_error(ValkeySetupErrorReason::TlsProviderUnavailable));

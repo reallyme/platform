@@ -112,6 +112,10 @@ async fn exchange(
     credentials: JetStreamCredentials,
     server_roots: rustls::RootCertStore,
 ) -> (bool, bool) {
+    #[allow(
+        deprecated,
+        reason = "Exercise mutual TLS against the same Ring backend as the adapter."
+    )]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let verifier = rustls::server::WebPkiClientVerifier::builder_with_provider(
         Arc::new(client_authority.roots()),

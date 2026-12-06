@@ -31,9 +31,9 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "memchr"
-version = "2.8.3"
+version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "once_cell"
@@ -125,6 +125,18 @@ checksum = "9e6e8c7aad6b5d9c9594b7391b9154464b1cf7d05dc8ce582168403431038996"
 dependencies = [
  "reallyme-buffa",
  "serde",
+]
+
+[[package]]
+name = "reallyme-guarded-connect-codegen"
+version = "0.1.0"
+dependencies = [
+ "prettyplease",
+ "reallyme-buffa",
+ "reallyme-buffa-codegen",
+ "syn",
+ "thiserror",
+ "zeroize",
 ]
 
 [[package]]
@@ -227,18 +239,6 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
-
-[[package]]
-name = "reallyme-guarded-connect-codegen"
-version = "0.1.0"
-dependencies = [
- "prettyplease",
- "reallyme-buffa",
- "reallyme-buffa-codegen",
- "syn",
- "thiserror",
- "zeroize",
-]
 
 [[package]]
 name = "zeroize"

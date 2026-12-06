@@ -117,7 +117,12 @@ fn nats_tls_config(
 fn build_nats_tls_config(
     roots: rustls::RootCertStore,
 ) -> Result<rustls::ClientConfig, JetStreamError> {
-    rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+    #[allow(
+        deprecated,
+        reason = "Select Ring independently of the process TLS provider."
+    )]
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .map(|builder| builder.with_root_certificates(roots).with_no_client_auth())
         .map_err(|_| JetStreamError::ConnectFailed)

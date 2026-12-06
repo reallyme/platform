@@ -132,13 +132,18 @@ fn hardened_builder(
             roots
         }
     };
-    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .map_err(|_| HttpsTransportError::local(HttpsTransportErrorReason::ClientInitializationFailed))?
-    .with_root_certificates(roots)
-    .with_no_client_auth();
+    #[allow(
+        deprecated,
+        reason = "Select Ring independently of the process TLS provider."
+    )]
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let mut tls = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|_| {
+            HttpsTransportError::local(HttpsTransportErrorReason::ClientInitializationFailed)
+        })?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
     tls.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
     Ok(Client::builder()
         .tls_backend_preconfigured(tls)

@@ -9,6 +9,42 @@
       "latest": "0.30.0",
       "reason": "Axum 0.8.9 needs this error type for tested frame-limit close codes; update with Axum.",
       "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly generic-array 0.14.7.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "matchit",
+      "current": "0.8.4",
+      "latest": "0.8.6",
+      "reason": "Axum 0.8.9 requires exactly matchit 0.8.4.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "conformance/contracts/vendor/connectrpc/Cargo.lock",
+      "name": "matchit",
+      "current": "0.8.4",
+      "latest": "0.8.6",
+      "reason": "The vendored ConnectRPC test workspace uses Axum 0.8.9, which pins matchit to 0.8.4.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "minicov",
+      "current": "0.3.8",
+      "latest": "0.3.9",
+      "reason": "wasm-bindgen-test 0.3.80 pins optional Wasm coverage to minicov 0.3.8.",
+      "expires": "2027-01-01"
     }
   ],
   "cargoCaretExceptions": [

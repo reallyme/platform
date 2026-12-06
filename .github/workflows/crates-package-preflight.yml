@@ -26,9 +26,9 @@ permissions:
 
 env:
   BUFFA_VERSION: 0.1.3
-  BUF_VERSION: 1.75.0
+  BUF_VERSION: 1.76.0
   CONNECTRPC_CODEGEN_VERSION: 0.9.0
-  BUF_LINUX_X86_64_SHA256: fad1e38d6909bbb583a4da81d8c02a01046e2cd663bde7e337dd24277393764b
+  BUF_LINUX_X86_64_SHA256: a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
   FDB_CLIENT_SHA256: b6c263723009bddbc30b6ae8cf9854340bd35cef14152abb0da8fb5af2b91254
   FDB_VERSION: 7.3.77
 
@@ -78,13 +78,19 @@ jobs:
           persist-credentials: false
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
         with:
           tool: cargo-audit@0.23.0
           fallback: none
 
       - name: Install cargo-outdated
         run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked --force
+
+      - name: Install OSV Scanner
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: osv-scanner@2.7.1
+          fallback: none
 
       - name: Verify release candidate
         id: candidate
@@ -200,15 +206,15 @@ jobs:
         run: cargo install wasm-bindgen-cli --version '=0.2.130' --locked
 
       - name: Install cargo-deny
-        run: cargo +1.100.1 install cargo-deny --version '=0.22.2' --locked --force
+        run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
         with:
           tool: cargo-audit@0.23.0
 
       - name: Install cargo-machete
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
         with:
           tool: cargo-machete@0.10.1
 

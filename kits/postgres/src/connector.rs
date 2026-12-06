@@ -200,6 +200,10 @@ fn tls_connector(config: &PostgresConfig) -> PostgresResult<MakeRustlsConnect> {
             reason: PostgresSetupErrorReason::TlsTrustUnavailable,
         });
     }
+    #[allow(
+        deprecated,
+        reason = "Select Ring independently of the process TLS provider."
+    )]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let tls = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
