@@ -165,6 +165,74 @@ export type ConnectErrorBody = Message<'reallyme.platform.http.v1.ConnectErrorBo
  */
 export declare const ConnectErrorBodySchema: GenMessage<ConnectErrorBody>;
 /**
+ * @generated from message reallyme.platform.http.v1.RateLimitInspectionRequest
+ */
+export type RateLimitInspectionRequest =
+  Message<'reallyme.platform.http.v1.RateLimitInspectionRequest'> & {
+    /**
+     * @generated from field: reallyme.platform.http.v1.RateLimitInspectionTransport transport = 1;
+     */
+    transport: RateLimitInspectionTransport;
+    /**
+     * @generated from field: string listener = 2;
+     */
+    listener: string;
+    /**
+     * @generated from field: string tier = 3;
+     */
+    tier: string;
+  };
+/**
+ * Describes the message reallyme.platform.http.v1.RateLimitInspectionRequest.
+ * Use `create(RateLimitInspectionRequestSchema)` to create a new message.
+ */
+export declare const RateLimitInspectionRequestSchema: GenMessage<RateLimitInspectionRequest>;
+/**
+ * @generated from message reallyme.platform.http.v1.RateLimitInspectionResponse
+ */
+export type RateLimitInspectionResponse =
+  Message<'reallyme.platform.http.v1.RateLimitInspectionResponse'> & {
+    /**
+     * Presence preserves zero-valued counters in JSON responses.
+     *
+     * @generated from field: optional uint32 refill_tokens_per_second = 1 [json_name = "refill_tokens_per_second"];
+     */
+    refillTokensPerSecond?: number | undefined;
+    /**
+     * @generated from field: optional uint32 burst_tokens = 2 [json_name = "burst_tokens"];
+     */
+    burstTokens?: number | undefined;
+    /**
+     * @generated from field: optional uint32 configured_source_capacity = 3 [json_name = "configured_source_capacity"];
+     */
+    configuredSourceCapacity?: number | undefined;
+    /**
+     * @generated from field: optional uint32 effective_source_capacity = 4 [json_name = "effective_source_capacity"];
+     */
+    effectiveSourceCapacity?: number | undefined;
+    /**
+     * @generated from field: optional uint32 ipv6_source_prefix_len = 5 [json_name = "ipv6_source_prefix_len"];
+     */
+    ipv6SourcePrefixLen?: number | undefined;
+    /**
+     * @generated from field: reallyme.platform.http.v1.RateLimitInspectionScope scope = 6;
+     */
+    scope: RateLimitInspectionScope;
+    /**
+     * @generated from field: optional uint32 retained_buckets = 7 [json_name = "retained_buckets"];
+     */
+    retainedBuckets?: number | undefined;
+    /**
+     * @generated from field: optional uint32 overflow_buckets = 8 [json_name = "overflow_buckets"];
+     */
+    overflowBuckets?: number | undefined;
+  };
+/**
+ * Describes the message reallyme.platform.http.v1.RateLimitInspectionResponse.
+ * Use `create(RateLimitInspectionResponseSchema)` to create a new message.
+ */
+export declare const RateLimitInspectionResponseSchema: GenMessage<RateLimitInspectionResponse>;
+/**
  * The lowercase enum values are the published JSON spellings.
  *
  * @generated from enum reallyme.platform.http.v1.HealthKind
@@ -366,3 +434,47 @@ export declare enum ConnectErrorCode {
  * Describes the enum reallyme.platform.http.v1.ConnectErrorCode.
  */
 export declare const ConnectErrorCodeSchema: GenEnum<ConnectErrorCode>;
+/**
+ * Lowercase values are the JSON spellings accepted by the loopback operator API.
+ *
+ * @generated from enum reallyme.platform.http.v1.RateLimitInspectionTransport
+ */
+export declare enum RateLimitInspectionTransport {
+  /**
+   * @generated from enum value: RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED = 0;
+   */
+  RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: http = 1;
+   */
+  http = 1,
+  /**
+   * @generated from enum value: grpc = 2;
+   */
+  grpc = 2,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.RateLimitInspectionTransport.
+ */
+export declare const RateLimitInspectionTransportSchema: GenEnum<RateLimitInspectionTransport>;
+/**
+ * @generated from enum reallyme.platform.http.v1.RateLimitInspectionScope
+ */
+export declare enum RateLimitInspectionScope {
+  /**
+   * @generated from enum value: RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED = 0;
+   */
+  RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED = 0,
+  /**
+   * @generated from enum value: per_source = 1;
+   */
+  per_source = 1,
+  /**
+   * @generated from enum value: shared = 2;
+   */
+  shared = 2,
+}
+/**
+ * Describes the enum reallyme.platform.http.v1.RateLimitInspectionScope.
+ */
+export declare const RateLimitInspectionScopeSchema: GenEnum<RateLimitInspectionScope>;

@@ -17,7 +17,7 @@ import type { Message } from '@bufbuild/protobuf';
 export const file_reallyme_platform_http_v1_http: GenFile =
   /*@__PURE__*/
   fileDesc(
-    'CiRyZWFsbHltZS9wbGF0Zm9ybS9odHRwL3YxL2h0dHAucHJvdG8SGXJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEinQIKDkhlYWx0aFJlc3BvbnNlEjMKBGtpbmQYASABKA4yJS5yZWFsbHltZS5wbGF0Zm9ybS5odHRwLnYxLkhlYWx0aEtpbmQSNwoGc3RhdHVzGAIgASgOMicucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5IZWFsdGhTdGF0dXMSPwoIbGl2ZW5lc3MYAyABKA4yKC5yZWFsbHltZS5wbGF0Zm9ybS5odHRwLnYxLkxpdmVuZXNzU3RhdGVIAIgBARJBCglyZWFkaW5lc3MYBCABKA4yKS5yZWFsbHltZS5wbGF0Zm9ybS5odHRwLnYxLlJlYWRpbmVzc1N0YXRlSAGIAQFCCwoJX2xpdmVuZXNzQgwKCl9yZWFkaW5lc3MiTwoUV29ya2VySGVhbHRoUmVzcG9uc2USNwoGc3RhdHVzGAEgASgOMicucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5IZWFsdGhTdGF0dXMi+wIKD1ZlcnNpb25SZXNwb25zZRIlCgtzZXJ2ZXJfbmFtZRgBIAEoCUgAUgtzZXJ2ZXJfbmFtZYgBARItCg9zZXJ2aWNlX3ZlcnNpb24YAiABKAlIAVIPc2VydmljZV92ZXJzaW9uiAEBEjAKB2dpdF9zaGEYAyABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWVSB2dpdF9zaGESQAoPYnVpbGRfdGltZXN0YW1wGAQgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlUg9idWlsZF90aW1lc3RhbXASPAoNYnVpbGRfcHJvZmlsZRgFIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZVINYnVpbGRfcHJvZmlsZRI8Cg1ydXN0Y192ZXJzaW9uGAYgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlUg1ydXN0Y192ZXJzaW9uQg4KDF9zZXJ2ZXJfbmFtZUISChBfc2VydmljZV92ZXJzaW9uIioKC0Vycm9yRGV0YWlsEgwKBHR5cGUYASABKAkSDQoFdmFsdWUYAiABKAwixQEKDUh0dHBFcnJvckJvZHkSNgoEY29kZRgBIAEoDjIoLnJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEuSHR0cEVycm9yQ29kZRIPCgdtZXNzYWdlGAIgASgJEiMKCnJlcXVlc3RfaWQYAyABKAlIAFIKcmVxdWVzdF9pZIgBARI3CgdkZXRhaWxzGAQgAygLMiYucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5FcnJvckRldGFpbEINCgtfcmVxdWVzdF9pZCJMChFIdHRwRXJyb3JFbnZlbG9wZRI3CgVlcnJvchgBIAEoCzIoLnJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEuSHR0cEVycm9yQm9keSKXAQoQQ29ubmVjdEVycm9yQm9keRI5CgRjb2RlGAEgASgOMisucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5Db25uZWN0RXJyb3JDb2RlEg8KB21lc3NhZ2UYAiABKAkSNwoHZGV0YWlscxgDIAMoCzImLnJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEuRXJyb3JEZXRhaWwqRgoKSGVhbHRoS2luZBIbChdIRUFMVEhfS0lORF9VTlNQRUNJRklFRBAAEgwKCGxpdmVuZXNzEAESDQoJcmVhZGluZXNzEAIqUwoMSGVhbHRoU3RhdHVzEh0KGUhFQUxUSF9TVEFUVVNfVU5TUEVDSUZJRUQQABILCgdzZXJ2aW5nEAESDwoLbm90X3NlcnZpbmcQAhIGCgJvaxADKjkKDUxpdmVuZXNzU3RhdGUSHgoaTElWRU5FU1NfU1RBVEVfVU5TUEVDSUZJRUQQABIICgRsaXZlEAEqSwoOUmVhZGluZXNzU3RhdGUSHwobUkVBRElORVNTX1NUQVRFX1VOU1BFQ0lGSUVEEAASCQoFcmVhZHkQARINCglub3RfcmVhZHkQAiqmAwoNSHR0cEVycm9yQ29kZRIfChtIVFRQX0VSUk9SX0NPREVfVU5TUEVDSUZJRUQQABIPCgtiYWRfcmVxdWVzdBABEhAKDHVuYXV0aG9yaXplZBACEg0KCWZvcmJpZGRlbhADEg0KCW5vdF9mb3VuZBAEEhYKEm1ldGhvZF9ub3RfYWxsb3dlZBAFEgwKCGNvbmZsaWN0EAYSEwoPbGVuZ3RoX3JlcXVpcmVkEAcSFQoRcGF5bG9hZF90b29fbGFyZ2UQCBIQCgx1cmlfdG9vX2xvbmcQCRIjCh9yZXF1ZXN0X2hlYWRlcl9maWVsZHNfdG9vX2xhcmdlEAoSEwoPcmVxdWVzdF90aW1lb3V0EAsSFQoRdG9vX21hbnlfcmVxdWVzdHMQDBIXChNzZXJ2aWNlX3VuYXZhaWxhYmxlEA0SGgoWdW5zdXBwb3J0ZWRfbWVkaWFfdHlwZRAOEhgKFHVucHJvY2Vzc2FibGVfZW50aXR5EA8SFAoQdXBncmFkZV9yZXF1aXJlZBAQEhkKFWludGVybmFsX3NlcnZlcl9lcnJvchARKqABChBDb25uZWN0RXJyb3JDb2RlEiIKHkNPTk5FQ1RfRVJST1JfQ09ERV9VTlNQRUNJRklFRBAAEhQKEGludmFsaWRfYXJndW1lbnQQARIVChFwZXJtaXNzaW9uX2RlbmllZBACEhYKEnJlc291cmNlX2V4aGF1c3RlZBADEhUKEWRlYWRsaW5lX2V4Y2VlZGVkEAQSDAoIaW50ZXJuYWwQBWIGcHJvdG8z',
+    'CiRyZWFsbHltZS9wbGF0Zm9ybS9odHRwL3YxL2h0dHAucHJvdG8SGXJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEinQIKDkhlYWx0aFJlc3BvbnNlEjMKBGtpbmQYASABKA4yJS5yZWFsbHltZS5wbGF0Zm9ybS5odHRwLnYxLkhlYWx0aEtpbmQSNwoGc3RhdHVzGAIgASgOMicucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5IZWFsdGhTdGF0dXMSPwoIbGl2ZW5lc3MYAyABKA4yKC5yZWFsbHltZS5wbGF0Zm9ybS5odHRwLnYxLkxpdmVuZXNzU3RhdGVIAIgBARJBCglyZWFkaW5lc3MYBCABKA4yKS5yZWFsbHltZS5wbGF0Zm9ybS5odHRwLnYxLlJlYWRpbmVzc1N0YXRlSAGIAQFCCwoJX2xpdmVuZXNzQgwKCl9yZWFkaW5lc3MiTwoUV29ya2VySGVhbHRoUmVzcG9uc2USNwoGc3RhdHVzGAEgASgOMicucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5IZWFsdGhTdGF0dXMi+wIKD1ZlcnNpb25SZXNwb25zZRIlCgtzZXJ2ZXJfbmFtZRgBIAEoCUgAUgtzZXJ2ZXJfbmFtZYgBARItCg9zZXJ2aWNlX3ZlcnNpb24YAiABKAlIAVIPc2VydmljZV92ZXJzaW9uiAEBEjAKB2dpdF9zaGEYAyABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWVSB2dpdF9zaGESQAoPYnVpbGRfdGltZXN0YW1wGAQgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlUg9idWlsZF90aW1lc3RhbXASPAoNYnVpbGRfcHJvZmlsZRgFIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZVINYnVpbGRfcHJvZmlsZRI8Cg1ydXN0Y192ZXJzaW9uGAYgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlUg1ydXN0Y192ZXJzaW9uQg4KDF9zZXJ2ZXJfbmFtZUISChBfc2VydmljZV92ZXJzaW9uIioKC0Vycm9yRGV0YWlsEgwKBHR5cGUYASABKAkSDQoFdmFsdWUYAiABKAwixQEKDUh0dHBFcnJvckJvZHkSNgoEY29kZRgBIAEoDjIoLnJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEuSHR0cEVycm9yQ29kZRIPCgdtZXNzYWdlGAIgASgJEiMKCnJlcXVlc3RfaWQYAyABKAlIAFIKcmVxdWVzdF9pZIgBARI3CgdkZXRhaWxzGAQgAygLMiYucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5FcnJvckRldGFpbEINCgtfcmVxdWVzdF9pZCJMChFIdHRwRXJyb3JFbnZlbG9wZRI3CgVlcnJvchgBIAEoCzIoLnJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEuSHR0cEVycm9yQm9keSKXAQoQQ29ubmVjdEVycm9yQm9keRI5CgRjb2RlGAEgASgOMisucmVhbGx5bWUucGxhdGZvcm0uaHR0cC52MS5Db25uZWN0RXJyb3JDb2RlEg8KB21lc3NhZ2UYAiABKAkSNwoHZGV0YWlscxgDIAMoCzImLnJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEuRXJyb3JEZXRhaWwiiAEKGlJhdGVMaW1pdEluc3BlY3Rpb25SZXF1ZXN0EkoKCXRyYW5zcG9ydBgBIAEoDjI3LnJlYWxseW1lLnBsYXRmb3JtLmh0dHAudjEuUmF0ZUxpbWl0SW5zcGVjdGlvblRyYW5zcG9ydBIQCghsaXN0ZW5lchgCIAEoCRIMCgR0aWVyGAMgASgJIqIFChtSYXRlTGltaXRJbnNwZWN0aW9uUmVzcG9uc2USPwoYcmVmaWxsX3Rva2Vuc19wZXJfc2Vjb25kGAEgASgNSABSGHJlZmlsbF90b2tlbnNfcGVyX3NlY29uZIgBARInCgxidXJzdF90b2tlbnMYAiABKA1IAVIMYnVyc3RfdG9rZW5ziAEBEkMKGmNvbmZpZ3VyZWRfc291cmNlX2NhcGFjaXR5GAMgASgNSAJSGmNvbmZpZ3VyZWRfc291cmNlX2NhcGFjaXR5iAEBEkEKGWVmZmVjdGl2ZV9zb3VyY2VfY2FwYWNpdHkYBCABKA1IA1IZZWZmZWN0aXZlX3NvdXJjZV9jYXBhY2l0eYgBARI7ChZpcHY2X3NvdXJjZV9wcmVmaXhfbGVuGAUgASgNSARSFmlwdjZfc291cmNlX3ByZWZpeF9sZW6IAQESQgoFc2NvcGUYBiABKA4yMy5yZWFsbHltZS5wbGF0Zm9ybS5odHRwLnYxLlJhdGVMaW1pdEluc3BlY3Rpb25TY29wZRIvChByZXRhaW5lZF9idWNrZXRzGAcgASgNSAVSEHJldGFpbmVkX2J1Y2tldHOIAQESLwoQb3ZlcmZsb3dfYnVja2V0cxgIIAEoDUgGUhBvdmVyZmxvd19idWNrZXRziAEBQhsKGV9yZWZpbGxfdG9rZW5zX3Blcl9zZWNvbmRCDwoNX2J1cnN0X3Rva2Vuc0IdChtfY29uZmlndXJlZF9zb3VyY2VfY2FwYWNpdHlCHAoaX2VmZmVjdGl2ZV9zb3VyY2VfY2FwYWNpdHlCGQoXX2lwdjZfc291cmNlX3ByZWZpeF9sZW5CEwoRX3JldGFpbmVkX2J1Y2tldHNCEwoRX292ZXJmbG93X2J1Y2tldHMqRgoKSGVhbHRoS2luZBIbChdIRUFMVEhfS0lORF9VTlNQRUNJRklFRBAAEgwKCGxpdmVuZXNzEAESDQoJcmVhZGluZXNzEAIqUwoMSGVhbHRoU3RhdHVzEh0KGUhFQUxUSF9TVEFUVVNfVU5TUEVDSUZJRUQQABILCgdzZXJ2aW5nEAESDwoLbm90X3NlcnZpbmcQAhIGCgJvaxADKjkKDUxpdmVuZXNzU3RhdGUSHgoaTElWRU5FU1NfU1RBVEVfVU5TUEVDSUZJRUQQABIICgRsaXZlEAEqSwoOUmVhZGluZXNzU3RhdGUSHwobUkVBRElORVNTX1NUQVRFX1VOU1BFQ0lGSUVEEAASCQoFcmVhZHkQARINCglub3RfcmVhZHkQAiqmAwoNSHR0cEVycm9yQ29kZRIfChtIVFRQX0VSUk9SX0NPREVfVU5TUEVDSUZJRUQQABIPCgtiYWRfcmVxdWVzdBABEhAKDHVuYXV0aG9yaXplZBACEg0KCWZvcmJpZGRlbhADEg0KCW5vdF9mb3VuZBAEEhYKEm1ldGhvZF9ub3RfYWxsb3dlZBAFEgwKCGNvbmZsaWN0EAYSEwoPbGVuZ3RoX3JlcXVpcmVkEAcSFQoRcGF5bG9hZF90b29fbGFyZ2UQCBIQCgx1cmlfdG9vX2xvbmcQCRIjCh9yZXF1ZXN0X2hlYWRlcl9maWVsZHNfdG9vX2xhcmdlEAoSEwoPcmVxdWVzdF90aW1lb3V0EAsSFQoRdG9vX21hbnlfcmVxdWVzdHMQDBIXChNzZXJ2aWNlX3VuYXZhaWxhYmxlEA0SGgoWdW5zdXBwb3J0ZWRfbWVkaWFfdHlwZRAOEhgKFHVucHJvY2Vzc2FibGVfZW50aXR5EA8SFAoQdXBncmFkZV9yZXF1aXJlZBAQEhkKFWludGVybmFsX3NlcnZlcl9lcnJvchARKqABChBDb25uZWN0RXJyb3JDb2RlEiIKHkNPTk5FQ1RfRVJST1JfQ09ERV9VTlNQRUNJRklFRBAAEhQKEGludmFsaWRfYXJndW1lbnQQARIVChFwZXJtaXNzaW9uX2RlbmllZBACEhYKEnJlc291cmNlX2V4aGF1c3RlZBADEhUKEWRlYWRsaW5lX2V4Y2VlZGVkEAQSDAoIaW50ZXJuYWwQBSpjChxSYXRlTGltaXRJbnNwZWN0aW9uVHJhbnNwb3J0Ei8KK1JBVEVfTElNSVRfSU5TUEVDVElPTl9UUkFOU1BPUlRfVU5TUEVDSUZJRUQQABIICgRodHRwEAESCAoEZ3JwYxACKmMKGFJhdGVMaW1pdEluc3BlY3Rpb25TY29wZRIrCidSQVRFX0xJTUlUX0lOU1BFQ1RJT05fU0NPUEVfVU5TUEVDSUZJRUQQABIOCgpwZXJfc291cmNlEAESCgoGc2hhcmVkEAJiBnByb3RvMw',
     [file_google_protobuf_struct],
   );
 
@@ -221,6 +221,91 @@ export type ConnectErrorBody = Message<'reallyme.platform.http.v1.ConnectErrorBo
 export const ConnectErrorBodySchema: GenMessage<ConnectErrorBody> =
   /*@__PURE__*/
   messageDesc(file_reallyme_platform_http_v1_http, 6);
+
+/**
+ * @generated from message reallyme.platform.http.v1.RateLimitInspectionRequest
+ */
+export type RateLimitInspectionRequest =
+  Message<'reallyme.platform.http.v1.RateLimitInspectionRequest'> & {
+    /**
+     * @generated from field: reallyme.platform.http.v1.RateLimitInspectionTransport transport = 1;
+     */
+    transport: RateLimitInspectionTransport;
+
+    /**
+     * @generated from field: string listener = 2;
+     */
+    listener: string;
+
+    /**
+     * @generated from field: string tier = 3;
+     */
+    tier: string;
+  };
+
+/**
+ * Describes the message reallyme.platform.http.v1.RateLimitInspectionRequest.
+ * Use `create(RateLimitInspectionRequestSchema)` to create a new message.
+ */
+export const RateLimitInspectionRequestSchema: GenMessage<RateLimitInspectionRequest> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_http_v1_http, 7);
+
+/**
+ * @generated from message reallyme.platform.http.v1.RateLimitInspectionResponse
+ */
+export type RateLimitInspectionResponse =
+  Message<'reallyme.platform.http.v1.RateLimitInspectionResponse'> & {
+    /**
+     * Presence preserves zero-valued counters in JSON responses.
+     *
+     * @generated from field: optional uint32 refill_tokens_per_second = 1 [json_name = "refill_tokens_per_second"];
+     */
+    refillTokensPerSecond?: number | undefined;
+
+    /**
+     * @generated from field: optional uint32 burst_tokens = 2 [json_name = "burst_tokens"];
+     */
+    burstTokens?: number | undefined;
+
+    /**
+     * @generated from field: optional uint32 configured_source_capacity = 3 [json_name = "configured_source_capacity"];
+     */
+    configuredSourceCapacity?: number | undefined;
+
+    /**
+     * @generated from field: optional uint32 effective_source_capacity = 4 [json_name = "effective_source_capacity"];
+     */
+    effectiveSourceCapacity?: number | undefined;
+
+    /**
+     * @generated from field: optional uint32 ipv6_source_prefix_len = 5 [json_name = "ipv6_source_prefix_len"];
+     */
+    ipv6SourcePrefixLen?: number | undefined;
+
+    /**
+     * @generated from field: reallyme.platform.http.v1.RateLimitInspectionScope scope = 6;
+     */
+    scope: RateLimitInspectionScope;
+
+    /**
+     * @generated from field: optional uint32 retained_buckets = 7 [json_name = "retained_buckets"];
+     */
+    retainedBuckets?: number | undefined;
+
+    /**
+     * @generated from field: optional uint32 overflow_buckets = 8 [json_name = "overflow_buckets"];
+     */
+    overflowBuckets?: number | undefined;
+  };
+
+/**
+ * Describes the message reallyme.platform.http.v1.RateLimitInspectionResponse.
+ * Use `create(RateLimitInspectionResponseSchema)` to create a new message.
+ */
+export const RateLimitInspectionResponseSchema: GenMessage<RateLimitInspectionResponse> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_http_v1_http, 8);
 
 /**
  * The lowercase enum values are the published JSON spellings.
@@ -477,3 +562,59 @@ export enum ConnectErrorCode {
 export const ConnectErrorCodeSchema: GenEnum<ConnectErrorCode> =
   /*@__PURE__*/
   enumDesc(file_reallyme_platform_http_v1_http, 5);
+
+/**
+ * Lowercase values are the JSON spellings accepted by the loopback operator API.
+ *
+ * @generated from enum reallyme.platform.http.v1.RateLimitInspectionTransport
+ */
+export enum RateLimitInspectionTransport {
+  /**
+   * @generated from enum value: RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED = 0;
+   */
+  RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: http = 1;
+   */
+  http = 1,
+
+  /**
+   * @generated from enum value: grpc = 2;
+   */
+  grpc = 2,
+}
+
+/**
+ * Describes the enum reallyme.platform.http.v1.RateLimitInspectionTransport.
+ */
+export const RateLimitInspectionTransportSchema: GenEnum<RateLimitInspectionTransport> =
+  /*@__PURE__*/
+  enumDesc(file_reallyme_platform_http_v1_http, 6);
+
+/**
+ * @generated from enum reallyme.platform.http.v1.RateLimitInspectionScope
+ */
+export enum RateLimitInspectionScope {
+  /**
+   * @generated from enum value: RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED = 0;
+   */
+  RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: per_source = 1;
+   */
+  per_source = 1,
+
+  /**
+   * @generated from enum value: shared = 2;
+   */
+  shared = 2,
+}
+
+/**
+ * Describes the enum reallyme.platform.http.v1.RateLimitInspectionScope.
+ */
+export const RateLimitInspectionScopeSchema: GenEnum<RateLimitInspectionScope> =
+  /*@__PURE__*/
+  enumDesc(file_reallyme_platform_http_v1_http, 7);
