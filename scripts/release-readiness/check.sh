@@ -16,7 +16,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${repo_root}"
 
 RELEASE_READINESS_PUBLIC_REPO=true npm exec --yes --allow-git=root \
-  --package=github:reallyme/release-readiness#a7af720ced150139e99c8655d160c89c25ee6fdc \
+  --package=github:reallyme/release-readiness#edded9c6625f9fca72dd523fa900989e261f8a5d \
   -- reallyme-release-readiness
 cargo fmt --all -- --check
 if [[ "${contracts_are_generated}" != true ]]; then
