@@ -126,9 +126,10 @@ jobs:
       - name: Test reallyme-valkey-kit at its MSRV
         run: cargo +1.100.0 test --locked --package reallyme-valkey-kit --all-features
 
-      - name: Cargo default and no-default feature tests
+      - name: Cargo workspace feature tests
         run: |
           cargo test --locked --workspace
+          cargo test --locked --workspace --all-features
           cargo test --locked --workspace --no-default-features
           cargo test --locked -p reallyme-server-kit --no-default-features
 
@@ -145,12 +146,12 @@ jobs:
         run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-audit@0.23.0
 
       - name: Install cargo-semver-checks
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-semver-checks@0.52.0
 
@@ -164,6 +165,7 @@ jobs:
         run: |
           cargo deny --all-features check bans
           cargo audit
+          cargo audit --file conformance/contracts/guarded-connect-codegen/Cargo.lock
           cargo audit --file conformance/contracts/vendor/connectrpc/Cargo.lock
           baseline_tag="$(git describe --tags --match 'v[0-9]*' --abbrev=0)"
           baseline_hsm_manifest="$(git ls-tree --name-only "$baseline_tag" -- kits/hsm/Cargo.toml)"

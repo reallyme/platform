@@ -5,9 +5,13 @@ use std::sync::Arc;
 
 use buffa::MessageName;
 use connectrpc::guarded::ServiceRequest;
-use connectrpc::{ConnectError, ErrorDetail, RequestContext, Response, Router, ServiceResult};
+use connectrpc::{
+    ConnectError, ErrorDetail, Limits, RequestContext, Response, Router, ServiceResult,
+};
 use reallyme_hsm_contract::generated::{
-    connect::reallyme::platform::hsm::v1::{SigningService, SigningServiceExt},
+    connect::reallyme::platform::hsm::v1::{
+        SIGNING_SERVICE_SIGN_SPEC, SigningService, SigningServiceExt,
+    },
     proto::reallyme::platform::hsm::v1::{
         __buffa::view::{SignRequestView, oneof::sign_request::Input as WireInput},
         SignResponse, SigningAlgorithm, SigningFailure, SigningFailureReason,
@@ -15,6 +19,10 @@ use reallyme_hsm_contract::generated::{
 };
 
 use reallyme_hsm_kit::{Algorithm, Error as SigningError, ErrorReason, Input, Signer};
+
+// Leave room for protobuf fields and framing above the 500,000-byte signing input
+// limit while bounding how much the transport can buffer before input validation.
+const MAX_SIGN_REQUEST_BYTES: usize = 524_288;
 
 /// A host-authenticated workload's key grant.
 ///
@@ -33,8 +41,15 @@ impl SigningGrant {
 struct KeyService(Arc<dyn Signer>);
 
 /// Mount a signing capability. Requests without the authenticated host grant fail closed.
+/// The signing procedure has an explicit transport limit. Hosts requiring a smaller limit
+/// can set it on this procedure after registration.
 pub fn register(router: Router, signer: Arc<dyn Signer>) -> Router {
-    Arc::new(KeyService(signer)).register(router)
+    let limits = Limits::default()
+        .with_max_request_body_size(MAX_SIGN_REQUEST_BYTES)
+        .with_max_message_size(MAX_SIGN_REQUEST_BYTES);
+    Arc::new(KeyService(signer))
+        .register(router)
+        .with_route_limits(SIGNING_SERVICE_SIGN_SPEC.procedure, limits)
 }
 
 #[allow(refining_impl_trait)]

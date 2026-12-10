@@ -26,6 +26,7 @@ http = [
     "dep:hyper",
     "dep:hyper-util",
     "dep:pin-project-lite",
+    "dep:secrecy",
     "dep:tower",
     "dep:tower-http",
 ]

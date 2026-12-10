@@ -44,8 +44,9 @@ mod layers;
 #[cfg(feature = "tonic-grpc")]
 pub(crate) use layers::{client_ip_from_x_forwarded_for, read_trusted_metadata};
 mod response;
+pub(crate) mod response_admission;
 mod routes;
-pub(crate) use routes::apply_standard_router_layers_after_cors;
+pub(crate) use routes::{apply_request_observability, apply_standard_http_guards};
 mod settings;
 #[cfg(feature = "testing")]
 mod testing;
@@ -79,6 +80,9 @@ pub use layers::{
     timeout_layer, trace_id_layer, trace_layer,
 };
 pub use response::{JsonErrorBody, JsonErrorEnvelope, JsonErrorResponse};
+pub use response_admission::{
+    HttpResponseAdmission, HttpResponseAdmissionJob, HttpResponseWriteError, HttpResponseWriter,
+};
 pub use routes::{
     HEALTHZ_PATH, METRICS_PATH, READYZ_PATH, VERSION_PATH, apply_standard_router_layers,
     apply_standard_router_layers_with_request_logging, healthz_route, metrics_route,

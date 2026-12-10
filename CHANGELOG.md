@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.2
+
+- Add an opt-in Connect signing route that grants one authenticated workload
+  access to one pinned HSM key. Bound the signing request size before decode.
+- Redact principal identifiers in debug output and erase their owned storage
+  when dropped.
+- Expose active gateway rate limits to authorized operators on a loopback
+  listener.
+- Add request-bound terminal response admission for native HTTP hosts.
+- Refresh Rust dependencies, including ReallyMe Codec 0.4.8 and ReallyMe
+  Crypto 0.5.5.
+
 ## 0.5.1
 
 - Add guarded Connect protobuf transport with bounded framing and preserve

@@ -25,7 +25,7 @@ exclude = ["conformance/contracts/vendor/connectrpc"]
 resolver = "2"
 
 [workspace.package]
-version = "0.5.1"
+version = "0.5.2"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT OR Apache-2.0"
@@ -57,14 +57,14 @@ metrics = "^0.25.1"
 metrics-exporter-prometheus = { version = "^0.19.0", default-features = false }
 metrics-util = "^0.21.0"
 secrecy = "^0.10.3"
-serde = { version = "^1.0.229", features = ["derive"] }
-serde_json = "^1.0.154"
+serde = { version = "^1.0.230", features = ["derive"] }
+serde_json = "^1.0.157"
 temp-env = "0.3.6"
 tempfile = "^3.27.0"
 subtle = { version = "^2.6.1", default-features = false }
 thiserror = "^2.0.21"
 tokio = { version = "^1.54.1", features = ["fs", "macros", "process", "rt-multi-thread", "signal", "sync", "time"] }
-tokio-postgres = { version = "^0.7.18", default-features = false, features = ["runtime", "with-serde_json-1", "with-uuid-1"] }
+tokio-postgres = { version = "^0.7.19", default-features = false, features = ["runtime", "with-serde_json-1", "with-uuid-1"] }
 tokio-postgres-rustls = { version = "^0.14.0", default-features = false, features = ["ring"] }
 tokio-tungstenite = "^0.30.0"
 # Axum 0.8.9 wraps this compatible decoder error type. The live close-code test
@@ -76,17 +76,17 @@ tonic-prost = "^0.14.9"
 tonic-reflection = "^0.14.9"
 opentelemetry = { version = "^0.33.1", default-features = false, features = ["trace"] }
 bytes = "^1.12.2"
-pin-project-lite = "^0.2.18"
+pin-project-lite = "^0.2.19"
 reqwest = { version = "^0.13.5", default-features = false, features = ["gzip", "http2", "json", "query", "rustls-no-provider"] }
-hyper = { version = "^1.13.0", default-features = false, features = ["server", "http1", "http2"] }
-hyper-util = { version = "^0.1.21", default-features = false, features = ["http1", "http2", "server-auto", "service", "tokio"] }
-redis = { version = "^1.8.3", default-features = false, features = ["connection-manager", "tokio-rustls-comp", "tls-rustls-webpki-roots"] }
+hyper = { version = "^1.13.1", default-features = false, features = ["server", "http1", "http2"] }
+hyper-util = { version = "^0.1.22", default-features = false, features = ["http1", "http2", "server-auto", "service", "tokio"] }
+redis = { version = "^1.8.4", default-features = false, features = ["connection-manager", "tokio-rustls-comp", "tls-rustls-webpki-roots"] }
 # Crypto and Codec must use the same Buffa runtime as the generated contracts.
-reallyme-codec = { version = "^0.4.7", default-features = false, features = ["hex"] }
+reallyme-codec = { version = "^0.4.8", default-features = false, features = ["hex"] }
 # Platform uses HMAC and SHA-2 only; adapters select their native or Wasm backend.
-reallyme-crypto = { version = "^0.5.3", default-features = false, features = ["hmac", "sha2"] }
+reallyme-crypto = { version = "^0.5.5", default-features = false, features = ["hmac", "sha2"] }
 rustls-native-certs = "^0.8.5"
-rustls = { version = "^0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "^0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 webpki-roots = "^1.0.12"
 time = { version = "^0.3.55", default-features = false, features = ["formatting", "macros", "parsing", "std"] }
 tower = { version = "^0.5.3", features = ["limit", "load-shed", "timeout"] }
@@ -101,23 +101,23 @@ wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "=0.4.80"
 wasm-bindgen-test = "=0.3.80"
 web-sys = { version = "=0.3.107", features = ["AbortController", "AbortSignal", "Headers", "Request", "RequestInit", "RequestRedirect", "Response", "ResponseInit", "ReadableStream", "ReadableStreamDefaultReader"] }
-rcgen = { version = "0.14.10", default-features = false, features = ["crypto", "ring"] }
+rcgen = { version = "0.14.12", default-features = false, features = ["crypto", "ring"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
 zeroize = { version = "^1.9.2", features = ["derive"] }
 
 # Workspace-local crates use the same release version and are declared here so
 # member manifests express only their feature requirements, not path/version policy.
-example-app = { path = "apps/example", version = "0.5.1", default-features = false }
-reallyme-app-kit = { path = "kits/app", version = "^0.5.1" }
-reallyme-example-contract = { path = "apps/example/contract", version = "^0.5.1" }
-reallyme-foundationdb-kit = { path = "kits/foundationdb", version = "^0.5.1" }
-reallyme-hsm-kit = { path = "kits/hsm", version = "^0.5.1" }
-reallyme-nats-kit = { path = "kits/nats", version = "^0.5.1" }
-reallyme-postgres-kit = { path = "kits/postgres", version = "^0.5.1" }
-reallyme-s3-kit = { path = "kits/s3", version = "^0.5.1", default-features = false }
-reallyme-server-kit = { path = "kits/server", version = "^0.5.1", default-features = false }
-reallyme-typesense-kit = { path = "kits/typesense", version = "^0.5.1" }
-reallyme-valkey-kit = { path = "kits/valkey", version = "^0.5.1" }
+example-app = { path = "apps/example", version = "0.5.2", default-features = false }
+reallyme-app-kit = { path = "kits/app", version = "^0.5.2" }
+reallyme-example-contract = { path = "apps/example/contract", version = "^0.5.2" }
+reallyme-foundationdb-kit = { path = "kits/foundationdb", version = "^0.5.2" }
+reallyme-hsm-kit = { path = "kits/hsm", version = "^0.5.2" }
+reallyme-nats-kit = { path = "kits/nats", version = "^0.5.2" }
+reallyme-postgres-kit = { path = "kits/postgres", version = "^0.5.2" }
+reallyme-s3-kit = { path = "kits/s3", version = "^0.5.2", default-features = false }
+reallyme-server-kit = { path = "kits/server", version = "^0.5.2", default-features = false }
+reallyme-typesense-kit = { path = "kits/typesense", version = "^0.5.2" }
+reallyme-valkey-kit = { path = "kits/valkey", version = "^0.5.2" }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

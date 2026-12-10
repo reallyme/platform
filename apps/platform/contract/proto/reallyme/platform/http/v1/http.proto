@@ -107,3 +107,34 @@ message ConnectErrorBody {
   string message = 2;
   repeated ErrorDetail details = 3;
 }
+
+// Lowercase values are the JSON spellings accepted by the loopback operator API.
+enum RateLimitInspectionTransport {
+  RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED = 0;
+  http = 1;
+  grpc = 2;
+}
+
+enum RateLimitInspectionScope {
+  RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED = 0;
+  per_source = 1;
+  shared = 2;
+}
+
+message RateLimitInspectionRequest {
+  RateLimitInspectionTransport transport = 1;
+  string listener = 2;
+  string tier = 3;
+}
+
+message RateLimitInspectionResponse {
+  // Presence preserves zero-valued counters in JSON responses.
+  optional uint32 refill_tokens_per_second = 1 [json_name = "refill_tokens_per_second"];
+  optional uint32 burst_tokens = 2 [json_name = "burst_tokens"];
+  optional uint32 configured_source_capacity = 3 [json_name = "configured_source_capacity"];
+  optional uint32 effective_source_capacity = 4 [json_name = "effective_source_capacity"];
+  optional uint32 ipv6_source_prefix_len = 5 [json_name = "ipv6_source_prefix_len"];
+  RateLimitInspectionScope scope = 6;
+  optional uint32 retained_buckets = 7 [json_name = "retained_buckets"];
+  optional uint32 overflow_buckets = 8 [json_name = "overflow_buckets"];
+}

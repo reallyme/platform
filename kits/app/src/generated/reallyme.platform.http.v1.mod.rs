@@ -25,6 +25,8 @@ pub mod __buffa {
         reg.register_json_any(super::__HTTP_ERROR_BODY_JSON_ANY);
         reg.register_json_any(super::__HTTP_ERROR_ENVELOPE_JSON_ANY);
         reg.register_json_any(super::__CONNECT_ERROR_BODY_JSON_ANY);
+        reg.register_json_any(super::__RATE_LIMIT_INSPECTION_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__RATE_LIMIT_INSPECTION_RESPONSE_JSON_ANY);
     }
 }
 #[doc(inline)]

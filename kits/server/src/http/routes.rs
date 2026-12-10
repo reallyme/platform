@@ -115,15 +115,12 @@ where
         Some(layer) => router.layer(layer),
         None => router,
     };
-    apply_standard_router_layers_after_cors(router, config, request_logging)
+    apply_request_observability(apply_standard_http_guards(router, config), request_logging)
 }
 
-/// Applies transport layers when CORS has already been placed inside the
-/// route-visibility layer by server composition.
-pub(crate) fn apply_standard_router_layers_after_cors<S>(
+pub(crate) fn apply_standard_http_guards<S>(
     router: Router<S>,
     config: &HttpServerConfig,
-    request_logging: HttpRequestLoggingConfig,
 ) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
@@ -140,8 +137,17 @@ where
         .layer(timeout_layer(config))
         .layer(concurrency_limit_layer(config))
         .layer(security_layer(config.security()))
-        // Observe responses from every inner guard, including timeouts and
-        // policy rejections, while still receiving the generated IDs below.
+}
+
+pub(crate) fn apply_request_observability<S>(
+    router: Router<S>,
+    request_logging: HttpRequestLoggingConfig,
+) -> Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+{
+    // Observe the final response while still receiving the generated IDs below.
+    router
         .layer(trace_layer(request_logging))
         .layer(trace_id_layer())
         .layer(request_id_layer())

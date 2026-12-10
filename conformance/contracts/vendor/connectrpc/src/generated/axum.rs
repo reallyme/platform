@@ -230,6 +230,7 @@ impl ServeTls {
         // a never-resolving signal when no graceful shutdown is configured.
         let mut shutdown = shutdown.unwrap_or_else(|| Box::pin(std::future::pending()));
         let graceful = GracefulShutdown::new();
+        let (stop_prefaces, preface_shutdown) = tokio::sync::watch::channel(());
 
         loop {
             let (stream, remote_addr) = tokio::select! {
@@ -258,6 +259,7 @@ impl ServeTls {
             let acceptor = acceptor.clone();
             let router = router.clone();
             let watcher = graceful.watcher();
+            let mut preface_shutdown = preface_shutdown.clone();
 
             tokio::spawn(async move {
                 let tls_stream = match tokio::time::timeout(
@@ -318,7 +320,20 @@ impl ServeTls {
                     .timer(TokioTimer::new())
                     .header_read_timeout(header_read_timeout);
                 builder.http2().timer(TokioTimer::new());
-                let io = crate::server::DetectionTimeout::new(tls_stream, detection_deadline);
+                let io = tokio::select! {
+                    biased;
+                    _ = preface_shutdown.changed() => return,
+                    negotiated = crate::connection_preface::read_connection_preface(
+                        tls_stream,
+                        detection_deadline,
+                    ) => match negotiated {
+                        Ok(io) => io,
+                        Err(error) => {
+                            tracing::trace!(%remote_addr, %error, "Protocol detection ended");
+                            return;
+                        }
+                    }
+                };
                 let conn = builder
                     .serve_connection_with_upgrades(TokioIo::new(io), svc)
                     .into_owned();
@@ -331,6 +346,8 @@ impl ServeTls {
         // Stop accepting before signalling the drain so no new connection
         // sneaks in between the watcher snapshot and the listener close.
         drop(listener);
+        // These connections have no HTTP requests yet and can close immediately.
+        stop_prefaces.send_replace(());
         graceful.shutdown().await;
         tracing::info!("All connections drained; shutdown complete");
         Ok(())

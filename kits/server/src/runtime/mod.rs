@@ -58,6 +58,10 @@ pub use phase::{
     ServerRuntimePhaseWatcher,
 };
 pub(crate) use rate_limit::{RateLimitDecision, RateLimitRegistry, RateLimitSourceIdentity};
+pub use rate_limit::{
+    RateLimitInspection, RateLimitInspectionError, RateLimitInspectionErrorReason,
+    RateLimitReadError, RateLimitReadErrorReason, RateLimitReader, RateLimitTierSnapshot,
+};
 pub use readiness_drain::{
     ReadinessDrainDelay, ReadinessDrainDelayError, ReadinessDrainDelayErrorReason,
 };

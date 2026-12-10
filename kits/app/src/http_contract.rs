@@ -5,6 +5,7 @@
 
 pub use crate::generated::reallyme::platform::http::v1::{
     ConnectErrorBody, ConnectErrorCode, ErrorDetail, HealthKind, HealthResponse, HealthStatus,
-    HttpErrorBody, HttpErrorCode, HttpErrorEnvelope, LivenessState, ReadinessState,
-    VersionResponse, WorkerHealthResponse,
+    HttpErrorBody, HttpErrorCode, HttpErrorEnvelope, LivenessState, RateLimitInspectionRequest,
+    RateLimitInspectionResponse, RateLimitInspectionScope, RateLimitInspectionTransport,
+    ReadinessState, VersionResponse, WorkerHealthResponse,
 };

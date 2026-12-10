@@ -26,6 +26,16 @@ use state::RateLimitBucketState;
 #[path = "rate_limit/refill.rs"]
 mod refill;
 use refill::{BucketCredits, refill_credits};
+#[path = "rate_limit/inspection.rs"]
+mod inspection;
+pub use inspection::{
+    RateLimitInspection, RateLimitInspectionError, RateLimitInspectionErrorReason,
+};
+#[path = "rate_limit/read.rs"]
+mod read;
+pub use read::{
+    RateLimitReadError, RateLimitReadErrorReason, RateLimitReader, RateLimitTierSnapshot,
+};
 
 /// Maximum number of retained per-source buckets per registry.
 ///
@@ -162,6 +172,16 @@ impl RateLimitRegistry {
         hasher.finish()
     }
 
+    fn tier_policy(
+        &self,
+        tier: &HttpRateLimitTierName,
+    ) -> Option<(usize, HttpRateLimitTierPolicy)> {
+        self.tier_policies
+            .iter()
+            .enumerate()
+            .find_map(|(index, (name, policy))| (name == tier).then_some((index, *policy)))
+    }
+
     /// Returns the result of applying rate-limit policy for this request.
     pub fn allow(
         &self,
@@ -177,12 +197,7 @@ impl RateLimitRegistry {
         source_identity: RateLimitSourceIdentity,
         now: Instant,
     ) -> RateLimitDecision {
-        let Some((tier_index, policy)) = self
-            .tier_policies
-            .iter()
-            .enumerate()
-            .find_map(|(index, (name, policy))| (name == tier).then_some((index, *policy)))
-        else {
+        let Some((tier_index, policy)) = self.tier_policy(tier) else {
             // A stale or misspelled tier must never turn a configured guard off.
             return RateLimitDecision::SourceLimitReached;
         };

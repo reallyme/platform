@@ -21,7 +21,7 @@ use crate::grpc::{GrpcHealthServingStatus, health_reporter};
 use crate::grpc::{GrpcTimeout, grpc_policy_layer};
 use crate::health::{GrpcServingStatus, Readiness, ReadinessWatcher, readiness_check};
 use crate::http::HttpRateLimitTierName;
-use crate::runtime::{HttpRateLimitTierPolicy, RateLimitRegistry};
+use crate::runtime::{HttpRateLimitTierPolicy, RateLimitReader, RateLimitRegistry};
 use crate::startup::TaskName;
 use crate::task::{ShutdownToken, TaskExecutionError};
 
@@ -50,6 +50,8 @@ pub use app_routes::{GrpcAppRoutes, GrpcAppRoutesError, GrpcAppRoutesErrorReason
 #[path = "grpc/health_service.rs"]
 mod health_service;
 use health_service::RuntimeHealthService;
+#[path = "grpc/rate_limit.rs"]
+mod rate_limit;
 #[path = "grpc/serve_connections.rs"]
 mod serve_connections;
 
@@ -72,6 +74,7 @@ pub struct GrpcServerSpec {
     max_header_list_size_bytes: u32,
     method_policies: Vec<GrpcMethodPolicy>,
     rate_limit_policies: std::sync::Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>,
+    rate_limit_reader: Option<RateLimitReader>,
     trusted_proxy_headers: TrustedProxyHeaders,
     transport_timeouts: GrpcTransportTimeouts,
 }
@@ -89,6 +92,7 @@ impl GrpcServerSpec {
             max_header_list_size_bytes: DEFAULT_GRPC_HTTP2_MAX_HEADER_LIST_SIZE,
             method_policies: Vec::new(),
             rate_limit_policies: std::sync::Arc::new(Vec::new()),
+            rate_limit_reader: None,
             trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
             transport_timeouts: GrpcTransportTimeouts::default(),
         }
@@ -115,6 +119,7 @@ impl GrpcServerSpec {
             max_header_list_size_bytes: DEFAULT_GRPC_HTTP2_MAX_HEADER_LIST_SIZE,
             method_policies: Vec::new(),
             rate_limit_policies: std::sync::Arc::new(Vec::new()),
+            rate_limit_reader: None,
             trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
             transport_timeouts: GrpcTransportTimeouts::default(),
         }

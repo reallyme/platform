@@ -681,6 +681,191 @@ impl ::buffa::Enumeration for ConnectErrorCode {
         ]
     }
 }
+/// Lowercase values are the JSON spellings accepted by the loopback operator API.
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum RateLimitInspectionTransport {
+    RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED = 0i32,
+    http = 1i32,
+    grpc = 2i32,
+}
+impl RateLimitInspectionTransport {
+    ///Idiomatic alias for [`Self::RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const RateLimitInspectionTransportUnspecified: Self =
+        Self::RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::http`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Http: Self = Self::http;
+    ///Idiomatic alias for [`Self::grpc`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Grpc: Self = Self::grpc;
+}
+impl ::core::default::Default for RateLimitInspectionTransport {
+    fn default() -> Self {
+        Self::RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED
+    }
+}
+impl ::serde::Serialize for RateLimitInspectionTransport {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        s.serialize_str(::buffa::Enumeration::proto_name(self))
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for RateLimitInspectionTransport {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        ::buffa::json_helpers::closed_enum::deserialize_strict(d)
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for RateLimitInspectionTransport {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+impl ::buffa::Enumeration for RateLimitInspectionTransport {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => ::core::option::Option::Some(Self::RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED),
+            1i32 => ::core::option::Option::Some(Self::http),
+            2i32 => ::core::option::Option::Some(Self::grpc),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED => {
+                "RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED"
+            }
+            Self::http => "http",
+            Self::grpc => "grpc",
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED" => {
+                ::core::option::Option::Some(Self::RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED)
+            }
+            "http" => ::core::option::Option::Some(Self::http),
+            "grpc" => ::core::option::Option::Some(Self::grpc),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::RATE_LIMIT_INSPECTION_TRANSPORT_UNSPECIFIED,
+            Self::http,
+            Self::grpc,
+        ]
+    }
+}
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum RateLimitInspectionScope {
+    RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED = 0i32,
+    per_source = 1i32,
+    shared = 2i32,
+}
+impl RateLimitInspectionScope {
+    ///Idiomatic alias for [`Self::RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const RateLimitInspectionScopeUnspecified: Self =
+        Self::RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::per_source`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const PerSource: Self = Self::per_source;
+    ///Idiomatic alias for [`Self::shared`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Shared: Self = Self::shared;
+}
+impl ::core::default::Default for RateLimitInspectionScope {
+    fn default() -> Self {
+        Self::RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED
+    }
+}
+impl ::serde::Serialize for RateLimitInspectionScope {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        s.serialize_str(::buffa::Enumeration::proto_name(self))
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for RateLimitInspectionScope {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        ::buffa::json_helpers::closed_enum::deserialize_strict(d)
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for RateLimitInspectionScope {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+impl ::buffa::Enumeration for RateLimitInspectionScope {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => ::core::option::Option::Some(Self::RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED),
+            1i32 => ::core::option::Option::Some(Self::per_source),
+            2i32 => ::core::option::Option::Some(Self::shared),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED => {
+                "RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED"
+            }
+            Self::per_source => "per_source",
+            Self::shared => "shared",
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED" => {
+                ::core::option::Option::Some(Self::RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED)
+            }
+            "per_source" => ::core::option::Option::Some(Self::per_source),
+            "shared" => ::core::option::Option::Some(Self::shared),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::RATE_LIMIT_INSPECTION_SCOPE_UNSPECIFIED,
+            Self::per_source,
+            Self::shared,
+        ]
+    }
+}
 #[derive(Clone, PartialEq, Default, ::serde::Serialize, ::serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HealthResponse {
@@ -2027,5 +2212,510 @@ pub const __CONNECT_ERROR_BODY_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
         type_url: "type.googleapis.com/reallyme.platform.http.v1.ConnectErrorBody",
         to_json: ::buffa::type_registry::any_to_json::<ConnectErrorBody>,
         from_json: ::buffa::type_registry::any_from_json::<ConnectErrorBody>,
+        is_wkt: false,
+    };
+#[derive(Clone, PartialEq, Default, ::serde::Serialize, ::serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RateLimitInspectionRequest {
+    /// Field 1: `transport`
+    #[serde(
+        rename = "transport",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    #[serde(default)]
+    pub transport: ::buffa::EnumValue<RateLimitInspectionTransport>,
+    /// Field 2: `listener`
+    #[serde(
+        rename = "listener",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub listener: ::buffa::alloc::string::String,
+    /// Field 3: `tier`
+    #[serde(
+        rename = "tier",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub tier: ::buffa::alloc::string::String,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for RateLimitInspectionRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("RateLimitInspectionRequest")
+            .field("transport", &self.transport)
+            .field("listener", &self.listener)
+            .field("tier", &self.tier)
+            .finish()
+    }
+}
+impl RateLimitInspectionRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.platform.http.v1.RateLimitInspectionRequest";
+}
+::buffa::impl_default_instance!(RateLimitInspectionRequest);
+impl ::buffa::MessageName for RateLimitInspectionRequest {
+    const PACKAGE: &'static str = "reallyme.platform.http.v1";
+    const NAME: &'static str = "RateLimitInspectionRequest";
+    const FULL_NAME: &'static str = "reallyme.platform.http.v1.RateLimitInspectionRequest";
+    const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.platform.http.v1.RateLimitInspectionRequest";
+}
+impl ::buffa::Message for RateLimitInspectionRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.transport.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.listener.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.listener) as u64;
+        }
+        if !self.tier.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.tier) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.transport.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.listener.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.listener, buf);
+        }
+        if !self.tier.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.tier, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.transport = ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.listener, buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.tier, buf)?;
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.transport = ::buffa::EnumValue::from(0);
+        self.listener.clear();
+        self.tier.clear();
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for RateLimitInspectionRequest {
+    const PROTO_FQN: &'static str = "reallyme.platform.http.v1.RateLimitInspectionRequest";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for RateLimitInspectionRequest {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __RATE_LIMIT_INSPECTION_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.platform.http.v1.RateLimitInspectionRequest",
+        to_json: ::buffa::type_registry::any_to_json::<RateLimitInspectionRequest>,
+        from_json: ::buffa::type_registry::any_from_json::<RateLimitInspectionRequest>,
+        is_wkt: false,
+    };
+#[derive(Clone, PartialEq, Default, ::serde::Serialize, ::serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RateLimitInspectionResponse {
+    /// Presence preserves zero-valued counters in JSON responses.
+    ///
+    /// Field 1: `refill_tokens_per_second`
+    #[serde(
+        rename = "refill_tokens_per_second",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub refill_tokens_per_second: ::core::option::Option<u32>,
+    /// Field 2: `burst_tokens`
+    #[serde(
+        rename = "burst_tokens",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub burst_tokens: ::core::option::Option<u32>,
+    /// Field 3: `configured_source_capacity`
+    #[serde(
+        rename = "configured_source_capacity",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub configured_source_capacity: ::core::option::Option<u32>,
+    /// Field 4: `effective_source_capacity`
+    #[serde(
+        rename = "effective_source_capacity",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub effective_source_capacity: ::core::option::Option<u32>,
+    /// Field 5: `ipv6_source_prefix_len`
+    #[serde(
+        rename = "ipv6_source_prefix_len",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub ipv6_source_prefix_len: ::core::option::Option<u32>,
+    /// Field 6: `scope`
+    #[serde(
+        rename = "scope",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    #[serde(default)]
+    pub scope: ::buffa::EnumValue<RateLimitInspectionScope>,
+    /// Field 7: `retained_buckets`
+    #[serde(
+        rename = "retained_buckets",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub retained_buckets: ::core::option::Option<u32>,
+    /// Field 8: `overflow_buckets`
+    #[serde(
+        rename = "overflow_buckets",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub overflow_buckets: ::core::option::Option<u32>,
+    #[serde(skip)]
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for RateLimitInspectionResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("RateLimitInspectionResponse")
+            .field("refill_tokens_per_second", &self.refill_tokens_per_second)
+            .field("burst_tokens", &self.burst_tokens)
+            .field(
+                "configured_source_capacity",
+                &self.configured_source_capacity,
+            )
+            .field("effective_source_capacity", &self.effective_source_capacity)
+            .field("ipv6_source_prefix_len", &self.ipv6_source_prefix_len)
+            .field("scope", &self.scope)
+            .field("retained_buckets", &self.retained_buckets)
+            .field("overflow_buckets", &self.overflow_buckets)
+            .finish()
+    }
+}
+impl RateLimitInspectionResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.platform.http.v1.RateLimitInspectionResponse";
+}
+impl RateLimitInspectionResponse {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::refill_tokens_per_second`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_refill_tokens_per_second(mut self, value: u32) -> Self {
+        self.refill_tokens_per_second = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::burst_tokens`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_burst_tokens(mut self, value: u32) -> Self {
+        self.burst_tokens = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::configured_source_capacity`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_configured_source_capacity(mut self, value: u32) -> Self {
+        self.configured_source_capacity = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::effective_source_capacity`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_effective_source_capacity(mut self, value: u32) -> Self {
+        self.effective_source_capacity = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::ipv6_source_prefix_len`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_ipv6_source_prefix_len(mut self, value: u32) -> Self {
+        self.ipv6_source_prefix_len = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::retained_buckets`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_retained_buckets(mut self, value: u32) -> Self {
+        self.retained_buckets = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::overflow_buckets`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_overflow_buckets(mut self, value: u32) -> Self {
+        self.overflow_buckets = Some(value);
+        self
+    }
+}
+::buffa::impl_default_instance!(RateLimitInspectionResponse);
+impl ::buffa::MessageName for RateLimitInspectionResponse {
+    const PACKAGE: &'static str = "reallyme.platform.http.v1";
+    const NAME: &'static str = "RateLimitInspectionResponse";
+    const FULL_NAME: &'static str = "reallyme.platform.http.v1.RateLimitInspectionResponse";
+    const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.platform.http.v1.RateLimitInspectionResponse";
+}
+impl ::buffa::Message for RateLimitInspectionResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let Some(v) = self.refill_tokens_per_second {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.burst_tokens {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.configured_source_capacity {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.effective_source_capacity {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.ipv6_source_prefix_len {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        {
+            let val = self.scope.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if let Some(v) = self.retained_buckets {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.overflow_buckets {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let Some(v) = self.refill_tokens_per_second {
+            ::buffa::types::put_uint32_field(1u32, v, buf);
+        }
+        if let Some(v) = self.burst_tokens {
+            ::buffa::types::put_uint32_field(2u32, v, buf);
+        }
+        if let Some(v) = self.configured_source_capacity {
+            ::buffa::types::put_uint32_field(3u32, v, buf);
+        }
+        if let Some(v) = self.effective_source_capacity {
+            ::buffa::types::put_uint32_field(4u32, v, buf);
+        }
+        if let Some(v) = self.ipv6_source_prefix_len {
+            ::buffa::types::put_uint32_field(5u32, v, buf);
+        }
+        {
+            let val = self.scope.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(6u32, val, buf);
+            }
+        }
+        if let Some(v) = self.retained_buckets {
+            ::buffa::types::put_uint32_field(7u32, v, buf);
+        }
+        if let Some(v) = self.overflow_buckets {
+            ::buffa::types::put_uint32_field(8u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.refill_tokens_per_second =
+                    ::core::option::Option::Some(::buffa::types::decode_uint32(buf)?);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.burst_tokens =
+                    ::core::option::Option::Some(::buffa::types::decode_uint32(buf)?);
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.configured_source_capacity =
+                    ::core::option::Option::Some(::buffa::types::decode_uint32(buf)?);
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.effective_source_capacity =
+                    ::core::option::Option::Some(::buffa::types::decode_uint32(buf)?);
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.ipv6_source_prefix_len =
+                    ::core::option::Option::Some(::buffa::types::decode_uint32(buf)?);
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.scope = ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?);
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.retained_buckets =
+                    ::core::option::Option::Some(::buffa::types::decode_uint32(buf)?);
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(tag, ::buffa::encoding::WireType::Varint)?;
+                self.overflow_buckets =
+                    ::core::option::Option::Some(::buffa::types::decode_uint32(buf)?);
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.refill_tokens_per_second = ::core::option::Option::None;
+        self.burst_tokens = ::core::option::Option::None;
+        self.configured_source_capacity = ::core::option::Option::None;
+        self.effective_source_capacity = ::core::option::Option::None;
+        self.ipv6_source_prefix_len = ::core::option::Option::None;
+        self.scope = ::buffa::EnumValue::from(0);
+        self.retained_buckets = ::core::option::Option::None;
+        self.overflow_buckets = ::core::option::Option::None;
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for RateLimitInspectionResponse {
+    const PROTO_FQN: &'static str = "reallyme.platform.http.v1.RateLimitInspectionResponse";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for RateLimitInspectionResponse {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __RATE_LIMIT_INSPECTION_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.platform.http.v1.RateLimitInspectionResponse",
+        to_json: ::buffa::type_registry::any_to_json::<RateLimitInspectionResponse>,
+        from_json: ::buffa::type_registry::any_from_json::<RateLimitInspectionResponse>,
         is_wkt: false,
     };

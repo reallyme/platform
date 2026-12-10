@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::fmt;
+
+use zeroize::ZeroizeOnDrop;
+
 use super::error::{AuthnError, PrincipalIdValidationErrorReason};
 
 const MAXIMUM_PRINCIPAL_ID_LENGTH: usize = 128;
@@ -10,13 +14,15 @@ const MAXIMUM_PRINCIPAL_ID_LENGTH: usize = 128;
 /// Principal IDs are intentionally not raw `String` values in public APIs.
 /// This keeps authentication/authorization boundaries explicit and avoids
 /// accidental mixing with unrelated string identifiers.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash, ZeroizeOnDrop)]
 pub struct PrincipalId(String);
 
 impl PrincipalId {
     /// Constructs a validated principal identifier.
     pub fn new(value: impl Into<String>) -> Result<Self, AuthnError> {
-        let value = value.into();
+        // Own the value in wiping storage before validation so rejected identifiers are erased too.
+        let id = Self(value.into());
+        let value = id.as_str();
 
         if value.is_empty() {
             return Err(AuthnError::invalid_principal_id(
@@ -31,7 +37,7 @@ impl PrincipalId {
         }
 
         if value.bytes().all(is_allowed_principal_id_byte) {
-            return Ok(Self(value));
+            return Ok(id);
         }
 
         Err(AuthnError::invalid_principal_id(
@@ -39,9 +45,16 @@ impl PrincipalId {
         ))
     }
 
-    /// Returns the validated principal identifier as a string slice.
+    /// Returns the validated identifier for authorization and lookup.
+    /// Keep it out of logs and metric labels because it can identify a person.
     pub fn as_str(&self) -> &str {
         self.0.as_str()
+    }
+}
+
+impl fmt::Debug for PrincipalId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("PrincipalId([REDACTED])")
     }
 }
 
@@ -61,6 +74,9 @@ pub struct AuthenticatedPrincipal {
     principal_id: PrincipalId,
     kind: PrincipalKind,
 }
+
+// The identifier wipes on field drop. The principal kind only records the caller category.
+impl ZeroizeOnDrop for AuthenticatedPrincipal {}
 
 impl AuthenticatedPrincipal {
     /// Creates an authenticated principal.
@@ -87,6 +103,8 @@ pub enum Principal {
     /// Authenticated caller.
     Authenticated(AuthenticatedPrincipal),
 }
+
+impl ZeroizeOnDrop for Principal {}
 
 impl Principal {
     /// Returns whether the principal is anonymous.

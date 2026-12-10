@@ -1487,6 +1487,35 @@ async fn serve_accepted_stream<D, S>(
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
     tracing::trace!(remote_addr = %peer.addr, "Accepted new connection");
+    let accepted_at = tokio::time::Instant::now();
+    let (detection_deadline, header_read_timeout) = header_read_bounds(header_read_timeout);
+    // A peer that has yet to select a protocol has no requests to drain.
+    // Close it on shutdown or retirement without waiting for more input.
+    let preface_deadline = [
+        detection_deadline,
+        retirement
+            .age
+            .and_then(|age| accepted_at.checked_add(age.max_age)),
+        retirement
+            .idle
+            .and_then(|idle| accepted_at.checked_add(idle.idle)),
+    ]
+    .into_iter()
+    .flatten()
+    .min();
+    let io = tokio::select! {
+        biased;
+        _ = global_shutdown_future(global_shutdown.clone()) => return,
+        negotiated = crate::connection_preface::read_connection_preface(io, preface_deadline) => {
+            match negotiated {
+                Ok(io) => io,
+                Err(error) => {
+                    log_connection_result(peer.addr, Err(error));
+                    return;
+                }
+            }
+        }
+    };
 
     // In-flight accounting is only needed when idle reaping is enabled; when it
     // is off there is no per-request bookkeeping overhead.
@@ -1532,7 +1561,6 @@ async fn serve_accepted_stream<D, S>(
         }
     });
 
-    let (detection_deadline, header_read_timeout) = header_read_bounds(header_read_timeout);
     let mut builder = AutoBuilder::new(TokioExecutor::new());
     // A timer is required for hyper's header read timeout (and any other
     // time-based connection behaviour) to take effect; without it the
@@ -1544,7 +1572,6 @@ async fn serve_accepted_stream<D, S>(
         .header_read_timeout(header_read_timeout);
     configure_http2(&mut builder, http2);
 
-    let io = DetectionTimeout::new(io, detection_deadline);
     let conn = builder.serve_connection(TokioIo::new(io), svc).into_owned();
     serve_connection_with_lifecycle(
         conn,
@@ -1553,6 +1580,7 @@ async fn serve_accepted_stream<D, S>(
         retirement.age,
         retirement.idle.zip(activity),
         request_retire,
+        accepted_at,
     )
     .await;
 }
@@ -1623,6 +1651,7 @@ fn serve_connection_with_lifecycle<C>(
     connection_age: Option<ConnectionAgeConfig>,
     connection_idle: Option<(IdleConfig, Arc<ConnectionActivity>)>,
     request_retire: Option<(watch::Receiver<bool>, Duration)>,
+    accepted_at: tokio::time::Instant,
 ) -> ConnectionLifecycle<C>
 where
     C: GracefulConnection,
@@ -1632,13 +1661,18 @@ where
         conn: Box::pin(conn),
         remote_addr,
         global_shutdown: global_shutdown_future(global_shutdown),
-        age: connection_age.map(|config| (Box::pin(tokio::time::sleep(config.max_age)), config)),
+        age: connection_age.map(|config| {
+            let remaining = config.max_age.saturating_sub(accepted_at.elapsed());
+            (Box::pin(tokio::time::sleep(remaining)), config)
+        }),
         idle: connection_idle.map(|(config, activity)| {
             let armed_epoch = activity.snapshot().1;
             IdleTracker {
                 config,
                 activity,
-                timer: Box::pin(tokio::time::sleep(config.idle)),
+                timer: Box::pin(tokio::time::sleep(
+                    config.idle.saturating_sub(accepted_at.elapsed()),
+                )),
                 armed_epoch,
             }
         }),
@@ -1846,7 +1880,7 @@ fn log_connection_result<E: std::fmt::Display>(remote_addr: SocketAddr, result: 
 /// header-read timeout to give hyper, for a configured `timeout`.
 ///
 /// Zero disables both bounds, as does a timeout too long to add to the
-/// clock, which would panic hyper and [`DetectionTimeout`].
+/// clock, which would panic the HTTP header timer.
 pub(crate) fn header_read_bounds(
     timeout: Option<Duration>,
 ) -> (Option<tokio::time::Instant>, Option<Duration>) {
@@ -1854,139 +1888,6 @@ pub(crate) fn header_read_bounds(
         .filter(|timeout| !timeout.is_zero())
         .and_then(|timeout| tokio::time::Instant::now().checked_add(timeout));
     (deadline, deadline.and(timeout))
-}
-
-/// The error [`DetectionTimeout`] fails a read with, inside an
-/// [`std::io::Error`] of kind `TimedOut`.
-#[derive(Debug)]
-struct DetectionTimedOut;
-
-impl std::fmt::Display for DetectionTimedOut {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("header read timeout expired before the peer chose HTTP/1.1 or HTTP/2")
-    }
-}
-
-impl std::error::Error for DetectionTimedOut {}
-
-/// The bytes an HTTP/2 client sends first (RFC 9113 §3.4).
-const H2_PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
-
-/// An accepted stream whose reads fail once a deadline passes before the
-/// peer has sent enough to pick HTTP/1.1 or HTTP/2.
-///
-/// hyper-util's auto connection reads until the bytes stop matching
-/// [`H2_PREFACE`], the whole preface has arrived, or the peer closes, and has
-/// no timer while it does; hyper's header-read timeout starts only after
-/// that. This wrapper applies the same test to what the auto connection
-/// reads and, once the protocol is picked, passes reads through untouched.
-/// The test follows `ReadVersion::poll` in hyper-util 0.1.20's
-/// `server::conn::auto`. If hyper-util picks a protocol where this wrapper
-/// does not, `header_read_timeout_hands_over_to_hyper_after_detection` and
-/// `header_read_timeout_leaves_idle_http2_connections_open` fail.
-pub(crate) struct DetectionTimeout<I> {
-    io: I,
-    detection: Option<Detection>,
-}
-
-struct Detection {
-    /// How many bytes of [`H2_PREFACE`] have arrived so far.
-    matched: usize,
-    deadline: tokio::time::Instant,
-    /// Created on the first read that has to wait.
-    sleep: Option<Pin<Box<tokio::time::Sleep>>>,
-}
-
-impl<I> DetectionTimeout<I> {
-    pub(crate) fn new(io: I, deadline: Option<tokio::time::Instant>) -> Self {
-        Self {
-            io,
-            detection: deadline.map(|deadline| Detection {
-                matched: 0,
-                deadline,
-                sleep: None,
-            }),
-        }
-    }
-}
-
-impl Detection {
-    /// Record bytes the auto connection read; returns whether it has now
-    /// picked a protocol. An empty read is the peer closing, which the auto
-    /// connection treats as HTTP/1.1.
-    fn observe(&mut self, read: &[u8]) -> bool {
-        let rest = &H2_PREFACE[self.matched..];
-        if read.is_empty() || read.len() >= rest.len() || !rest.starts_with(read) {
-            return true;
-        }
-        self.matched += read.len();
-        false
-    }
-}
-
-impl<I: tokio::io::AsyncRead + Unpin> tokio::io::AsyncRead for DetectionTimeout<I> {
-    fn poll_read(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &mut tokio::io::ReadBuf<'_>,
-    ) -> Poll<std::io::Result<()>> {
-        let this = &mut *self;
-        let Some(detection) = &mut this.detection else {
-            return Pin::new(&mut this.io).poll_read(cx, buf);
-        };
-        let start = buf.filled().len();
-        match Pin::new(&mut this.io).poll_read(cx, buf) {
-            Poll::Ready(Ok(())) => {
-                if detection.observe(&buf.filled()[start..]) {
-                    this.detection = None;
-                }
-                Poll::Ready(Ok(()))
-            }
-            Poll::Ready(Err(err)) => Poll::Ready(Err(err)),
-            Poll::Pending => {
-                let deadline = detection.deadline;
-                let sleep = detection
-                    .sleep
-                    .get_or_insert_with(|| Box::pin(tokio::time::sleep_until(deadline)));
-                std::task::ready!(sleep.as_mut().poll(cx));
-                this.detection = None;
-                Poll::Ready(Err(std::io::Error::new(
-                    std::io::ErrorKind::TimedOut,
-                    DetectionTimedOut,
-                )))
-            }
-        }
-    }
-}
-
-impl<I: tokio::io::AsyncWrite + Unpin> tokio::io::AsyncWrite for DetectionTimeout<I> {
-    fn poll_write(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &[u8],
-    ) -> Poll<std::io::Result<usize>> {
-        Pin::new(&mut self.io).poll_write(cx, buf)
-    }
-
-    fn poll_write_vectored(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        bufs: &[std::io::IoSlice<'_>],
-    ) -> Poll<std::io::Result<usize>> {
-        Pin::new(&mut self.io).poll_write_vectored(cx, bufs)
-    }
-
-    fn is_write_vectored(&self) -> bool {
-        self.io.is_write_vectored()
-    }
-
-    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
-        Pin::new(&mut self.io).poll_flush(cx)
-    }
-
-    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
-        Pin::new(&mut self.io).poll_shutdown(cx)
-    }
 }
 
 fn jitter_connection_age(age: Duration, sample: u64) -> Duration {
@@ -2808,27 +2709,6 @@ mod tests {
         (conn, client)
     }
 
-    #[test]
-    fn detection_ends_where_the_auto_connection_picks_a_protocol() {
-        fn reads(chunks: &[&[u8]]) -> Vec<bool> {
-            let mut detection = DetectionTimeout::new((), Some(tokio::time::Instant::now()))
-                .detection
-                .unwrap();
-            chunks.iter().map(|read| detection.observe(read)).collect()
-        }
-        assert_eq!(reads(&[b"P", b"RI * ", b"HTTP"]), [false; 3]);
-        assert_eq!(
-            reads(&[b"PRI * HTTP/2.0\r\n", b"\r\nSM\r\n\r\n"]),
-            [false, true]
-        );
-        assert_eq!(reads(&[H2_PREFACE]), [true]);
-        assert_eq!(reads(&[b"GET "]), [true]);
-        assert_eq!(reads(&[b"PRI", b" X"]), [false, true]);
-        assert_eq!(reads(&[b"POST"]), [true]);
-        assert_eq!(reads(&[b"PRI", b""]), [false, true]);
-        assert_eq!(reads(&[b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\nX"]), [true]);
-    }
-
     /// A peer that sends nothing, or only part of the HTTP/2 preface, is
     /// closed when the header-read timeout expires, even if it keeps sending
     /// preface bytes.
@@ -2849,11 +2729,12 @@ mod tests {
 
         let (conn, mut client) = serve_in_memory(Some(TIMEOUT));
         let started = tokio::time::Instant::now();
-        for byte in &H2_PREFACE[..3] {
+        let preface = b"PRI ";
+        for byte in &preface[..3] {
             client.write_all(&[*byte]).await.unwrap();
             tokio::time::sleep(TIMEOUT / 3 - Duration::from_millis(1)).await;
         }
-        client.write_all(&H2_PREFACE[3..4]).await.unwrap();
+        client.write_all(&preface[3..]).await.unwrap();
         tokio::time::timeout(Duration::from_secs(3600), conn)
             .await
             .expect("trickling peer was never closed")

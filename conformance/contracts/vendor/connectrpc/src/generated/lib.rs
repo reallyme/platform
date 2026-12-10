@@ -221,6 +221,10 @@ pub(crate) mod test_budget;
 // Optional: HTTP client
 pub mod client;
 
+#[cfg(feature = "server")]
+#[path = "../connection_preface.rs"]
+mod connection_preface;
+
 // Optional: Standalone hyper-based server
 #[cfg(feature = "server")]
 #[cfg_attr(docsrs, doc(cfg(feature = "server")))]

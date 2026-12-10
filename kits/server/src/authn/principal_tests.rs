@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use zeroize::ZeroizeOnDrop;
+
 use super::{AuthenticatedPrincipal, Principal, PrincipalId, PrincipalKind};
 use crate::authn::{AuthnError, AuthnErrorKind, PrincipalIdValidationErrorReason};
 
@@ -55,4 +57,23 @@ fn principal_id_errors_do_not_leak_raw_values() {
         AuthnErrorKind::InvalidPrincipalId(PrincipalIdValidationErrorReason::InvalidCharacters)
     );
     assert_eq!(error.to_string(), "authentication infrastructure failed");
+}
+
+#[test]
+fn principal_debug_redacts_the_identifier_through_the_full_model() {
+    const ID: &str = "user:private-identifier";
+
+    fn require_zeroize_on_drop<T: ZeroizeOnDrop>(_: &T) {}
+
+    let id = PrincipalId::new(ID).expect("valid principal id");
+    require_zeroize_on_drop(&id);
+    assert_eq!(id.as_str(), ID);
+    assert_eq!(format!("{id:?}"), "PrincipalId([REDACTED])");
+    let authenticated = AuthenticatedPrincipal::new(id, PrincipalKind::User);
+    require_zeroize_on_drop(&authenticated);
+    let principal = Principal::Authenticated(authenticated);
+    require_zeroize_on_drop(&principal);
+    let debug = format!("{principal:#?}");
+    assert!(debug.contains("[REDACTED]"));
+    assert!(!debug.contains(ID));
 }

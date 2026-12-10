@@ -7,5 +7,10 @@
 #![deny(missing_docs)]
 
 mod service;
+#[cfg(feature = "native-server")]
+mod workload;
 
 pub use service::{SigningGrant, register};
+
+#[cfg(feature = "native-server")]
+pub use workload::workload_signing_router;

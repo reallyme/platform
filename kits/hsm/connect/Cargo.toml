@@ -11,12 +11,18 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+native-server = ["connectrpc/axum", "dep:axum", "dep:reallyme-server-kit", "dep:thiserror"]
+
 [dependencies]
+axum = { workspace = true, optional = true }
 buffa.workspace = true
 # The guarded service and client bindings require Platform's vendored ConnectRPC.
 connectrpc.workspace = true
-reallyme-hsm-contract = { path = "../../../apps/hsm-signing/contract", version = "^0.5.1" }
+reallyme-hsm-contract = { path = "../../../apps/hsm-signing/contract", version = "^0.5.2" }
 reallyme-hsm-kit.workspace = true
+reallyme-server-kit = { workspace = true, default-features = false, optional = true }
+thiserror = { workspace = true, optional = true }
 
 [dev-dependencies]
 axum.workspace = true

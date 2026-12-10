@@ -2,13 +2,18 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use axum::Router;
+use axum::body::Body;
+use axum::http::Request;
 use std::sync::Arc;
 use thiserror::Error;
 
 use crate::config::HttpServerConfig;
+use crate::http::response_admission::BeginHttpResponseAdmission;
 use crate::http::{
-    HttpListenerName, HttpListenerVisibility, HttpRateLimitTierName, HttpRouteVisibilityPolicy,
+    HttpListenerName, HttpListenerVisibility, HttpRateLimitTierName, HttpResponseAdmission,
+    HttpRouteVisibilityPolicy,
 };
+use crate::runtime::{RateLimitReader, RateLimitRegistry};
 
 #[path = "http/serve.rs"]
 mod serve;
@@ -25,9 +30,11 @@ pub struct HttpServerSpec {
     config: HttpServerConfig,
     app_router: Router,
     response_mapper: Option<ResponseMapper>,
+    response_admission: Option<BeginHttpResponseAdmission>,
     route_visibility_policy: HttpRouteVisibilityPolicy,
     rate_limit_tier: Option<HttpRateLimitTierName>,
     rate_limit_policies: Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>,
+    rate_limit_reader: Option<RateLimitReader>,
 }
 
 /// Distinct source-bucket scope for one rate-limit tier.
@@ -193,9 +200,11 @@ impl HttpServerSpec {
             config,
             app_router,
             response_mapper: None,
+            response_admission: None,
             route_visibility_policy: HttpRouteVisibilityPolicy::allow_all(),
             rate_limit_tier: None,
             rate_limit_policies: Arc::new(Vec::new()),
+            rate_limit_reader: None,
         }
     }
 
@@ -212,9 +221,11 @@ impl HttpServerSpec {
             config,
             app_router,
             response_mapper: None,
+            response_admission: None,
             route_visibility_policy: HttpRouteVisibilityPolicy::allow_all(),
             rate_limit_tier: None,
             rate_limit_policies: Arc::new(Vec::new()),
+            rate_limit_reader: None,
         }
     }
 
@@ -230,6 +241,23 @@ impl HttpServerSpec {
     {
         self.response_mapper = Some(Arc::new(mapper));
         self
+    }
+
+    /// Registers terminal response admission for selected native HTTP POST requests.
+    /// Registration runs before dispatch. The matching job runs after listener
+    /// policy and response mapping, just before the response is handed to Hyper.
+    /// Registration must not block. Saturated listeners skip it, leaving routes
+    /// to return their ordinary response without a guarded writer.
+    pub fn with_response_admission(
+        mut self,
+        begin: impl Fn(&mut Request<Body>) -> Option<HttpResponseAdmission> + Send + Sync + 'static,
+    ) -> Self {
+        self.response_admission = Some(Arc::new(begin));
+        self
+    }
+
+    pub(crate) fn response_admission(&self) -> Option<BeginHttpResponseAdmission> {
+        self.response_admission.as_ref().map(Arc::clone)
     }
 
     pub(crate) fn response_mapper(&self) -> Option<ResponseMapper> {
@@ -275,6 +303,22 @@ impl HttpServerSpec {
 
     pub(crate) fn rate_limit_tier(&self) -> Option<&HttpRateLimitTierName> {
         self.rate_limit_tier.as_ref()
+    }
+
+    /// Returns a read-only handle to the listener's eventual admission state.
+    /// The handle becomes ready when the runtime initializes the listener.
+    pub fn rate_limit_reader(&mut self) -> RateLimitReader {
+        self.rate_limit_reader
+            .get_or_insert_with(RateLimitReader::unbound)
+            .clone()
+    }
+
+    pub(crate) fn build_rate_limit_registry(&self) -> Arc<RateLimitRegistry> {
+        let policies = self.rate_limit_policies();
+        match &self.rate_limit_reader {
+            Some(reader) => reader.bind(policies),
+            None => Arc::new(RateLimitRegistry::new(policies)),
+        }
     }
 
     pub(crate) fn rate_limit_policies(

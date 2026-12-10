@@ -53,6 +53,7 @@ fi
 
 if command -v cargo-audit >/dev/null 2>&1; then
   cargo audit
+  cargo audit --file conformance/contracts/guarded-connect-codegen/Cargo.lock
   cargo audit --file conformance/contracts/vendor/connectrpc/Cargo.lock
 else
   printf 'SKIP cargo audit: cargo-audit is not installed\n' >&2

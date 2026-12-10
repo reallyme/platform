@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::future::Future;
+#[cfg(feature = "tonic-grpc")]
 use std::sync::Arc;
 
 use crate::config::ObservabilityConfig;
@@ -35,7 +36,7 @@ use super::error::ServerRuntimeError;
 use super::grpc::{GrpcServePolicy, GrpcServerSpec, serve_health_grpc};
 use super::http::{HttpServePolicy, HttpServerSpec, serve_http};
 use super::phase::{ServerRuntimePhase, ServerRuntimePhaseReporter};
-use super::rate_limit::{RateLimitRegistry, run_rate_limit_registry_sweep_task};
+use super::rate_limit::run_rate_limit_registry_sweep_task;
 use super::readiness_drain::ReadinessDrainDelay;
 use super::startup_check::RuntimeStartupCheck;
 use super::termination::{
@@ -224,9 +225,7 @@ impl ServerRuntime {
                     fast_shutdown_timeout.as_duration(),
                     shutdown_policy,
                 );
-                let rate_limit_policies = http_server.rate_limit_policies();
-                let rate_limit_registry =
-                    Arc::new(RateLimitRegistry::new(Arc::clone(&rate_limit_policies)));
+                let rate_limit_registry = http_server.build_rate_limit_registry();
                 let listener_name_for_sweep = http_server.name().clone();
                 let router = build_runtime_http_router(
                     http_server,
@@ -284,11 +283,9 @@ impl ServerRuntime {
                     let max_timeout = grpc_server.max_timeout();
                     let max_header_list_size_bytes = grpc_server.max_header_list_size_bytes();
                     let method_policies = grpc_server.method_policies();
-                    let rate_limit_policies = grpc_server.rate_limit_policies();
                     let trusted_proxy_headers = grpc_server.trusted_proxy_headers();
                     let transport_timeouts = grpc_server.transport_timeouts();
-                    let rate_limit_registry =
-                        Arc::new(RateLimitRegistry::new(rate_limit_policies.clone()));
+                    let rate_limit_registry = grpc_server.build_rate_limit_registry();
                     let rate_limit_registry_for_policy = Arc::clone(&rate_limit_registry);
                     let (routes, service_names) = grpc_server.into_routes();
                     let readiness = readiness.clone();
