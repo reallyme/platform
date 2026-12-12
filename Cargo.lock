@@ -536,6 +536,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "bindgen"
+version = "0.73.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "787ef8ef523575546b106a58213d6e6b06198a05c2f757258c68a74273670cfa"
+dependencies = [
+ "bitflags",
+ "cexpr",
+ "clang-sys",
+ "log",
+ "prettyplease",
+ "proc-macro2",
+ "quote",
+ "regex",
+ "rustc-hash",
+ "shlex 2.0.1",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "bit-vec"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1326,7 +1345,7 @@ dependencies = [
  "async-trait",
  "foundationdb-gen",
  "foundationdb-macros",
- "foundationdb-sys",
+ "foundationdb-sys 0.11.0",
  "foundationdb-tuple",
  "futures",
  "rand 0.10.5",
@@ -1363,7 +1382,17 @@ version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0bac3aa47fdd7af6ac1b2a8ee4684fe4ed3d6c663c7ff5888e1846a790e6601a"
 dependencies = [
- "bindgen",
+ "bindgen 0.72.1",
+ "libc",
+]
+
+[[package]]
+name = "foundationdb-sys"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6adc8681d3d82f252de83df12bdd8031996708c5320b1c8ff58fecbe2632d4f"
+dependencies = [
+ "bindgen 0.73.2",
  "libc",
 ]
 
@@ -3753,7 +3782,7 @@ version = "0.5.3"
 dependencies = [
  "bytes",
  "foundationdb",
- "foundationdb-sys",
+ "foundationdb-sys 0.12.0",
  "getrandom 0.4.4",
  "metrics",
  "reallyme-buffa",
