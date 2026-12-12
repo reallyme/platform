@@ -12,9 +12,9 @@ pnpm --dir workers/example lint
 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
   cargo test --locked -p reallyme-app-kit --no-default-features --features worker-http \
   --target wasm32-unknown-unknown adapters::http::worker::tests
+pnpm --dir kits/mcp/worker install --ignore-scripts --frozen-lockfile
+pnpm --dir kits/mcp/worker test
+pnpm --dir kits/mcp/worker typecheck
+pnpm --dir kits/mcp/worker lint
 pnpm --dir workers/example test
-
-pnpm --dir kits/app/worker-mcp install --ignore-scripts --frozen-lockfile
-pnpm --dir kits/app/worker-mcp typecheck
-pnpm --dir kits/app/worker-mcp lint
-pnpm --dir kits/app/worker-mcp test
+pnpm --dir workers/example test:mcp

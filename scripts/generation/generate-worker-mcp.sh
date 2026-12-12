@@ -9,6 +9,6 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   buf generate --disable-symlinks --template buf.gen.worker-mcp.yaml --output "${repo_root}" \
     --path proto/reallyme/platform/http/v1 --path proto/reallyme/platform/mcp/v1
 )
-pnpm --dir "${repo_root}/kits/app/worker-mcp" exec biome format --write src/generated
-pnpm --dir "${repo_root}/kits/app/worker-mcp" exec tsc --project tsconfig.package.json
-pnpm --dir "${repo_root}/kits/app/worker-mcp" exec biome format --write src/generated/package
+pnpm --dir "${repo_root}/kits/mcp/worker" exec biome format --write src/generated
+pnpm --dir "${repo_root}/kits/mcp/worker" exec tsc --project tsconfig.package.json
+pnpm --dir "${repo_root}/kits/mcp/worker" exec biome format --write src/generated/package

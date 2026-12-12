@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-mcp-kit"
+description = "Stateless Model Context Protocol transport for ReallyMe Platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = ["native"]
+worker = ["dep:wasm-bindgen"]
+native = ["dep:axum", "dep:bytes", "dep:http-body-util", "dep:reallyme-server-kit", "dep:rmcp", "dep:url"]
+
+[dependencies]
+axum = { workspace = true, optional = true }
+bytes = { workspace = true, optional = true }
+http-body-util = { workspace = true, optional = true }
+reallyme-app-kit = { workspace = true, features = ["mcp-contract"] }
+reallyme-server-kit = { workspace = true, optional = true, features = ["http"] }
+rmcp = { workspace = true, optional = true }
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+thiserror.workspace = true
+url = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+zeroize.workspace = true
+
+[dev-dependencies]
+futures-util.workspace = true
+tokio.workspace = true
+tower = { workspace = true, features = ["util"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,178 @@
+[
+  {
+    "name": "initializes on a shared revision",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"id\":1,\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"fixture\",\"version\":\"1\"}}}"
+  },
+  {
+    "name": "admitted catalog is listed",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"id\":1}"
+  },
+  {
+    "name": "initialization notification produces no body",
+    "status": 202,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"
+  },
+  {
+    "name": "omitted arguments reach the operation",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"id\":1,\"params\":{\"name\":\"get_capabilities\"}}",
+    "calls": 1
+  },
+  {
+    "name": "empty arguments reach the operation",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{}}}",
+    "calls": 1
+  },
+  {
+    "name": "valid digest reaches the operation",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"expectedContractSha256\":\"fixture\"}}}",
+    "calls": 1
+  },
+  {
+    "name": "null arguments become an application failure",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":null}}",
+    "typed": true
+  },
+  {
+    "name": "repeated raw digest becomes an application failure",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"expectedContractSha256\":\"first\",\"expectedContractSha256\":null}}}",
+    "typed": true
+  },
+  {
+    "name": "escaped repeated raw digest becomes an application failure",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"expectedContractSha256\":\"first\",\"expectedContractSha\\u0032\\u0035\\u0036\":null}}}",
+    "typed": true
+  },
+  {
+    "name": "known field aliases belong to the tool schema",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"expectedContractSha256\":\"first\",\"expected_contract_sha256\":\"second\"}}}",
+    "typed": true
+  },
+  {
+    "name": "schema rejects non-string digest",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"expectedContractSha256\":9}}}",
+    "typed": true
+  },
+  {
+    "name": "nested duplicate stays inside arguments",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"nested\":[{\"name\":\"one\",\"name\":\"two\"}]}}}",
+    "typed": true
+  },
+  {
+    "name": "malformed body",
+    "status": 400,
+    "body": "{\"jsonrpc\":",
+    "code": -32700
+  },
+  {
+    "name": "json batch is forbidden",
+    "status": 400,
+    "body": "[{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}]",
+    "code": -32600
+  },
+  {
+    "name": "duplicate method is forbidden",
+    "status": 400,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"method\":\"tools/call\"}",
+    "code": -32600
+  },
+  {
+    "name": "duplicate params cannot select another tool",
+    "status": 400,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{},\"params\":{\"name\":\"get_capabilities\",\"arguments\":null}}",
+    "code": -32600
+  },
+  {
+    "name": "prototype mutation key is forbidden",
+    "status": 400,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"__proto__\":{\"polluted\":true}}}}",
+    "code": -32600
+  },
+  {
+    "name": "nested containers are bounded",
+    "status": 400,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":{\"nested\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}}",
+    "code": -32600
+  },
+  {
+    "name": "unsafe integer request identifier is refused",
+    "status": 400,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":9007199254740992}",
+    "code": -32600
+  },
+  {
+    "name": "stateless endpoint cannot receive client replies",
+    "status": 400,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}",
+    "code": -32600
+  },
+  {
+    "name": "unsupported version cannot reach application failure mapping",
+    "status": 400,
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_capabilities\",\"arguments\":null}}",
+    "code": -32000,
+    "version": "2099-01-01"
+  },
+  {
+    "name": "denied host admission precedes parsing",
+    "status": 401,
+    "body": "{\"invalid JSON",
+    "unauthorized": true
+  },
+  {
+    "name": "unallowed browser origin is refused",
+    "status": 403,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}",
+    "code": -32000,
+    "origin": "https://unexpected.example"
+  },
+  {
+    "name": "allowlisted browser origin passes",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}",
+    "origin": "https://console.example"
+  },
+  {
+    "name": "GET does not open a stateless stream",
+    "status": 405,
+    "code": -32000,
+    "method": "GET"
+  },
+  {
+    "name": "explicit media type with zero quality is refused",
+    "status": 406,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}",
+    "code": -32000,
+    "accept": "application/json;q=0, text/event-stream"
+  },
+  {
+    "name": "content type must use UTF-8",
+    "status": 415,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}",
+    "code": -32000,
+    "contentType": "application/json; charset=iso-8859-1"
+  },
+  {
+    "name": "body over budget",
+    "status": 413,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}",
+    "code": -32000,
+    "padTo": 32769
+  },
+  {
+    "name": "body at budget",
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1}",
+    "padTo": 32768
+  }
+]

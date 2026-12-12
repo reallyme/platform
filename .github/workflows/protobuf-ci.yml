@@ -73,16 +73,16 @@ jobs:
         with:
           runtime: node@26
           cache: true
-          cache-dependency-path: kits/app/worker-mcp/pnpm-lock.yaml
-          working-directory: kits/app/worker-mcp
+          cache-dependency-path: kits/mcp/worker/pnpm-lock.yaml
+          working-directory: kits/mcp/worker
           install: false
 
       - name: Verify Worker protobuf contracts
         run: |
-          pnpm --dir kits/app/worker-mcp install --ignore-scripts --frozen-lockfile
-          pnpm --dir kits/app/worker-mcp generate
-          git diff --exit-code -- kits/app/worker-mcp/src/generated
-          test -z "$(git ls-files --others --exclude-standard -- kits/app/worker-mcp/src/generated)"
+          pnpm --dir kits/mcp/worker install --ignore-scripts --frozen-lockfile
+          pnpm --dir kits/mcp/worker generate
+          git diff --exit-code -- kits/mcp/worker/src/generated
+          test -z "$(git ls-files --others --exclude-standard -- kits/mcp/worker/src/generated)"
 
       - name: Verify protobuf contracts
         env:

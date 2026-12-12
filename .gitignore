@@ -105,8 +105,9 @@ proptest-regressions/
 !apps/hsm-signing/contract/src/generated/**
 !kits/app/src/generated/
 !kits/app/src/generated/**
-!kits/app/worker-mcp/src/generated/
-!kits/app/worker-mcp/src/generated/**
+!kits/mcp/worker/src/generated/
+!kits/mcp/worker/src/generated/**
+/kits/mcp/worker/build/
 !kits/foundationdb/src/generated/
 !kits/foundationdb/src/generated/**
 !conformance/contracts/vendor/connectrpc/src/generated/

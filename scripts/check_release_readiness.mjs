@@ -97,13 +97,13 @@ assertRustSourcePolicy({
   forbidDynamicErrorSurfaces: true,
 });
 assertTypeScriptSourcePolicy({
-  roots: ["workers/example/src", "kits/app/worker-mcp"],
-  generatedPrefixes: ["kits/app/worker-mcp/src/generated"],
-  tsconfigPaths: ["workers/example/tsconfig.json", "kits/app/worker-mcp/tsconfig.json"],
+  roots: ["workers/example/src", "kits/mcp/worker"],
+  generatedPrefixes: ["kits/mcp/worker/src/generated"],
+  tsconfigPaths: ["workers/example/tsconfig.json", "kits/mcp/worker/tsconfig.json"],
   staticAnalysis: {
     files: [
       { path: "workers/example/biome.json", required: ['"preset": "recommended"'] },
-      { path: "kits/app/worker-mcp/biome.json", required: ['"preset": "recommended"'] },
+      { path: "kits/mcp/worker/biome.json", required: ['"preset": "recommended"'] },
     ],
   },
   verification: [{
@@ -118,8 +118,8 @@ assertSpdxHeaders({
   // These files use the licenses checked below.
   excludedPrefixes: [
     "conformance/contracts/guarded-connect-codegen",
-    "kits/app/worker-mcp/index.ts",
-    "kits/app/worker-mcp/serve_stateless_mcp.ts",
+    "kits/mcp/worker/index.ts",
+    "kits/mcp/worker/serve_stateless_mcp.ts",
   ],
   exclusions: [
     {
@@ -127,7 +127,7 @@ assertSpdxHeaders({
       reason: "generated",
     },
     { path: "kits/app/src/generated", reason: "generated" },
-    { path: "kits/app/worker-mcp/src/generated/package", reason: "generated" },
+    { path: "kits/mcp/worker/src/generated/package", reason: "generated" },
     { path: "kits/foundationdb/src/generated", reason: "generated" },
     { path: "apps/hsm-signing/contract/src/generated", reason: "generated" },
     {
@@ -138,8 +138,8 @@ assertSpdxHeaders({
   requireExclusionsMatched: true,
 });
 for (const path of loadTrackedFiles()) {
-  if (path === "kits/app/worker-mcp/index.ts" ||
-      path === "kits/app/worker-mcp/serve_stateless_mcp.ts") {
+  if (path === "kits/mcp/worker/index.ts" ||
+      path === "kits/mcp/worker/serve_stateless_mcp.ts") {
     const [copyright, license] = readText(path).split("\n", 2);
     if (copyright !== "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited" ||
         license !== "// SPDX-License-Identifier: Proprietary") {
@@ -189,6 +189,7 @@ assertRepositoryShapePolicy({
       "app",
       "foundationdb",
       "hsm",
+      "mcp",
       "nats",
       "postgres",
       "s3",
@@ -244,6 +245,7 @@ assertProtobufFirstPolicy({
     "apps/platform/contract/proto/reallyme/platform/app/v1/app.proto",
     "apps/platform/contract/proto/reallyme/platform/http/v1/http.proto",
     "apps/platform/contract/proto/reallyme/platform/mcp/v1/oauth.proto",
+    "apps/platform/contract/proto/reallyme/platform/mcp/v1/request_validation.proto",
     "apps/platform/contract/proto/reallyme/platform/storage/v1/tenant.proto",
   ],
   verification: {

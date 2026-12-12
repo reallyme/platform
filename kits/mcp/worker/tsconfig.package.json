@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": ".",
+    "outDir": "src/generated/package"
+  },
+  "include": ["index.ts", "oauth.ts", "serve_stateless_mcp.ts", "serve_stateful_mcp.ts", "request_guard.ts"],
+  "exclude": ["node_modules", "src/generated/package", "tests", "build"]
+}

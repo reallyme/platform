@@ -2,6 +2,7 @@
 // Modified by ReallyMe Technologies Limited.
 
 include!("reallyme.platform.mcp.v1.oauth.rs");
+include!("reallyme.platform.mcp.v1.request_validation.rs");
 #[allow(
     non_camel_case_types,
     dead_code,

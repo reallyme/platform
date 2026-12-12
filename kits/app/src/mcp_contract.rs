@@ -4,5 +4,5 @@
 //! OAuth wire models shared by native and edge MCP resource servers.
 
 pub use crate::generated_mcp::reallyme::platform::mcp::v1::{
-    ProtectedResourceMetadata, TokenIntrospection, TokenIntrospectionRequest,
+    ProtectedResourceMetadata, RequestValidation, TokenIntrospection, TokenIntrospectionRequest,
 };

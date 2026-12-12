@@ -74,7 +74,9 @@ jobs:
         with:
           runtime: node@26
           cache: true
-          cache-dependency-path: workers/example/pnpm-lock.yaml
+          cache-dependency-path: |
+            workers/example/pnpm-lock.yaml
+            kits/mcp/worker/pnpm-lock.yaml
           working-directory: workers/example
           install: false
 

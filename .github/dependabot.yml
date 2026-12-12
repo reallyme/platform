@@ -45,7 +45,7 @@ updates:
         patterns: ["*"]
   - package-ecosystem: "npm"
     directories:
-      - "/kits/app/worker-mcp"
+      - "/kits/mcp/worker"
       - "/workers/example"
     schedule:
       interval: weekly

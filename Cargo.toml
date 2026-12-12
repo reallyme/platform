@@ -12,6 +12,7 @@ members = [
     "kits/foundationdb",
     "kits/hsm",
     "kits/hsm/connect",
+    "kits/mcp",
     "kits/nats",
     "kits/postgres",
     "kits/s3",
@@ -85,6 +86,8 @@ redis = { version = "^1.8.4", default-features = false, features = ["connection-
 reallyme-codec = { version = "^0.4.8", default-features = false, features = ["hex"] }
 # Platform uses HMAC and SHA-2 only; adapters select their native or Wasm backend.
 reallyme-crypto = { version = "^0.5.5", default-features = false, features = ["hmac", "sha2"] }
+# Keep the same RMCP types as the Cloud and messaging MCP adapters.
+rmcp = { version = "=3.9.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 rustls-native-certs = "^0.8.5"
 rustls = { version = "^0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 webpki-roots = "^1.0.12"
@@ -135,4 +138,8 @@ overflow-checks = true
 # wasm-bindgen's catch-wrapper transform requires the externref table that
 # Cargo's symbol stripping removes from the final Worker Wasm module.
 [profile.release.package.example-worker]
+strip = "none"
+
+# Keep wasm-bindgen's externref table intact for Worker MCP bindings.
+[profile.release.package.reallyme-mcp-kit]
 strip = "none"
