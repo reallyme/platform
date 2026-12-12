@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
-// SPDX-License-Identifier: Proprietary
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';

@@ -2,6 +2,7 @@
   "name": "@reallyme/platform-worker-mcp",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT OR Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@12.25.1",
   "exports": {
@@ -9,7 +10,9 @@
     "import": "./src/generated/package/index.js"
   },
   "files": [
-    "src/generated/package"
+    "src/generated/package",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
   ],
   "scripts": {
     "typecheck": "tsc",

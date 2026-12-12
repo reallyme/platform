@@ -116,12 +116,8 @@ assertTypeScriptSourcePolicy({
 assertSpdxHeaders({
   copyright: "SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited",
   license: "SPDX-License-Identifier: MIT OR Apache-2.0",
-  // These files use the licenses checked below.
-  excludedPrefixes: [
-    "conformance/contracts/guarded-connect-codegen",
-    "kits/mcp/worker/index.ts",
-    "kits/mcp/worker/serve_stateless_mcp.ts",
-  ],
+  // The standalone generator uses the license checked below.
+  excludedPrefixes: ["conformance/contracts/guarded-connect-codegen"],
   exclusions: [
     {
       path: "apps/example/contract/src/generated",
@@ -139,14 +135,6 @@ assertSpdxHeaders({
   requireExclusionsMatched: true,
 });
 for (const path of loadTrackedFiles()) {
-  if (path === "kits/mcp/worker/index.ts" ||
-      path === "kits/mcp/worker/serve_stateless_mcp.ts") {
-    const [copyright, license] = readText(path).split("\n", 2);
-    if (copyright !== "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited" ||
-        license !== "// SPDX-License-Identifier: Proprietary") {
-      fail(`${path} must carry the Worker transport's SPDX headers`);
-    }
-  }
   if (path.startsWith("conformance/contracts/guarded-connect-codegen/") &&
       (path.endsWith(".rs") || path.endsWith("/Cargo.toml"))) {
     const [copyright, license] = readText(path).split("\n", 2);
