@@ -49,8 +49,28 @@ pairs. Further new pairs increment the unlabelled
 `reallyme_app_metric_series_rejected_total` counter; existing pairs continue to
 work. Do not put user, request, or object identifiers in metric names.
 
-## Worker MCP transport
+## MCP transport
 
-The private [`worker-mcp`](worker-mcp) package serves a single stateless
-Streamable HTTP request using a host-authorized tool catalog. Hosts provide the
-server identity, dispatch tool calls, and enforce ingress policy.
+Use the private [MCP Kit](../mcp) for Streamable HTTP. On VPS and bare
+metal, mount `reallyme_mcp_kit::stateless_mcp_router` on Server Kit. On Workers,
+generate the [Wasm request guard](../../scripts/build/build-mcp-worker-guard.sh)
+into the host's build directory, initialize it with the compiled WebAssembly
+module, and pass its bindings as `options.guard` to `serveStatelessMcp` from
+[`@reallyme/platform-worker-mcp`](../mcp/worker).
+
+Apply host authentication before handing requests to the kit. Configure exact
+browser origins and, on native hosts, destination authorities for public
+ingress. The default body budget is 32 KiB and can be raised up to 2 MiB.
+Set `with_body_read_timeout` or `bodyReadTimeoutMs` to change the 30-second
+whole-body deadline. On native hosts use `rmcp=off` in the tracing filter to
+exclude upstream payload tracing. Applications supply their generated catalog,
+grant decisions, operation handlers, and typed failures. Keep ProtoJSON field
+alias validation in the application decoder.
+
+Legacy sessions are an explicit opt-in through `stateful_mcp_router` or
+`serveStatefulMcp`. Authenticate each request, bind each session to its owner,
+and enforce capacity and expiry at the host. Use native replica affinity or a
+compatible RMCP session store. On Workers, route to the existing connected
+transport in the owner Durable Object. Clients reinitialize if eviction or
+deployment loses the live transport. Configure event storage separately if
+clients need replay.

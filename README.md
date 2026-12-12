@@ -223,6 +223,7 @@ own their schemas, payloads, tenant policy, and business behavior.
 | [`reallyme-platform`](crates/platform/) | Least-dependency facade over the application kit and explicitly selected runtime and infrastructure integrations. |
 | [`reallyme-app-kit`](kits/app/) | Host-neutral application metadata, configuration, health, lifecycle contributions, permissions, metrics naming, adapter conventions, and an opt-in bounded native HTTPS transport for sensitive request and response bytes. |
 | [`reallyme-server-kit`](kits/server/) | Native listeners, startup and shutdown, readiness, tracing, metrics, task supervision, HTTP, Connect RPC, optional gRPC, and WebSockets. |
+| [`reallyme-mcp-kit`](kits/mcp/) | MCP Streamable HTTP on native servers and Workers, with optional sessions. |
 
 ### Data and infrastructure
 
