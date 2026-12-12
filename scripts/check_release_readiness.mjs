@@ -211,6 +211,7 @@ assertRepositoryShapePolicy({
     "src",
     "components",
     "apps/reallyme-domain",
+    "kits/app/worker-mcp",
     "kits/reallyme-app-kit",
     "kits/reallyme-server-kit",
     "kits/reallyme-foundationdb-kit",
