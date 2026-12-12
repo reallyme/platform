@@ -100,6 +100,10 @@ childProcess.spawnSync = (command, args) => {
       publicMetadata("reallyme-server-kit", [
         localDependency("reallyme-app-kit", ${JSON.stringify(requirement)}),
       ]),
+      publicMetadata("reallyme-mcp-kit", [
+        localDependency("reallyme-app-kit"),
+        localDependency("reallyme-server-kit"),
+      ]),
       publicMetadata("reallyme-foundationdb-kit"),
       publicMetadata("reallyme-hsm-kit"),
       publicMetadata("reallyme-postgres-kit"),
@@ -195,12 +199,14 @@ test("successful publication respects every local dependency edge", () => {
     .map((call) => call[3]);
   const indexOf = (name) => published.indexOf(name);
   assert.ok(indexOf("reallyme-app-kit") < indexOf("reallyme-server-kit"));
+  assert.ok(indexOf("reallyme-app-kit") < indexOf("reallyme-mcp-kit"));
+  assert.ok(indexOf("reallyme-server-kit") < indexOf("reallyme-mcp-kit"));
   assert.ok(indexOf("reallyme-app-kit") < indexOf("reallyme-platform"));
   assert.ok(indexOf("reallyme-server-kit") < indexOf("reallyme-platform"));
   assert.ok(indexOf("reallyme-typesense-kit") < indexOf("reallyme-nats-kit"));
   assert.ok(indexOf("reallyme-s3-kit") < indexOf("reallyme-platform"));
   assert.ok(indexOf("reallyme-hsm-kit") < indexOf("reallyme-platform"));
-  assert.equal(published.length, 10);
+  assert.equal(published.length, 11);
 });
 
 test("preflight reviews the HSM kit before checking the packaged facade", () => {
@@ -225,7 +231,7 @@ test("preflight reviews the HSM kit before checking the packaged facade", () => 
     ),
   );
   const dryRuns = result.calls.filter((call) => call[0] === "cargo" && call[1] === "publish");
-  assert.equal(dryRuns.length, 10);
+  assert.equal(dryRuns.length, 11);
   assert.ok(dryRuns.every((call) => call.includes("--dry-run")));
 });
 
@@ -256,7 +262,7 @@ test("existing uploads are skipped while later crates continue publishing", () =
     .filter((call) => call[1] === "publish")
     .map((call) => call[3]);
   assert.ok(published.includes("reallyme-platform"));
-  assert.equal(published.length, 10);
+  assert.equal(published.length, 11);
   assert.equal(result.calls.filter((call) => call[0] === "curl").length, 2);
 });
 

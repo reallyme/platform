@@ -19,6 +19,7 @@ const EXPECTED_PUBLISHABLE_PACKAGES = Object.freeze([
   "reallyme-app-kit",
   "reallyme-foundationdb-kit",
   "reallyme-hsm-kit",
+  "reallyme-mcp-kit",
   "reallyme-nats-kit",
   "reallyme-platform",
   "reallyme-postgres-kit",
@@ -29,6 +30,8 @@ const EXPECTED_PUBLISHABLE_PACKAGES = Object.freeze([
 ]);
 const REQUIRED_PUBLISH_ORDER_EDGES = Object.freeze([
   ["reallyme-app-kit", "reallyme-server-kit"],
+  ["reallyme-app-kit", "reallyme-mcp-kit"],
+  ["reallyme-server-kit", "reallyme-mcp-kit"],
   ["reallyme-app-kit", "reallyme-platform"],
   ["reallyme-foundationdb-kit", "reallyme-platform"],
   ["reallyme-hsm-kit", "reallyme-platform"],

@@ -51,7 +51,7 @@ work. Do not put user, request, or object identifiers in metric names.
 
 ## MCP transport
 
-Use the private [MCP Kit](../mcp) for Streamable HTTP. On VPS and bare
+Use the [MCP Kit](../mcp) for Streamable HTTP. On VPS and bare
 metal, mount `reallyme_mcp_kit::stateless_mcp_router` on Server Kit. On Workers,
 generate the [Wasm request guard](../../scripts/build/build-mcp-worker-guard.sh)
 into the host's build directory, initialize it with the compiled WebAssembly

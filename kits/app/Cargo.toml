@@ -33,7 +33,7 @@ rustls-native-certs = { workspace = true, optional = true }
 webpki-roots = { workspace = true, optional = true }
 bytes = { workspace = true, optional = true }
 metrics.workspace = true
-reallyme-codec-proto = { version = "^0.4.8", default-features = false, features = ["generated"], optional = true }
+reallyme-codec-proto = { version = "^0.4.9", default-features = false, features = ["generated"], optional = true }
 reqwest = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true

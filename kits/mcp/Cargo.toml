@@ -9,7 +9,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+readme = "../../README.md"
+keywords = ["mcp", "streamable-http", "axum", "workers"]
+categories = ["asynchronous", "network-programming", "web-programming"]
+publish = ["crates-io"]
+include = ["/src/**/*.rs", "/Cargo.toml", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [lib]
 crate-type = ["rlib", "cdylib"]

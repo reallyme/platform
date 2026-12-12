@@ -30,6 +30,7 @@ source_dir="${scratch}/connectrpc-0.9.1/src"
 (
   cd "${source_dir}"
   git apply --no-index "${vendor}/buffa-compatibility.patch"
+  git apply --no-index "${vendor}/rustls-provider.patch"
 )
 
 generated_dir="${vendor}/src/generated"

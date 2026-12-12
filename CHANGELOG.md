@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3
+
+- Publish the Rust MCP Kit for native and Worker Streamable HTTP.
+  Bound upload time and frame count, reject ambiguous request fields, and
+  support opt-in sessions on both runtimes.
+- Update ReallyMe Codec to 0.4.9, ReallyMe Crypto to 0.5.7, Rustls to 0.23.49,
+  Tokio to 1.54.2, and Tonic to 0.14.10 while retaining Rust 1.100.0 support.
+- Use Release Readiness 0.9.18 for CI and crate publication.
+
 ## 0.5.2
 
 - Add an opt-in Connect signing route that grants one authenticated workload

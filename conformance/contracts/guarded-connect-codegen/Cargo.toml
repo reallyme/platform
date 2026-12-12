@@ -22,10 +22,10 @@ path = "src/main.rs"
 [dependencies]
 buffa = { package = "reallyme-buffa", version = "=0.1.3" }
 buffa-codegen = { package = "reallyme-buffa-codegen", version = "=0.1.3" }
-prettyplease = "^0.3"
-syn = { version = "^3", features = ["full", "visit", "visit-mut"] }
-thiserror = "^2"
-zeroize = "^1.9"
+prettyplease = "^0.3.0"
+syn = { version = "^3.0.10", features = ["full", "visit", "visit-mut"] }
+thiserror = "^2.0.21"
+zeroize = "^1.9.2"
 
 [lints.rust]
 unsafe_code = "forbid"

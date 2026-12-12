@@ -1449,9 +1449,13 @@ mod tests {
     #[test]
     fn prepare_tls_for_h2_sets_alpn() {
         let cfg = Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let prepared = prepare_tls_for_h2(&cfg);
         assert_eq!(prepared.alpn_protocols, vec![b"h2".to_vec()]);
@@ -1463,9 +1467,13 @@ mod tests {
         // The clone should share the Arc<dyn ResolvesClientCert> so cert
         // rotation via a shared resolver keeps working across the clone.
         let cfg = Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let prepared = prepare_tls_for_h2(&cfg);
         // The resolver Arc pointers should be equal (same instance).
@@ -1500,9 +1508,13 @@ mod tests {
     #[tokio::test]
     async fn connect_tls_rejects_http_scheme() {
         let cfg = Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let result =
             Http2Connection::connect_tls("http://localhost:8080".parse().unwrap(), cfg).await;
@@ -1528,9 +1540,13 @@ mod tests {
         });
 
         let tls_config = Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let uri: Uri = format!("https://{addr}").parse().unwrap();
         let err = Http2Connection::connect_tls(uri, tls_config)
@@ -1790,9 +1806,13 @@ mod tests {
         });
 
         let tls_config = Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let uri: Uri = format!("https://{addr}").parse().unwrap();
         let start = Instant::now();
@@ -1841,9 +1861,13 @@ mod tests {
         });
 
         let tls_config = Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let uri: Uri = format!("https://{addr}").parse().unwrap();
         let start = Instant::now();

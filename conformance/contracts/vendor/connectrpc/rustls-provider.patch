@@ -1,0 +1,252 @@
+--- a/axum.rs
++++ b/axum.rs
+@@ -373,8 +373,7 @@
+     /// Minimal in-memory mTLS PKI: one CA, one server leaf, one client leaf.
+     /// Returns `(server_config, client_config, client_leaf_der)`.
+     fn pki() -> Pki {
+-        // Idempotent; err == already installed (tests share process state).
+-        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
++        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+
+         let ca_key = KeyPair::generate().unwrap();
+         let mut ca_params = CertificateParams::default();
+@@ -398,14 +397,21 @@
+         roots.add(CertificateDer::from(ca.der().to_vec())).unwrap();
+         let roots = Arc::new(roots);
+
+-        let cv = rustls::server::WebPkiClientVerifier::builder(Arc::clone(&roots))
+-            .build()
+-            .unwrap();
+-        let server = rustls::ServerConfig::builder()
++        let cv = rustls::server::WebPkiClientVerifier::builder_with_provider(
++            Arc::clone(&roots),
++            Arc::clone(&provider),
++        )
++        .build()
++        .unwrap();
++        let server = rustls::ServerConfig::builder_with_provider(Arc::clone(&provider))
++            .with_safe_default_protocol_versions()
++            .unwrap()
+             .with_client_cert_verifier(cv)
+             .with_single_cert(vec![srv_cert], srv_key)
+             .unwrap();
+-        let client = rustls::ClientConfig::builder()
++        let client = rustls::ClientConfig::builder_with_provider(provider)
++            .with_safe_default_protocol_versions()
++            .unwrap()
+             .with_root_certificates(roots)
+             .with_client_auth_cert(vec![cli_cert.clone()], cli_key)
+             .unwrap();
+--- a/client/http2.rs
++++ b/client/http2.rs
+@@ -1449,9 +1449,13 @@
+     #[test]
+     fn prepare_tls_for_h2_sets_alpn() {
+         let cfg = Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let prepared = prepare_tls_for_h2(&cfg);
+         assert_eq!(prepared.alpn_protocols, vec![b"h2".to_vec()]);
+@@ -1463,9 +1467,13 @@
+         // The clone should share the Arc<dyn ResolvesClientCert> so cert
+         // rotation via a shared resolver keeps working across the clone.
+         let cfg = Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let prepared = prepare_tls_for_h2(&cfg);
+         // The resolver Arc pointers should be equal (same instance).
+@@ -1500,9 +1508,13 @@
+     #[tokio::test]
+     async fn connect_tls_rejects_http_scheme() {
+         let cfg = Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let result =
+             Http2Connection::connect_tls("http://localhost:8080".parse().unwrap(), cfg).await;
+@@ -1528,9 +1540,13 @@
+         });
+
+         let tls_config = Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let uri: Uri = format!("https://{addr}").parse().unwrap();
+         let err = Http2Connection::connect_tls(uri, tls_config)
+@@ -1790,9 +1806,13 @@
+         });
+
+         let tls_config = Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let uri: Uri = format!("https://{addr}").parse().unwrap();
+         let start = Instant::now();
+@@ -1841,9 +1861,13 @@
+         });
+
+         let tls_config = Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let uri: Uri = format!("https://{addr}").parse().unwrap();
+         let start = Instant::now();
+--- a/client/mod.rs
++++ b/client/mod.rs
+@@ -5585,9 +5585,13 @@
+         });
+
+         let tls_config = std::sync::Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let http = HttpClient::builder()
+             .establishment_timeout(Duration::from_millis(150))
+@@ -5642,9 +5646,13 @@
+     #[tokio::test]
+     async fn http_client_tls_send_failure_preserves_source() {
+         let tls_config = std::sync::Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let http = HttpClient::with_tls(tls_config);
+         // Port 1 should not have a listener — the OS refuses before any TLS
+@@ -7558,9 +7566,13 @@
+     #[tokio::test]
+     async fn http_client_with_tls_rejects_http() {
+         let tls_config = std::sync::Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let client = HttpClient::with_tls(tls_config);
+         let req = Request::builder()
+@@ -7578,9 +7590,13 @@
+         // Just verify construction with a minimal config doesn't panic.
+         // Full TLS round-trip is in tests/streaming integration tests.
+         let tls_config = std::sync::Arc::new(
+-            rustls::ClientConfig::builder()
+-                .with_root_certificates(rustls::RootCertStore::empty())
+-                .with_no_client_auth(),
++            rustls::ClientConfig::builder_with_provider(
++                rustls::crypto::aws_lc_rs::default_provider().into(),
++            )
++            .with_safe_default_protocol_versions()
++            .unwrap()
++            .with_root_certificates(rustls::RootCertStore::empty())
++            .with_no_client_auth(),
+         );
+         let _client = HttpClient::with_tls(tls_config);
+     }
+--- a/server.rs
++++ b/server.rs
+@@ -4789,8 +4789,7 @@
+             use rustls::pki_types::CertificateDer;
+             use rustls::pki_types::PrivatePkcs8KeyDer;
+
+-            // Idempotent; err = already installed (tests share process state).
+-            let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
++            let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+
+             let ca_key = KeyPair::generate().unwrap();
+             let mut ca_params = CertificateParams::default();
+@@ -4814,14 +4813,21 @@
+             roots.add(CertificateDer::from(ca.der().to_vec())).unwrap();
+             let roots = Arc::new(roots);
+
+-            let cv = rustls::server::WebPkiClientVerifier::builder(Arc::clone(&roots))
+-                .build()
+-                .unwrap();
+-            let server = rustls::ServerConfig::builder()
++            let cv = rustls::server::WebPkiClientVerifier::builder_with_provider(
++                Arc::clone(&roots),
++                Arc::clone(&provider),
++            )
++            .build()
++            .unwrap();
++            let server = rustls::ServerConfig::builder_with_provider(Arc::clone(&provider))
++                .with_safe_default_protocol_versions()
++                .unwrap()
+                 .with_client_cert_verifier(cv)
+                 .with_single_cert(vec![srv_cert], srv_key)
+                 .unwrap();
+-            let client = rustls::ClientConfig::builder()
++            let client = rustls::ClientConfig::builder_with_provider(provider)
++                .with_safe_default_protocol_versions()
++                .unwrap()
+                 .with_root_certificates(roots)
+                 .with_client_auth_cert(vec![cli_cert.clone()], cli_key)
+                 .unwrap();

@@ -15,6 +15,7 @@ const names = [
   "reallyme-app-kit",
   "reallyme-foundationdb-kit",
   "reallyme-hsm-kit",
+  "reallyme-mcp-kit",
   "reallyme-nats-kit",
   "reallyme-platform",
   "reallyme-postgres-kit",

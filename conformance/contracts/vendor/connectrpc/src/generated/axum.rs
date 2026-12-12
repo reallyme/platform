@@ -373,8 +373,7 @@ mod tests {
     /// Minimal in-memory mTLS PKI: one CA, one server leaf, one client leaf.
     /// Returns `(server_config, client_config, client_leaf_der)`.
     fn pki() -> Pki {
-        // Idempotent; err == already installed (tests share process state).
-        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
 
         let ca_key = KeyPair::generate().unwrap();
         let mut ca_params = CertificateParams::default();
@@ -398,14 +397,21 @@ mod tests {
         roots.add(CertificateDer::from(ca.der().to_vec())).unwrap();
         let roots = Arc::new(roots);
 
-        let cv = rustls::server::WebPkiClientVerifier::builder(Arc::clone(&roots))
-            .build()
-            .unwrap();
-        let server = rustls::ServerConfig::builder()
+        let cv = rustls::server::WebPkiClientVerifier::builder_with_provider(
+            Arc::clone(&roots),
+            Arc::clone(&provider),
+        )
+        .build()
+        .unwrap();
+        let server = rustls::ServerConfig::builder_with_provider(Arc::clone(&provider))
+            .with_safe_default_protocol_versions()
+            .unwrap()
             .with_client_cert_verifier(cv)
             .with_single_cert(vec![srv_cert], srv_key)
             .unwrap();
-        let client = rustls::ClientConfig::builder()
+        let client = rustls::ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .unwrap()
             .with_root_certificates(roots)
             .with_client_auth_cert(vec![cli_cert.clone()], cli_key)
             .unwrap();

@@ -149,6 +149,7 @@ jobs:
             for crate in \
               reallyme-app-kit \
               reallyme-server-kit \
+              reallyme-mcp-kit \
               reallyme-foundationdb-kit \
               reallyme-hsm-kit \
               reallyme-postgres-kit \

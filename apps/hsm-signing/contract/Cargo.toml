@@ -12,7 +12,7 @@ publish = false
 [dependencies]
 buffa = { workspace = true, features = ["json", "zeroize"] }
 connectrpc.workspace = true
-reallyme-codec-proto = { version = "^0.4.8", default-features = false, features = ["generated"] }
+reallyme-codec-proto = { version = "^0.4.9", default-features = false, features = ["generated"] }
 serde.workspace = true
 
 [lints]

@@ -5585,9 +5585,13 @@ mod tests {
         });
 
         let tls_config = std::sync::Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let http = HttpClient::builder()
             .establishment_timeout(Duration::from_millis(150))
@@ -5642,9 +5646,13 @@ mod tests {
     #[tokio::test]
     async fn http_client_tls_send_failure_preserves_source() {
         let tls_config = std::sync::Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let http = HttpClient::with_tls(tls_config);
         // Port 1 should not have a listener — the OS refuses before any TLS
@@ -7558,9 +7566,13 @@ mod tests {
     #[tokio::test]
     async fn http_client_with_tls_rejects_http() {
         let tls_config = std::sync::Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let client = HttpClient::with_tls(tls_config);
         let req = Request::builder()
@@ -7578,9 +7590,13 @@ mod tests {
         // Just verify construction with a minimal config doesn't panic.
         // Full TLS round-trip is in tests/streaming integration tests.
         let tls_config = std::sync::Arc::new(
-            rustls::ClientConfig::builder()
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+            rustls::ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth(),
         );
         let _client = HttpClient::with_tls(tls_config);
     }

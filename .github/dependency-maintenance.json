@@ -2,6 +2,33 @@
   "schema": 1,
   "exceptions": [
     {
+      "kind": "crate",
+      "path": ".github/workflows/crates-package-preflight.yml",
+      "name": "connectrpc-codegen",
+      "current": "0.9.0",
+      "latest": "0.10.0",
+      "reason": "Keep the generator paired with the imported ConnectRPC 0.9.1 runtime until its guarded response and Buffa compatibility patch is ported.",
+      "expires": "2027-01-15"
+    },
+    {
+      "kind": "crate",
+      "path": ".github/workflows/live-infrastructure.yml",
+      "name": "connectrpc-codegen",
+      "current": "0.9.0",
+      "latest": "0.10.0",
+      "reason": "Keep the generator paired with the imported ConnectRPC 0.9.1 runtime until its guarded response and Buffa compatibility patch is ported.",
+      "expires": "2027-01-15"
+    },
+    {
+      "kind": "crate",
+      "path": ".github/workflows/protobuf-ci.yml",
+      "name": "connectrpc-codegen",
+      "current": "0.9.0",
+      "latest": "0.10.0",
+      "reason": "Keep the generator paired with the imported ConnectRPC 0.9.1 runtime until its guarded response and Buffa compatibility patch is ported.",
+      "expires": "2027-01-15"
+    },
+    {
       "kind": "requirement",
       "path": "kits/server/Cargo.toml",
       "name": "tungstenite",
