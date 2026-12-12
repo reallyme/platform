@@ -4,17 +4,28 @@
 #![cfg(feature = "native")]
 #![allow(clippy::unwrap_used)]
 
-use std::{convert::Infallible, time::Duration};
+use std::convert::Infallible;
+use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode, header};
-use axum::response::Response;
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
 use bytes::Bytes;
 use futures_util::stream;
-use reallyme_mcp_kit::{AppHttpMountPath, McpEndpointPolicy, stateless_mcp_router};
+use reallyme_mcp_kit::{
+    AppHttpMountPath, McpEndpointPolicy, stateful_mcp_router, stateless_mcp_router,
+};
 use rmcp::ServerHandler;
+use rmcp::transport::streamable_http_server::StreamableHttpServerConfig;
+use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
 use serde_json::Value;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::{sync::oneshot, time::timeout};
 use tower::ServiceExt;
 
 #[derive(Clone)]
@@ -104,4 +115,82 @@ fn body_timeout_configuration_is_bounded() {
                 .is_err()
         );
     }
+}
+
+#[tokio::test]
+async fn native_http_replies_to_a_client_that_leaves_the_upload_open() {
+    let policy = McpEndpointPolicy::default()
+        .with_body_read_timeout(Duration::from_millis(50))
+        .unwrap();
+    let stateful = stateful_mcp_router(
+        &AppHttpMountPath::new("/session-mcp").unwrap(),
+        policy.clone(),
+        Fixture,
+        Arc::new(LocalSessionManager::default()),
+        StreamableHttpServerConfig::default(),
+    );
+    let app = router(policy)
+        .merge(stateful)
+        .route_layer(middleware::from_fn(admit_test_request));
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let (shutdown, closed) = oneshot::channel();
+    let server = tokio::spawn(async move {
+        axum::serve(listener, app)
+            .with_graceful_shutdown(async {
+                let _ = closed.await;
+            })
+            .await
+    });
+
+    for path in ["/mcp", "/session-mcp"] {
+        let denied = send_partial_upload(address, path, false).await;
+        assert!(denied.starts_with("HTTP/1.1 401 "), "{path}: {denied}");
+        let stalled = send_partial_upload(address, path, true).await;
+        assert!(stalled.starts_with("HTTP/1.1 408 "), "{path}: {stalled}");
+        assert!(stalled.contains("cache-control: no-store"), "{path}");
+        assert!(stalled.contains("Request body read timed out"), "{path}");
+    }
+
+    shutdown.send(()).unwrap();
+    timeout(Duration::from_secs(5), server)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+}
+
+async fn admit_test_request(request: Request<Body>, next: Next) -> Response {
+    if request.headers().get(header::AUTHORIZATION).is_none() {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    next.run(request).await
+}
+
+async fn send_partial_upload(address: SocketAddr, path: &str, authorized: bool) -> String {
+    let authorization = if authorized {
+        "Authorization: Bearer fixture\r\n"
+    } else {
+        ""
+    };
+    // Keep the write side open after sending one byte of the declared body.
+    // An in-memory Body does not exercise Hyper's HTTP/1 incomplete-upload handling.
+    let request = format!(
+        "POST {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\
+         {authorization}Content-Type: application/json\r\n\
+         Accept: application/json, text/event-stream\r\nContent-Length: 64\r\n\r\n{{"
+    );
+    timeout(Duration::from_secs(5), async {
+        let mut socket = TcpStream::connect(address).await.unwrap();
+        socket.write_all(request.as_bytes()).await.unwrap();
+        let mut response = String::new();
+        socket
+            .take(4_096)
+            .read_to_string(&mut response)
+            .await
+            .unwrap();
+        response
+    })
+    .await
+    .unwrap()
 }

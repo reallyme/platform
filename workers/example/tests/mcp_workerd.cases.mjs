@@ -136,6 +136,23 @@ async function verifySession(worker) {
   const live = await send('POST', ping, session);
   assert.equal(live.status, 200);
   assert.deepEqual(await live.json(), { jsonrpc: '2.0', id: 2, result: {} });
+  assert.equal((await send('GET', undefined, session, false)).status, 401);
+  const events = await send('GET', undefined, session);
+  assert.equal(events.status, 200);
+  assert.equal(events.headers.get('content-type'), 'text/event-stream');
+  assert.equal(events.headers.get('cache-control'), 'no-store');
+  assert.equal(events.headers.get('mcp-session-id'), session);
+  assert.ok(events.body);
+  const reader = events.body.getReader();
+  try {
+    const first = await reader.read();
+    assert.equal(first.done, false);
+    assert.ok(first.value.byteLength > 0);
+  } finally {
+    await reader.cancel();
+    reader.releaseLock();
+  }
   assert.equal((await send('DELETE', undefined, session)).status, 200);
   assert.equal((await send('POST', ping, session)).status, 404);
+  assert.equal((await send('GET', undefined, session)).status, 404);
 }

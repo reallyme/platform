@@ -92,6 +92,25 @@ test('empty frames exhaust the frame budget independently of the byte budget', {
   );
 });
 
+test('a larger endpoint accepts its configured byte limit and refuses one byte more', async () => {
+  const limit = 1_500_000;
+  const options = { guard, maxRequestBytes: limit };
+  const ping = JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'ping' });
+  const atLimit = await serveStatelessMcp(post(ping.padEnd(limit)), fixture, noTools, options);
+  assert.equal(atLimit.status, 200);
+  assert.deepEqual(await atLimit.json(), { jsonrpc: '2.0', id: 7, result: {} });
+
+  const overLimit = await serveStatelessMcp(
+    post(ping.padEnd(limit + 1)),
+    fixture,
+    noTools,
+    options,
+  );
+  assert.equal(overLimit.status, 413);
+  const envelope = JSONRPCErrorResponseSchema.parse(await overLimit.json());
+  assert.equal(envelope.error.message, 'Request body too large');
+});
+
 test('invalid argument callback exceptions are reduced to a static internal error', async () => {
   const hidden = 'fixture-private-diagnostic';
   const tools: StatelessTools = {

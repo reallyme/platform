@@ -86,10 +86,18 @@ async fn legacy_session_initializes_accepts_requests_and_terminates() {
     let body = to_bytes(alive.into_body(), 32_768).await.unwrap();
     assert!(std::str::from_utf8(&body).unwrap().contains("\"id\":2"));
 
+    let events = send(&router, Method::GET, Some(&session), Body::empty()).await;
+    assert_eq!(events.status(), StatusCode::OK);
+    assert_eq!(events.headers()[header::CONTENT_TYPE], "text/event-stream");
+    assert_eq!(events.headers()[header::CACHE_CONTROL], "no-store");
+    drop(events);
+
     let terminated = send(&router, Method::DELETE, Some(&session), Body::empty()).await;
     assert!(terminated.status().is_success());
     let expired = send(&router, Method::POST, Some(&session), Body::from(ping)).await;
     assert_eq!(expired.status(), StatusCode::NOT_FOUND);
+    let expired_stream = send(&router, Method::GET, Some(&session), Body::empty()).await;
+    assert_eq!(expired_stream.status(), StatusCode::NOT_FOUND);
 }
 
 #[test]

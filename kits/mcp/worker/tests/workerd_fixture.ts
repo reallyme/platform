@@ -43,6 +43,7 @@ export class McpSessionFixture {
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: () => crypto.randomUUID(),
       enableJsonResponse: true,
+      keepAliveMs: 25,
       onsessionclosed: () => {
         delete this.connected;
       },
