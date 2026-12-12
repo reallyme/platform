@@ -78,6 +78,7 @@ is_public_manifest() {
       ./kits/app/Cargo.toml | \
       ./kits/foundationdb/Cargo.toml | \
       ./kits/hsm/Cargo.toml | \
+      ./kits/mcp/Cargo.toml | \
       ./kits/nats/Cargo.toml | \
       ./kits/postgres/Cargo.toml | \
       ./kits/s3/Cargo.toml | \
