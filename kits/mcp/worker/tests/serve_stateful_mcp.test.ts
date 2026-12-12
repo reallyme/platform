@@ -6,13 +6,13 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { serveStatefulMcp } from '@reallyme/platform-worker-mcp';
 import {
   initSync,
   inspectMcpRequest,
   mcpDefaultRequestBytes,
   mcpMaximumRequestBytes,
 } from '../build/wasm/mcp_guard.js';
-import { serveStatefulMcp } from '../serve_stateful_mcp.ts';
 
 const guard = { inspectMcpRequest, mcpDefaultRequestBytes, mcpMaximumRequestBytes };
 initSync({

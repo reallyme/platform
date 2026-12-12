@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { type StatelessTools, serveStatelessMcp } from '@reallyme/platform-worker-mcp';
 import type { McpWorkerGuard } from '../request_guard.ts';
-import { type StatelessTools, serveStatelessMcp } from '../serve_stateless_mcp.ts';
 
 export async function serveFixture(
   request: Request,
   guard: McpWorkerGuard,
+  bodyReadTimeoutMs?: number,
 ): Promise<Readonly<{ response: Response; calls: number }>> {
   if (!request.headers.has('authorization')) {
     return {
@@ -38,6 +39,7 @@ export async function serveFixture(
   const response = await serveStatelessMcp(request, { name: 'fixture', version: '1' }, tools, {
     guard,
     allowedOrigins: ['https://console.example'],
+    ...(bodyReadTimeoutMs === undefined ? {} : { bodyReadTimeoutMs }),
   });
   return { response, calls };
 }

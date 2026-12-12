@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Stateless Streamable HTTP for MCP tools on Server Kit.
+//! Streamable HTTP for MCP tools, with stateless and opt-in session profiles.
 //!
 //! Hosts mount the returned router and attach their authentication middleware.
 //! The tool handler can read the authenticated request extensions through RMCP's
-//! request context. Use deployment-level request deadlines and concurrency limits,
-//! and disable RMCP logging so arguments and results cannot enter telemetry.
+//! request context. Configure host concurrency limits and use a tracing filter
+//! with `rmcp=off` to exclude upstream request and result tracing from telemetry.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

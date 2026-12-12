@@ -91,6 +91,15 @@ test('workerd runs the same MCP conformance cases as Server Kit', { timeout: 120
         await response.body?.cancel();
       }
     }
+    const stalled = await worker.fetch('/stalled-mcp', {
+      headers: {
+        authorization: 'Bearer conformance',
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+    });
+    assert.equal(stalled.status, 408);
+    await stalled.body?.cancel();
     await verifySession(worker);
   } finally {
     await worker?.stop();

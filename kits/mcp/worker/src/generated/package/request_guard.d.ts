@@ -13,6 +13,8 @@ export interface McpWorkerGuard {
 export interface McpWorkerOptions {
   readonly guard: McpWorkerGuard;
   readonly maxRequestBytes?: number;
+  /** Whole-body read deadline from 1 to 60,000 ms. Defaults to 30,000 ms. */
+  readonly bodyReadTimeoutMs?: number;
   /** Exact serialized HTTP(S) browser origins. Absent Origin headers may proceed. */
   readonly allowedOrigins?: readonly string[];
 }
@@ -24,6 +26,8 @@ declare const rejection: {
   contentType: [number, number, string];
   protocolVersion: [number, number, string];
   size: [number, number, string];
+  frames: [number, number, string];
+  timeout: [number, number, string];
   json: [number, number, string];
   request: [number, number, string];
   internal: [number, number, string];

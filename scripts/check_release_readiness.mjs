@@ -32,6 +32,7 @@ const {
   assertSpdxHeaders,
   assertTextPolicy,
   assertWorkflowActionsPinned,
+  assertWorkflowRunStep,
   loadTrackedFiles,
   readText,
 } = context;
@@ -75,6 +76,12 @@ assertRustReleasePolicy({
     step: "Review locked dependencies",
   },
 });
+assertWorkflowRunStep(
+  rustWorkflow,
+  "Test reallyme-mcp-kit at its MSRV",
+  "cargo +1.100.0 test --locked --package reallyme-mcp-kit --all-features",
+  rustJob,
+);
 assertRustSourcePolicy({
   roots: ["."],
   generatedPrefixes: [

@@ -3,6 +3,7 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { serveStatefulMcp } from '@reallyme/platform-worker-mcp';
 import {
   initSync,
   inspectMcpRequest,
@@ -10,7 +11,6 @@ import {
   mcpMaximumRequestBytes,
 } from '../build/wasm/mcp_guard.js';
 import wasmModule from '../build/wasm/mcp_guard_bg.wasm';
-import { serveStatefulMcp } from '../serve_stateful_mcp.ts';
 import { serveFixture } from './fixture.ts';
 
 const guard = { inspectMcpRequest, mcpDefaultRequestBytes, mcpMaximumRequestBytes };
@@ -54,11 +54,20 @@ export class McpSessionFixture {
 
 export default {
   async fetch(request: Request, env: Bindings): Promise<Response> {
-    if (new URL(request.url).pathname === '/session-mcp') {
+    const path = new URL(request.url).pathname;
+    if (path === '/session-mcp') {
       if (request.headers.get('authorization') !== 'Bearer conformance') {
         return new Response(null, { status: 401 });
       }
       return env.SESSION.getByName('conformance-owner').fetch(request);
+    }
+    if (path === '/stalled-mcp') {
+      const stalled = new Request(request.url, {
+        method: 'POST',
+        headers: request.headers,
+        body: new ReadableStream<Uint8Array>(),
+      });
+      return (await serveFixture(stalled, guard, 25)).response;
     }
     const { response, calls } = await serveFixture(request, guard);
     response.headers.set('x-fixture-calls', String(calls));

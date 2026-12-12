@@ -9,7 +9,11 @@ import {
   JSONRPCMessageSchema,
   type JSONRPCResultResponse,
 } from '@modelcontextprotocol/sdk/types.js';
+import { readBody } from './read_body.ts';
 import { RequestValidation } from './src/generated/reallyme/platform/mcp/v1/request_validation_pb.ts';
+
+const DEFAULT_BODY_READ_TIMEOUT_MS = 30_000;
+const MAXIMUM_BODY_READ_TIMEOUT_MS = 60_000;
 
 /** The generated binding from the Platform MCP request guard. */
 export interface McpWorkerGuard {
@@ -26,6 +30,8 @@ export interface McpWorkerGuard {
 export interface McpWorkerOptions {
   readonly guard: McpWorkerGuard;
   readonly maxRequestBytes?: number;
+  /** Whole-body read deadline from 1 to 60,000 ms. Defaults to 30,000 ms. */
+  readonly bodyReadTimeoutMs?: number;
   /** Exact serialized HTTP(S) browser origins. Absent Origin headers may proceed. */
   readonly allowedOrigins?: readonly string[];
 }
@@ -39,6 +45,8 @@ const rejection = {
   contentType: [415, -32000, 'Expected application/json'],
   protocolVersion: [400, -32000, 'Invalid MCP protocol version'],
   size: [413, -32000, 'Request body too large'],
+  frames: [413, -32000, 'Too many request body frames'],
+  timeout: [408, -32000, 'Request body read timed out'],
   json: [400, -32700, 'Invalid JSON'],
   request: [400, -32600, 'Invalid request'],
   internal: [500, -32603, 'Internal error'],
@@ -114,40 +122,7 @@ function checkHeaders(request: Request, options: McpWorkerOptions, profile: Prof
   if (version?.includes(',')) {
     return { status: 'rejected', response: reject('protocolVersion', profile) };
   }
-  // Preserve headers used by host admission or MCP request metadata. Only the
-  // two media headers already validated here need normalization for the SDK.
-  const headers = new Headers(request.headers);
-  headers.set('content-type', 'application/json');
-  headers.set('accept', 'application/json, text/event-stream');
-  return { status: 'accepted', version, request: new Request(request, { headers }) };
-}
-
-type Body = Readonly<{ status: 'read'; length: number }> | Readonly<{ status: 'size' | 'json' }>;
-
-async function readBody(
-  stream: ReadableStream<Uint8Array> | null,
-  bytes: Uint8Array,
-): Promise<Body> {
-  if (stream === null) return { status: 'read', length: 0 };
-  const reader = stream.getReader();
-  let length = 0;
-  try {
-    for (;;) {
-      const chunk = await reader.read();
-      if (chunk.done) return { status: 'read', length };
-      if (chunk.value.byteLength > bytes.byteLength - length) {
-        // A peer can delay stream cancellation. Let the error response finish independently.
-        void reader.cancel().catch((): undefined => undefined);
-        return { status: 'size' };
-      }
-      bytes.set(chunk.value, length);
-      length += chunk.value.byteLength;
-    }
-  } catch {
-    return { status: 'json' };
-  } finally {
-    reader.releaseLock();
-  }
+  return { status: 'accepted', version, request };
 }
 
 function inspectBody(
@@ -200,7 +175,17 @@ function inspectBody(
   }
   // Pass the original decoded object through so SDK-specific fields still reach
   // the transport. The Rust guard has already rejected ambiguous object keys.
-  return { status: 'accepted', request: header.request, message };
+  const headers = new Headers(header.request.headers);
+  headers.set('content-type', 'application/json');
+  headers.set('accept', 'application/json, text/event-stream');
+  // The SDK receives the inspected message separately. Build its request
+  // metadata without transferring or cloning the original body stream.
+  const request = new Request(header.request.url, {
+    method: header.request.method,
+    headers,
+    signal: header.request.signal,
+  });
+  return { status: 'accepted', request, message };
 }
 
 /** Run after host authentication, before passing a request to either Worker transport profile. */
@@ -215,16 +200,20 @@ export async function checkMcpRequest(
     if (request.method !== 'POST') return { status: 'accepted', request: header.request };
 
     const limit = options.maxRequestBytes ?? options.guard.mcpDefaultRequestBytes();
+    const timeout = options.bodyReadTimeoutMs ?? DEFAULT_BODY_READ_TIMEOUT_MS;
     if (
       !Number.isSafeInteger(limit) ||
       limit < 1 ||
-      limit > options.guard.mcpMaximumRequestBytes()
+      limit > options.guard.mcpMaximumRequestBytes() ||
+      !Number.isSafeInteger(timeout) ||
+      timeout < 1 ||
+      timeout > MAXIMUM_BODY_READ_TIMEOUT_MS
     ) {
       return { status: 'rejected', response: reject('internal', profile) };
     }
     const bytes = new Uint8Array(limit);
     try {
-      const body = await readBody(header.request.body, bytes);
+      const body = await readBody(header.request.body, bytes, timeout);
       if (body.status !== 'read')
         return { status: 'rejected', response: reject(body.status, profile) };
       return inspectBody(bytes.subarray(0, body.length), options, limit, profile, header);

@@ -1,15 +1,17 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use axum::http::{HeaderMap, HeaderName, Method, Uri, header, uri::Authority};
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::http::{HeaderMap, HeaderName, Method, Uri, header, request::Parts, uri::Authority};
+use rmcp::model::CallToolResult;
 use thiserror::Error;
 use url::Url;
 
+use crate::body::BodyReadTimeout;
 use crate::error::RequestError;
 use crate::limits::McpRequestLimit;
-use axum::http::request::Parts;
-use rmcp::model::CallToolResult;
-use std::sync::Arc;
 
 type InvalidArguments = dyn Fn(&Parts, &str) -> Option<CallToolResult> + Send + Sync;
 
@@ -25,8 +27,9 @@ const PROTOCOL_HEADER: &str = "mcp-protocol-version";
 #[derive(Clone, Default)]
 pub struct McpEndpointPolicy {
     pub(crate) origins: Vec<String>,
-    pub(crate) hosts: Option<Vec<String>>,
+    pub(crate) hosts: Option<Vec<Authority>>,
     pub(crate) limit: McpRequestLimit,
+    pub(crate) body_read_timeout: BodyReadTimeout,
     pub(crate) invalid_arguments: Option<Arc<InvalidArguments>>,
 }
 
@@ -75,13 +78,13 @@ impl McpEndpointPolicy {
             hosts
                 .iter()
                 .map(|host| {
-                    if host.len() > MAX_ORIGIN_BYTES
-                        || host.contains('@')
-                        || host.parse::<Authority>().is_err()
-                    {
+                    if host.len() > MAX_ORIGIN_BYTES {
                         return Err(McpPolicyError(McpPolicyErrorReason::InvalidAuthority));
                     }
-                    Ok((*host).to_owned())
+                    host.parse::<Authority>()
+                        .ok()
+                        .filter(valid_authority)
+                        .ok_or(McpPolicyError(McpPolicyErrorReason::InvalidAuthority))
                 })
                 .collect::<Result<_, _>>()?,
         );
@@ -93,6 +96,17 @@ impl McpEndpointPolicy {
     pub fn with_request_limit(mut self, limit: McpRequestLimit) -> Self {
         self.limit = limit;
         self
+    }
+
+    /// Set the whole-body read deadline. The default is 30 seconds.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed policy error outside the range of 1 millisecond to 60 seconds.
+    pub fn with_body_read_timeout(mut self, timeout: Duration) -> Result<Self, McpPolicyError> {
+        self.body_read_timeout = BodyReadTimeout::new(timeout)
+            .ok_or(McpPolicyError(McpPolicyErrorReason::InvalidBodyReadTimeout))?;
+        Ok(self)
     }
 
     /// Map unambiguous invalid arguments to a generated application failure.
@@ -168,26 +182,34 @@ impl McpEndpointPolicy {
         let authority = host
             .as_ref()
             .or(uri.authority())
+            .filter(|authority| valid_authority(authority))
             .ok_or(RequestError::Authority)?;
         let allowed = match &self.hosts {
             Some(allowed) => allowed.iter().any(|configured| {
-                configured.parse::<Authority>().is_ok_and(|configured| {
-                    configured.host().eq_ignore_ascii_case(authority.host())
-                        && configured
-                            .port_u16()
-                            .is_none_or(|port| authority.port_u16() == Some(port))
-                })
+                configured.host().eq_ignore_ascii_case(authority.host())
+                    && configured
+                        .port_u16()
+                        .is_none_or(|port| authority.port_u16() == Some(port))
             }),
             None => ["localhost", "127.0.0.1", "[::1]"]
                 .iter()
                 .any(|host| host.eq_ignore_ascii_case(authority.host())),
         };
-        if allowed && !authority.as_str().contains('@') {
+        if allowed {
             Ok(())
         } else {
             Err(RequestError::Authority)
         }
     }
+}
+
+fn valid_authority(authority: &Authority) -> bool {
+    // An out-of-range port can appear absent through port_u16(). Only allow
+    // the host-only form when there is no suffix after the parsed host.
+    !authority.as_str().contains('@')
+        && !authority.host().is_empty()
+        && (authority.host() == authority.as_str()
+            || authority.port_u16().is_some_and(|port| port != 0))
 }
 
 fn singleton(
@@ -259,4 +281,6 @@ pub enum McpPolicyErrorReason {
     InvalidAuthority,
     /// The allowlist exceeds the maximum number of entries.
     TooManyEntries,
+    /// The whole-body deadline is outside the supported range.
+    InvalidBodyReadTimeout,
 }

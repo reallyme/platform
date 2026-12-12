@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "typecheck": "tsc",
-    "lint": "biome check index.ts oauth.ts serve_stateless_mcp.ts serve_stateful_mcp.ts request_guard.ts tests",
+    "lint": "biome check index.ts oauth.ts serve_stateless_mcp.ts serve_stateful_mcp.ts request_guard.ts read_body.ts tests",
     "test": "bash ../../../scripts/build/build-mcp-worker-guard.sh && tsc --project tsconfig.test.json && mkdir -p .build/build && cp -R build/wasm .build/build/ && node --test .build/tests/*.test.js",
     "generate": "bash ../../../scripts/generation/generate-worker-mcp.sh"
   },

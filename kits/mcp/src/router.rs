@@ -94,7 +94,7 @@ where
         .disable_allowed_origins()
         .with_max_request_body_bytes(usize::try_from(policy.limit.bytes()).unwrap_or(0));
     let config = if let Some(hosts) = &policy.hosts {
-        config.with_allowed_hosts(hosts.iter().cloned())
+        config.with_allowed_hosts(hosts.iter().map(axum::http::uri::Authority::as_str))
     } else {
         config.with_allowed_hosts(["localhost", "127.0.0.1", "::1"])
     };
@@ -130,7 +130,7 @@ async fn dispatch(
         return next.run(request).await;
     }
     let (mut parts, body) = request.into_parts();
-    let body = match collect(body, policy.limit).await {
+    let body = match collect(body, policy.limit, policy.body_read_timeout).await {
         Ok(body) => body,
         Err(error) => return error.response(None, stateful),
     };

@@ -3,7 +3,7 @@
 
 [package]
 name = "reallyme-mcp-kit"
-description = "Stateless Model Context Protocol transport for ReallyMe Platform"
+description = "Streamable HTTP transport for Model Context Protocol endpoints"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,7 +17,15 @@ crate-type = ["rlib", "cdylib"]
 [features]
 default = ["native"]
 worker = ["dep:wasm-bindgen"]
-native = ["dep:axum", "dep:bytes", "dep:http-body-util", "dep:reallyme-server-kit", "dep:rmcp", "dep:url"]
+native = [
+    "dep:axum",
+    "dep:bytes",
+    "dep:http-body-util",
+    "dep:reallyme-server-kit",
+    "dep:rmcp",
+    "dep:tokio",
+    "dep:url",
+]
 
 [dependencies]
 axum = { workspace = true, optional = true }
@@ -29,13 +37,16 @@ rmcp = { workspace = true, optional = true }
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
 thiserror.workspace = true
+tokio = { workspace = true, optional = true }
 url = { workspace = true, optional = true }
-wasm-bindgen = { workspace = true, optional = true }
 zeroize.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true, optional = true }
 
 [dev-dependencies]
 futures-util.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
 tower = { workspace = true, features = ["util"] }
 
 [lints]

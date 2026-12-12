@@ -107,6 +107,9 @@ jobs:
       - name: Test reallyme-hsm-kit at its MSRV
         run: cargo +1.100.0 test --locked --package reallyme-hsm-kit --all-features
 
+      - name: Test reallyme-mcp-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-mcp-kit --all-features
+
       - name: Test reallyme-nats-kit at its MSRV
         run: cargo +1.100.0 test --locked --package reallyme-nats-kit --all-features
 

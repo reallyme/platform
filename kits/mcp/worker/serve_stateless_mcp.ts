@@ -73,26 +73,11 @@ export async function serveStatelessMcp(
         throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
       }
       const argumentsValue = params.arguments ?? emptyArguments;
-      // The catalog schema describes the app's generated wire message. The
-      // transport envelope alone cannot validate values for that operation.
-      const { properties, required, ...schema } = tool.inputSchema;
-      const validate = validator.getValidator({
-        ...schema,
-        ...(properties === undefined ? {} : { properties }),
-        ...(required === undefined ? {} : { required }),
-      });
-      if (!validate(argumentsValue).valid) {
-        const result = tools.invalidArguments?.(tool.name);
-        if (result !== undefined && result.isError === true) return safeResult(result);
+      const result = await callTool(validator, tools, tool, argumentsValue);
+      if (result === undefined) {
         throw new McpError(ErrorCode.InvalidParams, 'Invalid parameters');
       }
-      try {
-        return safeResult(await tools.call(tool.name, argumentsValue));
-      } catch {
-        // Hosts return generated domain failures as tool results. Exceptions
-        // may contain downstream response data and must not reach the client.
-        throw new McpError(ErrorCode.InternalError, 'Internal error');
-      }
+      return result;
     });
 
     const transport = new WebStandardStreamableHTTPServerTransport({
@@ -109,6 +94,33 @@ export async function serveStatelessMcp(
     }
   } catch {
     return reject('internal', 'stateless');
+  }
+}
+
+async function callTool(
+  validator: CfWorkerJsonSchemaValidator,
+  tools: StatelessTools,
+  tool: Tool,
+  argumentsValue: Readonly<Record<string, unknown>>,
+): Promise<CallToolResult | undefined> {
+  try {
+    // The catalog schema describes the application's generated wire message.
+    const { properties, required, ...schema } = tool.inputSchema;
+    const validate = validator.getValidator({
+      ...schema,
+      ...(properties === undefined ? {} : { properties }),
+      ...(required === undefined ? {} : { required }),
+    });
+    if (validate(argumentsValue).valid) {
+      return safeResult(await tools.call(tool.name, argumentsValue));
+    }
+    const result = tools.invalidArguments?.(tool.name);
+    if (result !== undefined && result.isError === true) return safeResult(result);
+    return undefined;
+  } catch {
+    // The SDK serializes exceptions from the handler. The callback and
+    // validator may throw with application data in their message or details.
+    throw new McpError(ErrorCode.InternalError, 'Internal error');
   }
 }
 
