@@ -29,6 +29,9 @@ use crate::http::{ErrorCode, JsonErrorResponse, PublicHttpError};
 const MCP: &str = "/mcp";
 const METADATA: &str = "/.well-known/oauth-protected-resource/mcp";
 const INTROSPECT: &str = "/introspect";
+const MAX_SCOPE_BYTES: usize = 1024;
+const MAX_SCOPE_NAME_BYTES: usize = 128;
+const MAX_OPERATION_SCOPES: usize = 16;
 const TOKEN_LIMIT: usize = 4096;
 const TIMEOUT: Duration = Duration::from_secs(4);
 const MAXIMUM_FORM_BYTES: usize = 16384;
@@ -50,12 +53,21 @@ pub struct McpOAuthConfig {
 
 /// Subject authenticated by the MCP resource middleware for the current request.
 #[derive(Zeroize, ZeroizeOnDrop)]
-pub struct McpOAuthSubject(Zeroizing<String>);
+pub struct McpOAuthSubject {
+    subject: Zeroizing<String>,
+    scopes: Zeroizing<String>,
+}
 
 impl McpOAuthSubject {
     /// Returns the issuer-assigned opaque identifier for host grant evaluation.
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.subject
+    }
+
+    /// Tests one exact scope from this request's introspection response.
+    /// The application must also check its own grant for the subject.
+    pub fn has_scope(&self, scope: &str) -> bool {
+        !scope.is_empty() && self.scopes.split(' ').any(|candidate| candidate == scope)
     }
 }
 
@@ -83,6 +95,7 @@ enum Denial {
 /// Stateless MCP resource gate backed by the configured ReallyMe Authn issuer.
 pub struct McpOAuth {
     config: McpOAuthConfig,
+    operation_scopes: Vec<String>,
     origin: String,
     challenge: HeaderValue,
     scope_challenge: HeaderValue,
@@ -104,6 +117,22 @@ impl McpOAuth {
         Self::build(config, Some(roots))
     }
 
+    /// Advertises a supported operation scope without requiring it for
+    /// unrelated calls. The application enforces it with `McpOAuthSubject::has_scope`.
+    pub fn with_operation_scope(mut self, scope: &str) -> Result<Self, McpOAuthConfigError> {
+        if !identifier(scope, MAX_SCOPE_NAME_BYTES)
+            || scope == self.config.scope
+            || self.operation_scopes.len() >= MAX_OPERATION_SCOPES
+            || self.operation_scopes.iter().any(|name| name == scope)
+        {
+            return Err(McpOAuthConfigError {
+                reason: ConfigReason::Identifier,
+            });
+        }
+        self.operation_scopes.push(scope.to_owned());
+        Ok(self)
+    }
+
     fn build(
         config: McpOAuthConfig,
         roots: Option<rustls::RootCertStore>,
@@ -114,7 +143,7 @@ impl McpOAuth {
         let bad_transport = |_| McpOAuthConfigError {
             reason: ConfigReason::Transport,
         };
-        if !identifier(&config.scope, 128)
+        if !identifier(&config.scope, MAX_SCOPE_NAME_BYTES)
             || !identifier(&config.client_id, 128)
             || config.client_secret.expose_secret().is_empty()
             || config.client_secret.expose_secret().len() > 512
@@ -163,6 +192,7 @@ impl McpOAuth {
         Ok(Self {
             config,
             origin,
+            operation_scopes: Vec::new(),
             challenge: missing,
             scope_challenge: insufficient,
             introspection,
@@ -263,24 +293,22 @@ impl McpOAuth {
         {
             return Err(Denial::Unauthenticated);
         }
-        if !result.scope.as_ref().is_some_and(|value| {
-            let value = value.as_str();
-            value.len() <= 1024 && value.split(' ').any(|scope| scope == self.config.scope)
-        }) {
+        let scopes = result
+            .scope
+            .take()
+            .filter(|value| value.as_str().len() <= MAX_SCOPE_BYTES)
+            .ok_or(Denial::InsufficientScope)?
+            .into_zeroizing();
+        if !scopes.split(' ').any(|scope| scope == self.config.scope) {
             return Err(Denial::InsufficientScope);
         }
-        if !result
-            .sub
-            .as_ref()
-            .is_some_and(|value| identifier(value.as_str(), 256))
-        {
-            return Err(Denial::Unauthenticated);
-        }
-        result
+        let subject = result
             .sub
             .take()
-            .map(|value| McpOAuthSubject(value.into_zeroizing()))
-            .ok_or(Denial::Unauthenticated)
+            .filter(|value| identifier(value.as_str(), 256))
+            .ok_or(Denial::Unauthenticated)?
+            .into_zeroizing();
+        Ok(McpOAuthSubject { subject, scopes })
     }
 
     fn deny(&self, denial: Denial) -> Response {
@@ -392,7 +420,10 @@ async fn resource_metadata(State(gate): State<Arc<McpOAuth>>, request: Request) 
         Json(ProtectedResourceMetadata {
             resource: gate.config.resource.as_str().to_owned(),
             authorization_servers: vec![gate.config.issuer.clone()],
-            scopes_supported: vec![gate.config.scope.clone()],
+            scopes_supported: std::iter::once(&gate.config.scope)
+                .chain(&gate.operation_scopes)
+                .cloned()
+                .collect(),
             bearer_methods_supported: vec!["header".to_owned()],
         })
         .into_response(),

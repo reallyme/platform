@@ -44,6 +44,23 @@ fn validates_active_resource_bound_bearer_and_scope() {
         .expect("subject");
     assert_eq!(subject.as_str(), "fixture-subject");
 
+    assert!(subject.has_scope("verifier.read"));
+    assert!(!subject.has_scope("verifier"));
+    assert!(!subject.has_scope("vp.session.create"));
+    assert!(!subject.has_scope(""));
+    let extended = ACTIVE.replace("openid", "vp.session.create");
+    let writer = gate
+        .validate_introspection(decode(&extended))
+        .ok()
+        .expect("writer");
+    assert!(writer.has_scope("vp.session.create"));
+    assert!(!writer.has_scope("vp.session.create verifier.read"));
+    let only_operation = ACTIVE.replace("verifier.read", "vp.session.create");
+    assert!(matches!(
+        gate.validate_introspection(decode(&only_operation)),
+        Err(Denial::InsufficientScope)
+    ));
+
     let array = ACTIVE.replace(
         r#""https://api.example/mcp""#,
         r#"["https://api.example/mcp"]"#,
@@ -96,11 +113,32 @@ fn accepts_opaque_bearer_and_rejects_duplicate_and_malformed_headers() {
     assert!(bearer(&headers).is_none());
 }
 
+#[test]
+fn operation_scopes_are_bounded_and_must_be_distinct_identifiers() {
+    for name in ["", "one two", "verifier.read", &"x".repeat(129)] {
+        assert!(gate().with_operation_scope(name).is_err());
+    }
+    let configured = gate().with_operation_scope("launch").expect("scope");
+    assert!(configured.with_operation_scope("launch").is_err());
+    let mut configured = gate();
+    for index in 0..super::MAX_OPERATION_SCOPES {
+        configured = configured
+            .with_operation_scope(&index.to_string())
+            .expect("scope");
+    }
+    assert!(configured.with_operation_scope("extra").is_err());
+}
+
 #[tokio::test]
 async fn empty_router_serves_metadata_and_validates_http2_authority() {
     let router = Router::new()
         .route("/ready", get(|| async { StatusCode::OK }))
-        .merge(gate().mount(Router::new()));
+        .merge(
+            gate()
+                .with_operation_scope("vp.session.create")
+                .expect("scope")
+                .mount(Router::new()),
+        );
     let request = Request::get(format!("https://api.example{METADATA}"))
         .version(Version::HTTP_2)
         .body(Body::empty())
@@ -111,6 +149,10 @@ async fn empty_router_serves_metadata_and_validates_http2_authority() {
     let bytes = to_bytes(response.into_body(), 8192).await.expect("body");
     let metadata: ProtectedResourceMetadata = serde_json::from_slice(&bytes).expect("metadata");
     assert_eq!(metadata.resource, RESOURCE);
+    assert_eq!(
+        metadata.scopes_supported,
+        ["verifier.read", "vp.session.create"]
+    );
     assert_eq!(metadata.authorization_servers, [ISSUER]);
 
     let router = gate().mount(Router::new().route(MCP, post(|| async { StatusCode::OK })));
