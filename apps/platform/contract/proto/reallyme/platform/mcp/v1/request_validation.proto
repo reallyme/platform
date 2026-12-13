@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.mcp.v1;
+
+// Results from the same raw request inspection on native and WebAssembly hosts.
+enum RequestValidation {
+  REQUEST_VALIDATION_UNSPECIFIED = 0;
+  REQUEST_VALIDATION_ACCEPTED = 1;
+  REQUEST_VALIDATION_MALFORMED_JSON = 2;
+  REQUEST_VALIDATION_INVALID_REQUEST = 3;
+  // The envelope has an unambiguous tool name and request ID, but its
+  // arguments contain repeated members or are not a JSON object.
+  REQUEST_VALIDATION_INVALID_TOOL_ARGUMENTS = 4;
+  REQUEST_VALIDATION_TOO_LARGE = 5;
+  REQUEST_VALIDATION_INVALID_PROTOCOL_VERSION = 6;
+}

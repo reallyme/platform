@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.example.v1;
+
+// Stable application reasons, independent of HTTP and Connect status mappings.
+// Lowercase names retain the public application error-code spellings.
+enum FailureReason {
+  FAILURE_REASON_UNSPECIFIED = 0;
+  hello_disabled = 1;
+  metric_configuration_invalid = 2;
+  deadline_exceeded = 3;
+  unconfigured = 4;
+  permission_denied = 5;
+  unavailable = 6;
+}
+
+// Encoded in transport error details so every host preserves the same reason.
+message Failure {
+  FailureReason reason = 1;
+}

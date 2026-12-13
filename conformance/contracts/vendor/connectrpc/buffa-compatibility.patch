@@ -1,0 +1,1844 @@
+diff --git a/axum.rs b/axum.rs
+index ab485de..cbd0747 100644
+--- a/axum.rs
++++ b/axum.rs
+@@ -230,6 +230,7 @@ impl ServeTls {
+         // a never-resolving signal when no graceful shutdown is configured.
+         let mut shutdown = shutdown.unwrap_or_else(|| Box::pin(std::future::pending()));
+         let graceful = GracefulShutdown::new();
++        let (stop_prefaces, preface_shutdown) = tokio::sync::watch::channel(());
+
+         loop {
+             let (stream, remote_addr) = tokio::select! {
+@@ -258,6 +259,7 @@ impl ServeTls {
+             let acceptor = acceptor.clone();
+             let router = router.clone();
+             let watcher = graceful.watcher();
++            let mut preface_shutdown = preface_shutdown.clone();
+
+             tokio::spawn(async move {
+                 let tls_stream = match tokio::time::timeout(
+@@ -318,7 +320,20 @@ impl ServeTls {
+                     .timer(TokioTimer::new())
+                     .header_read_timeout(header_read_timeout);
+                 builder.http2().timer(TokioTimer::new());
+-                let io = crate::server::DetectionTimeout::new(tls_stream, detection_deadline);
++                let io = tokio::select! {
++                    biased;
++                    _ = preface_shutdown.changed() => return,
++                    negotiated = crate::connection_preface::read_connection_preface(
++                        tls_stream,
++                        detection_deadline,
++                    ) => match negotiated {
++                        Ok(io) => io,
++                        Err(error) => {
++                            tracing::trace!(%remote_addr, %error, "Protocol detection ended");
++                            return;
++                        }
++                    }
++                };
+                 let conn = builder
+                     .serve_connection_with_upgrades(TokioIo::new(io), svc)
+                     .into_owned();
+@@ -331,6 +346,8 @@ impl ServeTls {
+         // Stop accepting before signalling the drain so no new connection
+         // sneaks in between the watcher snapshot and the listener close.
+         drop(listener);
++        // These connections have no HTTP requests yet and can close immediately.
++        stop_prefaces.send_replace(());
+         graceful.shutdown().await;
+         tracing::info!("All connections drained; shutdown complete");
+         Ok(())
+diff --git a/client/mod.rs b/client/mod.rs
+index ca8c94e..a451e12 100644
+--- a/client/mod.rs
++++ b/client/mod.rs
+@@ -99,6 +99,10 @@
+ //!
+ //! [h2 #531]: https://github.com/hyperium/h2/issues/531
+
++/// Client adapters retaining wiping response owners.
++#[path = "../../guarded_client/mod.rs"]
++pub mod guarded;
++
+ use std::collections::HashMap;
+ use std::marker::PhantomData;
+ use std::pin::Pin;
+@@ -114,6 +118,7 @@ use http_body_util::BodyExt;
+ use http_body_util::Full;
+ use http_body_util::combinators::BoxBody;
+
++use buffa::ViewLifetimeParametric;
+ use buffa::view::HasMessageView;
+ use buffa::view::MessageView;
+ use buffa::view::OwnedView;
+@@ -1671,7 +1676,7 @@ impl<Resp> UnaryResponse<Resp> {
+ /// [`OwnedView`]. Generated unary client methods always return this shape.
+ impl<V> UnaryResponse<OwnedView<V>>
+ where
+-    V: MessageView<'static>,
++    V: ViewReborrow,
+ {
+     /// Consume the response and return the fully-owned message, discarding
+     /// headers and trailers.
+@@ -1775,7 +1780,7 @@ fn decode_response_view<RespView>(
+     options: &buffa::DecodeOptions,
+ ) -> Result<OwnedView<RespView>, ConnectError>
+ where
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     match format {
+@@ -1842,8 +1847,34 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
+     Req: buffa::Message + crate::codec::JsonSerialize,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
++{
++    call_unary_with_decoder(
++        transport,
++        config,
++        spec,
++        request,
++        options,
++        decode_response_view::<RespView>,
++    )
++    .await
++}
++
++type WireDecoder<M> = fn(Bytes, CodecFormat, &buffa::DecodeOptions) -> Result<M, ConnectError>;
++
++async fn call_unary_with_decoder<T, Req, M>(
++    transport: &T,
++    config: &ClientConfig,
++    spec: Spec,
++    request: Req,
++    options: CallOptions,
++    decode: WireDecoder<M>,
++) -> Result<UnaryResponse<M>, ConnectError>
++where
++    T: ClientTransport,
++    <T::ResponseBody as Body>::Error: std::fmt::Display,
++    Req: buffa::Message + crate::codec::JsonSerialize,
+ {
+     check_client_spec(spec, StreamType::Unary, "call_unary")?;
+     let options = effective_options(config, options);
+@@ -1851,7 +1882,7 @@ where
+
+     // Encode the request body
+     let body = match config.codec_format {
+-        CodecFormat::Proto => request.encode_to_bytes(),
++        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+         CodecFormat::Json => encode_json(&request)?,
+     };
+
+@@ -1925,12 +1956,23 @@ where
+             .await
+             .map_err(|e| map_transport_send_error(e, "request failed"))?;
+
++        if spec.guarded_payload {
++            crate::guarded::admit_response(&response, false)?;
++        }
+         match config.protocol {
+             Protocol::Connect => {
+-                parse_connect_unary_response(response, config, &options, deadline).await
++                parse_connect_unary_with_decoder(
++                    response,
++                    config,
++                    &options,
++                    deadline,
++                    decode,
++                    spec.guarded_payload,
++                )
++                .await
+             }
+             Protocol::Grpc | Protocol::GrpcWeb => {
+-                parse_grpc_unary_response(response, config, &options, deadline).await
++                parse_grpc_unary_with_decoder(response, config, &options, deadline, decode).await
+             }
+         }
+     })
+@@ -1977,7 +2019,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
+     Req: buffa::Message + crate::codec::JsonSerialize,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     check_client_spec(spec, StreamType::Unary, "call_unary_get")?;
+@@ -1992,7 +2034,7 @@ where
+
+     // Encode the request body
+     let body = match config.codec_format {
+-        CodecFormat::Proto => request.encode_to_bytes(),
++        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+         CodecFormat::Json => encode_json(&request)?,
+     };
+
+@@ -2167,8 +2209,31 @@ async fn parse_connect_unary_response<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
+     B::Error: std::fmt::Display,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
++{
++    parse_connect_unary_with_decoder(
++        response,
++        config,
++        options,
++        deadline,
++        decode_response_view::<RespView>,
++        false,
++    )
++    .await
++}
++
++async fn parse_connect_unary_with_decoder<B, M>(
++    response: Response<B>,
++    config: &ClientConfig,
++    options: &CallOptions,
++    deadline: Option<std::time::Instant>,
++    decode: WireDecoder<M>,
++    response_head_checked: bool,
++) -> Result<UnaryResponse<M>, ConnectError>
++where
++    B: Body<Data = Bytes> + Send,
++    B::Error: std::fmt::Display,
+ {
+     let status = response.status();
+     if !status.is_success() {
+@@ -2269,7 +2334,9 @@ where
+     }
+
+     let expected_content_type = config.codec_format.content_type();
+-    if let Some(resp_content_type) = response.headers().get(http::header::CONTENT_TYPE) {
++    if !response_head_checked
++        && let Some(resp_content_type) = response.headers().get(http::header::CONTENT_TYPE)
++    {
+         let ct = resp_content_type.to_str().unwrap_or("");
+         if !ct.starts_with(expected_content_type) {
+             let code = if ct.starts_with(content_type::PROTO) || ct.starts_with(content_type::JSON)
+@@ -2324,9 +2391,7 @@ where
+         )));
+     }
+
+-    let message =
+-        decode_response_view::<RespView>(body, config.codec_format, &options.decode_options())
+-            .map_err(&attach)?;
++    let message = decode(body, config.codec_format, &options.decode_options()).map_err(&attach)?;
+     drop(attach);
+
+     Ok(UnaryResponse {
+@@ -2349,8 +2414,29 @@ async fn parse_grpc_unary_response<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
+     B::Error: std::fmt::Display,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
++{
++    parse_grpc_unary_with_decoder(
++        response,
++        config,
++        options,
++        deadline,
++        decode_response_view::<RespView>,
++    )
++    .await
++}
++
++async fn parse_grpc_unary_with_decoder<B, M>(
++    response: Response<B>,
++    config: &ClientConfig,
++    options: &CallOptions,
++    deadline: Option<std::time::Instant>,
++    decode: WireDecoder<M>,
++) -> Result<UnaryResponse<M>, ConnectError>
++where
++    B: Body<Data = Bytes> + Send,
++    B::Error: std::fmt::Display,
+ {
+     let status = response.status();
+     let resp_headers = response.headers().clone();
+@@ -2586,8 +2672,7 @@ where
+         ));
+     }
+
+-    let message =
+-        decode_response_view::<RespView>(data, config.codec_format, &options.decode_options())?;
++    let message = decode(data, config.codec_format, &options.decode_options())?;
+
+     Ok(UnaryResponse {
+         headers: resp_headers,
+@@ -2791,7 +2876,7 @@ enum BodyPoll {
+ pub struct ServerStream<B, RespView> {
+     headers: http::HeaderMap,
+     body: B,
+-    buf: BytesMut,
++    buf: crate::guarded::WipingBuffer,
+     encoding: Option<String>,
+     compression: CompressionRegistry,
+     codec_format: CodecFormat,
+@@ -2846,7 +2931,7 @@ impl<B, RespView> ServerStream<B, RespView>
+ where
+     B: Body<Data = Bytes> + Unpin,
+     B::Error: std::fmt::Display,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     /// Returns the response headers.
+@@ -2928,7 +3013,21 @@ where
+     /// decode/transport/deadline errors lift into a `StreamEnd` via
+     /// `From`. There is deliberately no way to exit this loop without
+     /// producing the terminal record.
++    #[allow(
++        clippy::result_large_err,
++        reason = "Keep the terminal record inline to avoid allocating on normal end of stream."
++    )]
+     async fn next_message_or_end(&mut self) -> Result<OwnedView<RespView>, StreamEnd> {
++        let data = self.next_payload_or_end().await?;
++        decode_response_view::<RespView>(data, self.codec_format, &self.decode_options())
++            .map_err(StreamEnd::from)
++    }
++
++    #[allow(
++        clippy::result_large_err,
++        reason = "Keep the terminal record inline to avoid allocating on normal end of stream."
++    )]
++    async fn next_payload_or_end(&mut self) -> Result<Bytes, StreamEnd> {
+         loop {
+             // For gRPC-Web, check for a complete trailer frame (flag 0x80)
+             // before attempting envelope decode (which would treat 0x80 as
+@@ -2971,7 +3070,7 @@ where
+                 // so signal that more data is needed.
+                 None
+             } else {
+-                Envelope::decode_with_limit(
++                Envelope::decode_wiping(
+                     &mut self.buf,
+                     self.max_message_size
+                         .unwrap_or(crate::service::DEFAULT_MAX_MESSAGE_SIZE),
+@@ -2999,12 +3098,7 @@ where
+                         .into());
+                     }
+
+-                    let msg = decode_response_view::<RespView>(
+-                        data,
+-                        self.codec_format,
+-                        &self.decode_options(),
+-                    )?;
+-                    return Ok(msg);
++                    return Ok(data);
+                 }
+                 None => match self.poll_body().await? {
+                     BodyPoll::Data => {} // loop back to try decoding again
+@@ -3165,7 +3259,7 @@ where
+                                     "response buffer exceeds limit {max_buf_size}"
+                                 )));
+                             }
+-                            self.buf.extend_from_slice(&data);
++                            self.buf.append(&data)?;
+                             return Ok(BodyPoll::Data);
+                         }
+                     } else if frame.is_trailers()
+@@ -3272,7 +3366,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
+     Req: buffa::Message + crate::codec::JsonSerialize,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     check_client_spec(spec, StreamType::ServerStream, "call_server_stream")?;
+@@ -3281,7 +3375,7 @@ where
+
+     // Encode the request body
+     let body = match config.codec_format {
+-        CodecFormat::Proto => request.encode_to_bytes(),
++        CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+         CodecFormat::Json => encode_json(&request)?,
+     };
+
+@@ -3297,9 +3391,13 @@ where
+         compression_for_encoder,
+         config.compression_policy.with_override(options.compress),
+     );
+-    let mut request_buf = bytes::BytesMut::new();
+-    tokio_util::codec::Encoder::encode(&mut encoder, body, &mut request_buf)?;
+-    let request_body = request_buf.freeze();
++    let request_body = if spec.guarded_payload {
++        Envelope::data(body).encode_wiping()?
++    } else {
++        let mut request_buf = bytes::BytesMut::new();
++        tokio_util::codec::Encoder::encode(&mut encoder, body, &mut request_buf)?;
++        request_buf.freeze()
++    };
+
+     // Compute deadline BEFORE sending, matching Go's ctx.Deadline() semantics
+     let deadline = client_deadline(options.timeout, config.protocol);
+@@ -3327,6 +3425,9 @@ where
+             .await
+             .map_err(|e| map_transport_send_error(e, "request failed"))?;
+
++        if spec.guarded_payload {
++            crate::guarded::admit_response(&response, true)?;
++        }
+         make_server_stream(
+             response,
+             config.protocol,
+@@ -3365,7 +3466,7 @@ async fn make_server_stream<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
+     B::Error: std::fmt::Display,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     let response_headers = response.headers().clone();
+@@ -3444,7 +3545,7 @@ where
+         element_memory_limit,
+         headers: response_headers,
+         body: response.into_body(),
+-        buf: BytesMut::new(),
++        buf: crate::guarded::WipingBuffer::default(),
+         encoding,
+         compression: compression.clone(),
+         codec_format,
+@@ -3548,7 +3649,7 @@ where
+         };
+
+         let msg_bytes = match this.codec_format {
+-            CodecFormat::Proto => request.encode_to_bytes(),
++            CodecFormat::Proto => crate::codec::encode_proto(&request)?,
+             CodecFormat::Json => match encode_json(&request) {
+                 Ok(bytes) => bytes,
+                 Err(err) => {
+@@ -3810,7 +3911,7 @@ impl<B, RespView> BidiRecvHalf<B, RespView>
+ where
+     B: Body<Data = Bytes> + Send + Unpin,
+     B::Error: std::fmt::Display,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     /// Receive the next response message.
+@@ -4016,7 +4117,7 @@ where
+     B: Body<Data = Bytes> + Send + Unpin,
+     B::Error: std::fmt::Display,
+     Req: buffa::Message + crate::codec::JsonSerialize,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     /// Send a request message.
+@@ -4107,7 +4208,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
+     Req: buffa::Message + crate::codec::JsonSerialize,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     check_client_spec(spec, StreamType::BidiStream, "call_bidi_stream")?;
+@@ -4249,7 +4350,7 @@ where
+     T: ClientTransport,
+     <T::ResponseBody as Body>::Error: std::fmt::Display,
+     Req: buffa::Message + crate::codec::JsonSerialize,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     check_client_spec(spec, StreamType::ClientStream, "call_client_stream")?;
+@@ -4356,7 +4457,7 @@ async fn parse_connect_client_stream_response<B, RespView>(
+ where
+     B: Body<Data = Bytes> + Send,
+     B::Error: std::fmt::Display,
+-    RespView: MessageView<'static> + Send,
++    RespView: ViewLifetimeParametric + Send,
+     RespView::Owned: buffa::Message + crate::codec::JsonDeserialize,
+ {
+     let status = response.status();
+@@ -4915,7 +5016,7 @@ where
+     B: Body<Data = Bytes>,
+     B::Error: std::fmt::Display,
+ {
+-    let mut buf = BytesMut::new();
++    let mut buf = crate::guarded::WipingBuffer::default();
+     let mut stream = std::pin::pin!(body);
+     loop {
+         match std::future::poll_fn(|cx| stream.as_mut().poll_frame(cx)).await {
+@@ -4930,7 +5031,7 @@ where
+                             format!("response body size exceeds limit {max_size}"),
+                         ));
+                     }
+-                    buf.extend_from_slice(&data);
++                    buf.append(&data)?;
+                 }
+             }
+             Some(Err(e)) => {
+@@ -4943,7 +5044,7 @@ where
+             None => break,
+         }
+     }
+-    Ok(buf.freeze())
++    Ok(buf.into_bytes())
+ }
+
+ /// Percent-decode a gRPC message string.
+@@ -6105,7 +6206,7 @@ mod tests {
+             element_memory_limit,
+             headers: http::HeaderMap::new(),
+             body: Full::new(envelope.clone()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6142,7 +6243,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6193,7 +6294,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6247,7 +6348,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body: Full::new(body.freeze()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6315,7 +6416,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: Full::new(body.freeze()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6381,7 +6482,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: Full::new(body.freeze()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6449,7 +6550,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: StreamBody::new(futures::stream::iter(frames)),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6509,7 +6610,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: StreamBody::new(futures::stream::iter(frames)),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6599,7 +6700,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6657,7 +6758,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6685,7 +6786,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body: Full::new(Bytes::new()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6731,7 +6832,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6771,7 +6872,7 @@ mod tests {
+             element_memory_limit: None,
+             headers,
+             body: Full::new(Bytes::new()),
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6808,7 +6909,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6873,7 +6974,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+@@ -6928,7 +7029,7 @@ mod tests {
+             element_memory_limit: None,
+             headers: http::HeaderMap::new(),
+             body,
+-            buf: BytesMut::new(),
++            buf: crate::guarded::WipingBuffer::default(),
+             encoding: None,
+             compression: CompressionRegistry::new(),
+             codec_format: CodecFormat::Proto,
+diff --git a/codec.rs b/codec.rs
+index 240e36a..1a593ab 100644
+--- a/codec.rs
++++ b/codec.rs
+@@ -93,7 +93,7 @@ impl<T> JsonDeserialize for T {}
+
+ /// Encode a protobuf message to binary format.
+ pub fn encode_proto<M: Message>(message: &M) -> Result<Bytes, ConnectError> {
+-    Ok(message.encode_to_bytes())
++    crate::guarded::encode_message_proto(message)
+ }
+
+ /// Decode bytes into a protobuf message under buffa's default limits.
+diff --git a/dispatcher.rs b/dispatcher.rs
+index 08d6be3..4c8e6d0 100644
+--- a/dispatcher.rs
++++ b/dispatcher.rs
+@@ -355,8 +355,8 @@ impl<A: Dispatcher, B: Dispatcher> Dispatcher for Chain<A, B> {
+ pub mod codegen {
+     use std::pin::Pin;
+
+-    use buffa::Message;
+     use buffa::view::OwnedView;
++    use buffa::{Message, ViewLifetimeParametric};
+     use bytes::Bytes;
+     use futures::Stream;
+     use futures::StreamExt;
+@@ -451,7 +451,7 @@ pub mod codegen {
+     ) -> crate::ServiceStream<crate::StreamMessage<M>>
+     where
+         M: crate::HasMessageView + JsonDeserialize + 'static,
+-        M::View<'static>: 'static,
++        M::View<'static>: ViewLifetimeParametric,
+     {
+         Box::pin(requests.map(move |r| {
+             r.and_then(|raw| {
+diff --git a/envelope.rs b/envelope.rs
+index dd950b7..5f8a0a1 100644
+--- a/envelope.rs
++++ b/envelope.rs
+@@ -5,7 +5,6 @@
+ //! - 1 byte: flags (0x00 for data, 0x02 for end-stream)
+ //! - 4 bytes: message length (big-endian uint32)
+
+-use bytes::Buf;
+ use bytes::BufMut;
+ use bytes::Bytes;
+ use bytes::BytesMut;
+@@ -152,34 +151,71 @@ impl Envelope {
+         buf: &mut BytesMut,
+         max_size: usize,
+     ) -> Result<Option<Self>, ConnectError> {
+-        if buf.len() < HEADER_SIZE {
++        let Some((flags, end)) = complete_frame(buf, max_size)? else {
+             return Ok(None);
+-        }
+-
+-        let flags = buf[0];
+-        let length = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
++        };
++        let data = buf.split_to(end).freeze().slice(HEADER_SIZE..);
++        Ok(Some(Self { flags, data }))
++    }
+
+-        // Check size limit before waiting for more data
+-        if length > max_size {
+-            return Err(ConnectError::resource_exhausted(format!(
+-                "message size {length} exceeds limit {max_size}"
+-            )));
+-        }
++    pub(crate) fn decode_bytes(
++        buf: &mut Bytes,
++        max_size: usize,
++    ) -> Result<Option<Self>, ConnectError> {
++        let Some((flags, end)) = complete_frame(buf, max_size)? else {
++            return Ok(None);
++        };
++        let data = buf.split_to(end).slice(HEADER_SIZE..);
++        Ok(Some(Self { flags, data }))
++    }
+
+-        // `saturating_add`: `length` is an untrusted u32 from the wire. On a
+-        // 32-bit target `HEADER_SIZE + length` can overflow `usize` and panic
+-        // in a debug build. Via `decode` (max_size = usize::MAX) the size check
+-        // above does not bound `length`, so saturate here. A saturated sum is
+-        // never <= buf.len(), so an over-large frame waits for more data.
+-        if buf.len() < HEADER_SIZE.saturating_add(length) {
++    pub(crate) fn decode_wiping(
++        buf: &mut crate::guarded::WipingBuffer,
++        max_size: usize,
++    ) -> Result<Option<Self>, ConnectError> {
++        let Some((flags, end)) = complete_frame(buf, max_size)? else {
+             return Ok(None);
+-        }
++        };
++        let data = crate::guarded::wiping_bytes(&buf[HEADER_SIZE..end])?;
++        buf.discard_prefix(end)?;
++        Ok(Some(Self { flags, data }))
++    }
+
+-        buf.advance(HEADER_SIZE);
+-        let data = buf.split_to(length).freeze();
++    pub(crate) fn encode_wiping(&self) -> Result<Bytes, ConnectError> {
++        let mut wire = crate::guarded::WipingBuffer::default();
++        let len = envelope_length(self.data.len())?;
++        wire.append(&[self.flags])?;
++        wire.append(&len.to_be_bytes())?;
++        wire.append(&self.data)?;
++        Ok(wire.into_bytes())
++    }
++}
+
+-        Ok(Some(Self { flags, data }))
++fn complete_frame(buf: &[u8], max_size: usize) -> Result<Option<(u8, usize)>, ConnectError> {
++    if buf.len() < HEADER_SIZE {
++        return Ok(None);
++    }
++
++    let flags = buf[0];
++    let length = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
++
++    // Check size limit before waiting for more data
++    if length > max_size {
++        return Err(ConnectError::resource_exhausted(format!(
++            "message size {length} exceeds limit {max_size}"
++        )));
++    }
++
++    // `saturating_add`: `length` is an untrusted u32 from the wire. On a
++    // 32-bit target `HEADER_SIZE + length` can overflow `usize` and panic
++    // in a debug build. Via `decode` (max_size = usize::MAX) the size check
++    // above does not bound `length`, so saturate here. A saturated sum is
++    // never <= buf.len(), so an over-large frame waits for more data.
++    let end = HEADER_SIZE.saturating_add(length);
++    if buf.len() < end {
++        return Ok(None);
+     }
++    Ok(Some((flags, end)))
+ }
+
+ /// Decoder for Connect envelope-framed messages on a streaming request.
+diff --git a/handler.rs b/handler.rs
+index 2aee4ae..a00f914 100644
+--- a/handler.rs
++++ b/handler.rs
+@@ -25,9 +25,9 @@
+ use std::pin::Pin;
+ use std::sync::Arc;
+
+-use buffa::Message;
+ use buffa::view::MessageView;
+ use buffa::view::OwnedView;
++use buffa::{Message, ViewLifetimeParametric};
+ use bytes::Bytes;
+ use futures::Stream;
+
+@@ -687,7 +687,7 @@ pub(crate) fn decode_request_view<ReqView>(
+     options: &buffa::DecodeOptions,
+ ) -> Result<OwnedView<ReqView>, ConnectError>
+ where
+-    ReqView: MessageView<'static> + Send,
++    ReqView: ViewLifetimeParametric + Send,
+     ReqView::Owned: Message + JsonDeserialize,
+ {
+     let body = request_proto_bytes::<ReqView::Owned>(request, format)?;
+@@ -757,8 +757,30 @@ where
+ /// from the request) without surfacing in the trait object boundary.
+ pub trait ViewHandler<ReqView>: Send + Sync + 'static
+ where
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+ {
++    /// Whether this handler admits the negotiated codec. Checked before
++    /// decoding so an unsupported codec cannot materialize a request first.
++    fn supports_codec(&self, _codec: CodecFormat) -> bool {
++        true
++    }
++
++    #[doc(hidden)]
++    fn call_wire(
++        &self,
++        ctx: RequestContext,
++        wire: Bytes,
++        format: CodecFormat,
++    ) -> BoxFuture<'static, Result<EncodedResponse, ConnectError>>
++    where
++        ReqView::Owned: Message + JsonDeserialize,
++    {
++        match decode_request_view::<ReqView>(wire, format, ctx.decode_options()) {
++            Ok(request) => self.call(ctx, request, format),
++            Err(error) => Box::pin(async { Err(error) }),
++        }
++    }
++
+     /// Handle a unary RPC request with a zero-copy view, encoding the
+     /// response in `format`.
+     fn call(
+@@ -785,7 +807,7 @@ impl<F, Fut, ReqView> ViewHandler<ReqView> for FnViewHandler<F>
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>, CodecFormat) -> Fut + Send + Sync + 'static,
+     Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+ {
+     fn call(
+         &self,
+@@ -808,7 +830,7 @@ pub fn view_handler_fn<F, Fut, ReqView>(f: F) -> FnViewHandler<F>
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>, CodecFormat) -> Fut + Send + Sync + 'static,
+     Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+ {
+     FnViewHandler::new(f)
+ }
+@@ -817,7 +839,7 @@ where
+ pub(crate) struct UnaryViewHandlerWrapper<H, ReqView>
+ where
+     H: ViewHandler<ReqView>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+ {
+     handler: Arc<H>,
+@@ -827,7 +849,7 @@ where
+ impl<H, ReqView> UnaryViewHandlerWrapper<H, ReqView>
+ where
+     H: ViewHandler<ReqView>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+ {
+     pub fn new(handler: H) -> Self {
+@@ -841,7 +863,7 @@ where
+ impl<H, ReqView> ErasedHandler for UnaryViewHandlerWrapper<H, ReqView>
+ where
+     H: ViewHandler<ReqView>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+ {
+     fn call_erased(
+@@ -852,13 +874,16 @@ where
+     ) -> BoxFuture<'static, Result<EncodedResponse, ConnectError>> {
+         let handler = Arc::clone(&self.handler);
+         Box::pin(async move {
++            if !handler.supports_codec(format) {
++                return Err(ConnectError::unimplemented(
++                    "guarded transport requires the protobuf codec",
++                ));
++            }
+             // The cache stores owned messages, not views, so it can't help
+             // here. `encoded()` is the wire bytes — a cheap `Bytes` clone
+             // unless an interceptor replaced the body, in which case it
+             // re-encodes the replacement.
+-            let req =
+-                decode_request_view::<ReqView>(request.encoded()?, format, ctx.decode_options())?;
+-            handler.call(ctx, req, format).await
++            handler.call_wire(ctx, request.encoded()?, format).await
+         })
+     }
+
+@@ -870,15 +895,37 @@ where
+ /// Trait for server streaming RPC handlers using zero-copy request views.
+ pub trait ViewStreamingHandler<ReqView, Res>: Send + Sync + 'static
+ where
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     Res: Message + Send + 'static,
+ {
++    /// Whether this handler admits the negotiated codec. Checked before
++    /// decoding so an unsupported codec cannot materialize a request first.
++    fn supports_codec(&self, _codec: CodecFormat) -> bool {
++        true
++    }
++
+     /// The stream item type. Typically `Res` itself; may be
+     /// [`PreEncoded`](crate::PreEncoded) or
+     /// [`MaybeBorrowed`](crate::MaybeBorrowed) for handlers that encode
+     /// borrowing views per item.
+     type Item: Encodable<Res> + Send + 'static;
+
++    #[doc(hidden)]
++    fn call_wire(
++        &self,
++        ctx: RequestContext,
++        wire: Bytes,
++        format: CodecFormat,
++    ) -> BoxFuture<'static, ServiceResult<ServiceStream<Self::Item>>>
++    where
++        ReqView::Owned: Message + JsonDeserialize,
++    {
++        match decode_request_view::<ReqView>(wire, format, ctx.decode_options()) {
++            Ok(request) => self.call(ctx, request),
++            Err(error) => Box::pin(async { Err(error) }),
++        }
++    }
++
+     /// Handle a server streaming RPC request with a zero-copy view.
+     fn call(
+         &self,
+@@ -903,7 +950,7 @@ impl<F, Fut, ReqView, Res, B> ViewStreamingHandler<ReqView, Res> for FnViewStrea
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>) -> Fut + Send + Sync + 'static,
+     Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     Res: Message + Send + 'static,
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -924,7 +971,7 @@ pub fn view_streaming_handler_fn<F, Fut, ReqView, Res, B>(f: F) -> FnViewStreami
+ where
+     F: Fn(RequestContext, OwnedView<ReqView>) -> Fut + Send + Sync + 'static,
+     Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     Res: Message + Send + 'static,
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -935,7 +982,7 @@ where
+ pub(crate) struct ServerStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
+     H: ViewStreamingHandler<ReqView, Res>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+     Res: Message + Send + 'static,
+ {
+@@ -946,7 +993,7 @@ where
+ impl<H, ReqView, Res> ServerStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
+     H: ViewStreamingHandler<ReqView, Res>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+     Res: Message + Send + 'static,
+ {
+@@ -961,7 +1008,7 @@ where
+ impl<H, ReqView, Res> ErasedStreamingHandler for ServerStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
+     H: ViewStreamingHandler<ReqView, Res>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+     Res: Message + Send + 'static,
+ {
+@@ -973,8 +1020,12 @@ where
+     ) -> StreamingHandlerResult {
+         let handler = Arc::clone(&self.handler);
+         Box::pin(async move {
+-            let req = decode_request_view::<ReqView>(request, format, ctx.decode_options())?;
+-            let resp = handler.call(ctx, req).await?;
++            if !handler.supports_codec(format) {
++                return Err(ConnectError::unimplemented(
++                    "guarded transport requires the protobuf codec",
++                ));
++            }
++            let resp = handler.call_wire(ctx, request, format).await?;
+             Ok(resp.map_body(|s| encode_body_stream(s, format)))
+         })
+     }
+@@ -985,7 +1036,7 @@ where
+ /// `call` returns the response **already encoded**; see [`ViewHandler`].
+ pub trait ViewClientStreamingHandler<ReqView>: Send + Sync + 'static
+ where
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+ {
+     /// Handle a client streaming RPC request with zero-copy view items,
+     /// encoding the response in `format`.
+@@ -1016,7 +1067,7 @@ where
+         + Sync
+         + 'static,
+     Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+ {
+     fn call(
+         &self,
+@@ -1037,7 +1088,7 @@ where
+         + Sync
+         + 'static,
+     Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+ {
+     FnViewClientStreamingHandler::new(f)
+ }
+@@ -1046,7 +1097,7 @@ where
+ pub(crate) struct ClientStreamingViewHandlerWrapper<H, ReqView>
+ where
+     H: ViewClientStreamingHandler<ReqView>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+ {
+     handler: Arc<H>,
+@@ -1056,7 +1107,7 @@ where
+ impl<H, ReqView> ClientStreamingViewHandlerWrapper<H, ReqView>
+ where
+     H: ViewClientStreamingHandler<ReqView>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+ {
+     pub fn new(handler: H) -> Self {
+@@ -1070,7 +1121,7 @@ where
+ impl<H, ReqView> ErasedClientStreamingHandler for ClientStreamingViewHandlerWrapper<H, ReqView>
+ where
+     H: ViewClientStreamingHandler<ReqView>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+ {
+     fn call_erased(
+@@ -1097,7 +1148,7 @@ where
+ /// Trait for bidi streaming RPC handlers using zero-copy request views.
+ pub trait ViewBidiStreamingHandler<ReqView, Res>: Send + Sync + 'static
+ where
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     Res: Message + Send + 'static,
+ {
+     /// The stream item type. Typically `Res` itself; may be
+@@ -1131,7 +1182,7 @@ impl<F, Fut, ReqView, Res, B> ViewBidiStreamingHandler<ReqView, Res>
+ where
+     F: Fn(RequestContext, ServiceStream<OwnedView<ReqView>>) -> Fut + Send + Sync + 'static,
+     Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     Res: Message + Send + 'static,
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -1154,7 +1205,7 @@ pub fn view_bidi_streaming_handler_fn<F, Fut, ReqView, Res, B>(
+ where
+     F: Fn(RequestContext, ServiceStream<OwnedView<ReqView>>) -> Fut + Send + Sync + 'static,
+     Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     Res: Message + Send + 'static,
+     B: Encodable<Res> + Send + 'static,
+ {
+@@ -1165,7 +1216,7 @@ where
+ pub(crate) struct BidiStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
+     H: ViewBidiStreamingHandler<ReqView, Res>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+     Res: Message + Send + 'static,
+ {
+@@ -1176,7 +1227,7 @@ where
+ impl<H, ReqView, Res> BidiStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
+     H: ViewBidiStreamingHandler<ReqView, Res>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+     Res: Message + Send + 'static,
+ {
+@@ -1192,7 +1243,7 @@ impl<H, ReqView, Res> ErasedBidiStreamingHandler
+     for BidiStreamingViewHandlerWrapper<H, ReqView, Res>
+ where
+     H: ViewBidiStreamingHandler<ReqView, Res>,
+-    ReqView: MessageView<'static> + Send + Sync + 'static,
++    ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+     ReqView::Owned: Message + JsonDeserialize,
+     Res: Message + Send + 'static,
+ {
+diff --git a/lib.rs b/lib.rs
+index 85e7c2f..2ed4eac 100644
+--- a/lib.rs
++++ b/lib.rs
+@@ -194,12 +194,16 @@ where
+
+ // Core modules (always available)
+ pub mod codec;
++
+ pub mod compression;
+ pub mod deadline;
+ pub mod dispatcher;
+ pub mod envelope;
+ pub mod error;
+ pub(crate) mod grpc_status;
++/// Cleanup-aware request, response, and router adapters.
++#[path = "../guarded/mod.rs"]
++pub mod guarded;
+ pub mod handler;
+ pub mod interceptor;
+ pub mod payload;
+@@ -217,6 +221,10 @@ pub(crate) mod test_budget;
+ // Optional: HTTP client
+ pub mod client;
+
++#[cfg(feature = "server")]
++#[path = "../connection_preface.rs"]
++mod connection_preface;
++
+ // Optional: Standalone hyper-based server
+ #[cfg(feature = "server")]
+ #[cfg_attr(docsrs, doc(cfg(feature = "server")))]
+diff --git a/payload.rs b/payload.rs
+index 9f7209f..33a18fb 100644
+--- a/payload.rs
++++ b/payload.rs
+@@ -24,8 +24,8 @@ use std::any::Any;
+ use std::fmt;
+ use std::sync::OnceLock;
+
+-use buffa::Message;
+-use buffa::view::{MessageView, OwnedView};
++use buffa::view::OwnedView;
++use buffa::{Message, ViewLifetimeParametric};
+ use bytes::Bytes;
+
+ use crate::codec::{
+@@ -424,7 +424,7 @@ impl Payload {
+     ///   buffa's defaults rather than these limits for the same reason.
+     pub fn view<V>(&self) -> Result<OwnedView<V>, ConnectError>
+     where
+-        V: MessageView<'static>,
++        V: ViewLifetimeParametric,
+     {
+         if let Some(replaced) = &self.replaced {
+             // A replacement was just encoded from a message this process
+diff --git a/request.rs b/request.rs
+index c4b7a9e..ecd033f 100644
+--- a/request.rs
++++ b/request.rs
+@@ -11,6 +11,7 @@
+ //! middleware sees; `ServiceRequest` is what a service trait implementation
+ //! receives after decoding.
+
++use buffa::ViewLifetimeParametric;
+ use buffa::view::MessageView;
+ use buffa::view::OwnedView;
+ use bytes::Bytes;
+@@ -137,7 +138,10 @@ impl<'a, Req: HasMessageView> ServiceRequest<'a, Req> {
+     /// decodes the view from exactly these bytes before constructing the
+     /// `ServiceRequest`.
+     #[must_use]
+-    pub fn to_owned_view(&self) -> OwnedView<Req::View<'static>> {
++    pub fn to_owned_view(&self) -> OwnedView<Req::View<'static>>
++    where
++        Req::View<'static>: ViewLifetimeParametric,
++    {
+         OwnedView::decode(self.body.clone())
+             .expect("ServiceRequest body was already view-decoded by the dispatch glue")
+     }
+diff --git a/response.rs b/response.rs
+index 3b3bbf5..94306bc 100644
+--- a/response.rs
++++ b/response.rs
+@@ -706,7 +706,7 @@ pub trait Encodable<M> {
+ impl<M: Message + JsonSerialize> Encodable<M> for M {
+     fn encode(&self, codec: CodecFormat) -> Result<Bytes, ConnectError> {
+         match codec {
+-            CodecFormat::Proto => Ok(self.encode_to_bytes()),
++            CodecFormat::Proto => crate::codec::encode_proto(self),
+             CodecFormat::Json => encode_json(self),
+         }
+     }
+diff --git a/router.rs b/router.rs
+index fc4f9b0..348c658 100644
+--- a/router.rs
++++ b/router.rs
+@@ -7,7 +7,7 @@ use std::sync::Arc;
+
+ use buffa::Message;
+
+-use buffa::view::MessageView;
++use buffa::ViewLifetimeParametric;
+
+ use crate::codec::{JsonDeserialize, JsonSerialize};
+ use crate::handler::BidiStreamingHandler;
+@@ -506,7 +506,7 @@ impl Router {
+     pub fn route_view<H, ReqView>(self, service_name: &str, method_name: &str, handler: H) -> Self
+     where
+         H: ViewHandler<ReqView>,
+-        ReqView: MessageView<'static> + Send + Sync + 'static,
++        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+         ReqView::Owned: Message + JsonDeserialize,
+     {
+         self.route_view_internal(service_name, method_name, handler, false)
+@@ -522,7 +522,7 @@ impl Router {
+     ) -> Self
+     where
+         H: ViewHandler<ReqView>,
+-        ReqView: MessageView<'static> + Send + Sync + 'static,
++        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+         ReqView::Owned: Message + JsonDeserialize,
+     {
+         self.route_view_internal(service_name, method_name, handler, true)
+@@ -538,7 +538,7 @@ impl Router {
+     ) -> Self
+     where
+         H: ViewHandler<ReqView>,
+-        ReqView: MessageView<'static> + Send + Sync + 'static,
++        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+         ReqView::Owned: Message + JsonDeserialize,
+     {
+         let path = format!("{service_name}/{method_name}");
+@@ -564,7 +564,7 @@ impl Router {
+     ) -> Self
+     where
+         H: ViewStreamingHandler<ReqView, Res>,
+-        ReqView: MessageView<'static> + Send + Sync + 'static,
++        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+         ReqView::Owned: Message + JsonDeserialize,
+         Res: Message + Send + 'static,
+     {
+@@ -591,7 +591,7 @@ impl Router {
+     ) -> Self
+     where
+         H: ViewClientStreamingHandler<ReqView>,
+-        ReqView: MessageView<'static> + Send + Sync + 'static,
++        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+         ReqView::Owned: Message + JsonDeserialize,
+     {
+         let path = format!("{service_name}/{method_name}");
+@@ -616,7 +616,7 @@ impl Router {
+     ) -> Self
+     where
+         H: ViewBidiStreamingHandler<ReqView, Res>,
+-        ReqView: MessageView<'static> + Send + Sync + 'static,
++        ReqView: ViewLifetimeParametric + Send + Sync + 'static,
+         ReqView::Owned: Message + JsonDeserialize,
+         Res: Message + Send + 'static,
+     {
+diff --git a/server.rs b/server.rs
+index bb4d8dc..04d5807 100644
+--- a/server.rs
++++ b/server.rs
+@@ -1487,6 +1487,35 @@ async fn serve_accepted_stream<D, S>(
+     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+ {
+     tracing::trace!(remote_addr = %peer.addr, "Accepted new connection");
++    let accepted_at = tokio::time::Instant::now();
++    let (detection_deadline, header_read_timeout) = header_read_bounds(header_read_timeout);
++    // A peer that has yet to select a protocol has no requests to drain.
++    // Close it on shutdown or retirement without waiting for more input.
++    let preface_deadline = [
++        detection_deadline,
++        retirement
++            .age
++            .and_then(|age| accepted_at.checked_add(age.max_age)),
++        retirement
++            .idle
++            .and_then(|idle| accepted_at.checked_add(idle.idle)),
++    ]
++    .into_iter()
++    .flatten()
++    .min();
++    let io = tokio::select! {
++        biased;
++        _ = global_shutdown_future(global_shutdown.clone()) => return,
++        negotiated = crate::connection_preface::read_connection_preface(io, preface_deadline) => {
++            match negotiated {
++                Ok(io) => io,
++                Err(error) => {
++                    log_connection_result(peer.addr, Err(error));
++                    return;
++                }
++            }
++        }
++    };
+
+     // In-flight accounting is only needed when idle reaping is enabled; when it
+     // is off there is no per-request bookkeeping overhead.
+@@ -1532,7 +1561,6 @@ async fn serve_accepted_stream<D, S>(
+         }
+     });
+
+-    let (detection_deadline, header_read_timeout) = header_read_bounds(header_read_timeout);
+     let mut builder = AutoBuilder::new(TokioExecutor::new());
+     // A timer is required for hyper's header read timeout (and any other
+     // time-based connection behaviour) to take effect; without it the
+@@ -1544,7 +1572,6 @@ async fn serve_accepted_stream<D, S>(
+         .header_read_timeout(header_read_timeout);
+     configure_http2(&mut builder, http2);
+
+-    let io = DetectionTimeout::new(io, detection_deadline);
+     let conn = builder.serve_connection(TokioIo::new(io), svc).into_owned();
+     serve_connection_with_lifecycle(
+         conn,
+@@ -1553,6 +1580,7 @@ async fn serve_accepted_stream<D, S>(
+         retirement.age,
+         retirement.idle.zip(activity),
+         request_retire,
++        accepted_at,
+     )
+     .await;
+ }
+@@ -1623,6 +1651,7 @@ fn serve_connection_with_lifecycle<C>(
+     connection_age: Option<ConnectionAgeConfig>,
+     connection_idle: Option<(IdleConfig, Arc<ConnectionActivity>)>,
+     request_retire: Option<(watch::Receiver<bool>, Duration)>,
++    accepted_at: tokio::time::Instant,
+ ) -> ConnectionLifecycle<C>
+ where
+     C: GracefulConnection,
+@@ -1632,13 +1661,18 @@ where
+         conn: Box::pin(conn),
+         remote_addr,
+         global_shutdown: global_shutdown_future(global_shutdown),
+-        age: connection_age.map(|config| (Box::pin(tokio::time::sleep(config.max_age)), config)),
++        age: connection_age.map(|config| {
++            let remaining = config.max_age.saturating_sub(accepted_at.elapsed());
++            (Box::pin(tokio::time::sleep(remaining)), config)
++        }),
+         idle: connection_idle.map(|(config, activity)| {
+             let armed_epoch = activity.snapshot().1;
+             IdleTracker {
+                 config,
+                 activity,
+-                timer: Box::pin(tokio::time::sleep(config.idle)),
++                timer: Box::pin(tokio::time::sleep(
++                    config.idle.saturating_sub(accepted_at.elapsed()),
++                )),
+                 armed_epoch,
+             }
+         }),
+@@ -1846,7 +1880,7 @@ fn log_connection_result<E: std::fmt::Display>(remote_addr: SocketAddr, result:
+ /// header-read timeout to give hyper, for a configured `timeout`.
+ ///
+ /// Zero disables both bounds, as does a timeout too long to add to the
+-/// clock, which would panic hyper and [`DetectionTimeout`].
++/// clock, which would panic the HTTP header timer.
+ pub(crate) fn header_read_bounds(
+     timeout: Option<Duration>,
+ ) -> (Option<tokio::time::Instant>, Option<Duration>) {
+@@ -1856,139 +1890,6 @@ pub(crate) fn header_read_bounds(
+     (deadline, deadline.and(timeout))
+ }
+
+-/// The error [`DetectionTimeout`] fails a read with, inside an
+-/// [`std::io::Error`] of kind `TimedOut`.
+-#[derive(Debug)]
+-struct DetectionTimedOut;
+-
+-impl std::fmt::Display for DetectionTimedOut {
+-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+-        f.write_str("header read timeout expired before the peer chose HTTP/1.1 or HTTP/2")
+-    }
+-}
+-
+-impl std::error::Error for DetectionTimedOut {}
+-
+-/// The bytes an HTTP/2 client sends first (RFC 9113 §3.4).
+-const H2_PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
+-
+-/// An accepted stream whose reads fail once a deadline passes before the
+-/// peer has sent enough to pick HTTP/1.1 or HTTP/2.
+-///
+-/// hyper-util's auto connection reads until the bytes stop matching
+-/// [`H2_PREFACE`], the whole preface has arrived, or the peer closes, and has
+-/// no timer while it does; hyper's header-read timeout starts only after
+-/// that. This wrapper applies the same test to what the auto connection
+-/// reads and, once the protocol is picked, passes reads through untouched.
+-/// The test follows `ReadVersion::poll` in hyper-util 0.1.20's
+-/// `server::conn::auto`. If hyper-util picks a protocol where this wrapper
+-/// does not, `header_read_timeout_hands_over_to_hyper_after_detection` and
+-/// `header_read_timeout_leaves_idle_http2_connections_open` fail.
+-pub(crate) struct DetectionTimeout<I> {
+-    io: I,
+-    detection: Option<Detection>,
+-}
+-
+-struct Detection {
+-    /// How many bytes of [`H2_PREFACE`] have arrived so far.
+-    matched: usize,
+-    deadline: tokio::time::Instant,
+-    /// Created on the first read that has to wait.
+-    sleep: Option<Pin<Box<tokio::time::Sleep>>>,
+-}
+-
+-impl<I> DetectionTimeout<I> {
+-    pub(crate) fn new(io: I, deadline: Option<tokio::time::Instant>) -> Self {
+-        Self {
+-            io,
+-            detection: deadline.map(|deadline| Detection {
+-                matched: 0,
+-                deadline,
+-                sleep: None,
+-            }),
+-        }
+-    }
+-}
+-
+-impl Detection {
+-    /// Record bytes the auto connection read; returns whether it has now
+-    /// picked a protocol. An empty read is the peer closing, which the auto
+-    /// connection treats as HTTP/1.1.
+-    fn observe(&mut self, read: &[u8]) -> bool {
+-        let rest = &H2_PREFACE[self.matched..];
+-        if read.is_empty() || read.len() >= rest.len() || !rest.starts_with(read) {
+-            return true;
+-        }
+-        self.matched += read.len();
+-        false
+-    }
+-}
+-
+-impl<I: tokio::io::AsyncRead + Unpin> tokio::io::AsyncRead for DetectionTimeout<I> {
+-    fn poll_read(
+-        mut self: Pin<&mut Self>,
+-        cx: &mut Context<'_>,
+-        buf: &mut tokio::io::ReadBuf<'_>,
+-    ) -> Poll<std::io::Result<()>> {
+-        let this = &mut *self;
+-        let Some(detection) = &mut this.detection else {
+-            return Pin::new(&mut this.io).poll_read(cx, buf);
+-        };
+-        let start = buf.filled().len();
+-        match Pin::new(&mut this.io).poll_read(cx, buf) {
+-            Poll::Ready(Ok(())) => {
+-                if detection.observe(&buf.filled()[start..]) {
+-                    this.detection = None;
+-                }
+-                Poll::Ready(Ok(()))
+-            }
+-            Poll::Ready(Err(err)) => Poll::Ready(Err(err)),
+-            Poll::Pending => {
+-                let deadline = detection.deadline;
+-                let sleep = detection
+-                    .sleep
+-                    .get_or_insert_with(|| Box::pin(tokio::time::sleep_until(deadline)));
+-                std::task::ready!(sleep.as_mut().poll(cx));
+-                this.detection = None;
+-                Poll::Ready(Err(std::io::Error::new(
+-                    std::io::ErrorKind::TimedOut,
+-                    DetectionTimedOut,
+-                )))
+-            }
+-        }
+-    }
+-}
+-
+-impl<I: tokio::io::AsyncWrite + Unpin> tokio::io::AsyncWrite for DetectionTimeout<I> {
+-    fn poll_write(
+-        mut self: Pin<&mut Self>,
+-        cx: &mut Context<'_>,
+-        buf: &[u8],
+-    ) -> Poll<std::io::Result<usize>> {
+-        Pin::new(&mut self.io).poll_write(cx, buf)
+-    }
+-
+-    fn poll_write_vectored(
+-        mut self: Pin<&mut Self>,
+-        cx: &mut Context<'_>,
+-        bufs: &[std::io::IoSlice<'_>],
+-    ) -> Poll<std::io::Result<usize>> {
+-        Pin::new(&mut self.io).poll_write_vectored(cx, bufs)
+-    }
+-
+-    fn is_write_vectored(&self) -> bool {
+-        self.io.is_write_vectored()
+-    }
+-
+-    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+-        Pin::new(&mut self.io).poll_flush(cx)
+-    }
+-
+-    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+-        Pin::new(&mut self.io).poll_shutdown(cx)
+-    }
+-}
+-
+ fn jitter_connection_age(age: Duration, sample: u64) -> Duration {
+     if age.is_zero() {
+         return age;
+@@ -2808,27 +2709,6 @@ mod tests {
+         (conn, client)
+     }
+
+-    #[test]
+-    fn detection_ends_where_the_auto_connection_picks_a_protocol() {
+-        fn reads(chunks: &[&[u8]]) -> Vec<bool> {
+-            let mut detection = DetectionTimeout::new((), Some(tokio::time::Instant::now()))
+-                .detection
+-                .unwrap();
+-            chunks.iter().map(|read| detection.observe(read)).collect()
+-        }
+-        assert_eq!(reads(&[b"P", b"RI * ", b"HTTP"]), [false; 3]);
+-        assert_eq!(
+-            reads(&[b"PRI * HTTP/2.0\r\n", b"\r\nSM\r\n\r\n"]),
+-            [false, true]
+-        );
+-        assert_eq!(reads(&[H2_PREFACE]), [true]);
+-        assert_eq!(reads(&[b"GET "]), [true]);
+-        assert_eq!(reads(&[b"PRI", b" X"]), [false, true]);
+-        assert_eq!(reads(&[b"POST"]), [true]);
+-        assert_eq!(reads(&[b"PRI", b""]), [false, true]);
+-        assert_eq!(reads(&[b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\nX"]), [true]);
+-    }
+-
+     /// A peer that sends nothing, or only part of the HTTP/2 preface, is
+     /// closed when the header-read timeout expires, even if it keeps sending
+     /// preface bytes.
+@@ -2849,11 +2729,12 @@ mod tests {
+
+         let (conn, mut client) = serve_in_memory(Some(TIMEOUT));
+         let started = tokio::time::Instant::now();
+-        for byte in &H2_PREFACE[..3] {
++        let preface = b"PRI ";
++        for byte in &preface[..3] {
+             client.write_all(&[*byte]).await.unwrap();
+             tokio::time::sleep(TIMEOUT / 3 - Duration::from_millis(1)).await;
+         }
+-        client.write_all(&H2_PREFACE[3..4]).await.unwrap();
++        client.write_all(&preface[3..]).await.unwrap();
+         tokio::time::timeout(Duration::from_secs(3600), conn)
+             .await
+             .expect("trickling peer was never closed")
+@@ -3453,7 +3334,8 @@ mod tests {
+     /// Parse a SETTINGS frame payload (6-byte id/value entries) for the
+     /// `MAX_CONCURRENT_STREAMS` value.
+     fn parse_max_concurrent_streams(payload: &[u8]) -> Option<u32> {
+-        payload.chunks_exact(6).find_map(|entry| {
++        let (entries, _) = payload.as_chunks::<6>();
++        entries.iter().find_map(|entry| {
+             let id = u16::from_be_bytes([entry[0], entry[1]]);
+             (id == SETTINGS_MAX_CONCURRENT_STREAMS_ID)
+                 .then(|| u32::from_be_bytes([entry[2], entry[3], entry[4], entry[5]]))
+@@ -3985,7 +3867,7 @@ mod tests {
+         let _ = Server::new(Router::new()).with_max_connection_idle(Duration::ZERO);
+     }
+
+-    #[tokio::test(start_paused = true)]
++    #[tokio::test]
+     async fn max_connection_idle_reaps_quiet_connection() {
+         let bound = Server::bind("127.0.0.1:0")
+             .await
+@@ -4015,6 +3897,10 @@ mod tests {
+         let (resp, _) = send_request.send_request(req, true).unwrap();
+         resp.await.unwrap();
+
++        // Loopback readiness is driven by the OS. Pause only after the
++        // first response so startup cannot auto-advance the idle timer.
++        tokio::time::pause();
++
+         // The request fell inside the first idle window, so that window resets
+         // rather than reaping: the connection must survive it.
+         tokio::time::advance(Duration::from_secs(11)).await;
+diff --git a/service.rs b/service.rs
+index f84b62d..8bbbe9e 100644
+--- a/service.rs
++++ b/service.rs
+@@ -287,23 +287,21 @@ where
+     B: Body<Data = Bytes> + Send + 'static,
+     B::Error: std::error::Error + Send + Sync + 'static,
+ {
+-    match http_body_util::Limited::new(body, limit).collect().await {
+-        Ok(collected) => Ok(collected.to_bytes()),
+-        Err(err) => {
+-            if err
+-                .downcast_ref::<http_body_util::LengthLimitError>()
+-                .is_some()
+-            {
+-                Err(ConnectError::resource_exhausted(format!(
+-                    "request body size exceeds limit {limit}"
+-                )))
++    let mut body = std::pin::pin!(http_body_util::Limited::new(body, limit));
++    let mut wire = crate::guarded::WipingBuffer::default();
++    while let Some(frame) = body.as_mut().frame().await {
++        let frame = frame.map_err(|err| {
++            if err.is::<http_body_util::LengthLimitError>() {
++                ConnectError::resource_exhausted(format!("request body size exceeds limit {limit}"))
+             } else {
+-                Err(ConnectError::internal(format!(
+-                    "failed to read request body: {err}"
+-                )))
++                ConnectError::internal("failed to read request body")
+             }
++        })?;
++        if let Ok(data) = frame.into_data() {
++            wire.append(&data)?;
+         }
+     }
++    Ok(wire.into_bytes())
+ }
+
+ /// Run a request future within an absolute server-side deadline.
+@@ -1124,6 +1122,7 @@ struct BatchingEnvelopeStream {
+     ///
+     /// [`EnvelopeEncoder::encode_chained`]: crate::envelope::EnvelopeEncoder::encode_chained
+     pending_segments: VecDeque<Bytes>,
++    guarded_payload: bool,
+     /// Fused-done flag.
+     done: bool,
+ }
+@@ -1144,10 +1143,16 @@ impl BatchingEnvelopeStream {
+             finalizer,
+             pending_final: None,
+             pending_segments: VecDeque::new(),
++            guarded_payload: false,
+             done: false,
+         }
+     }
+
++    fn with_guarded_payload(mut self) -> Self {
++        self.guarded_payload = true;
++        self
++    }
++
+     /// Flush whatever's accumulated in `buf` as a data frame.
+     #[inline]
+     fn flush_buf(&mut self) -> Frame<Bytes> {
+@@ -1167,7 +1172,7 @@ impl BatchingEnvelopeStream {
+     /// extended with the next envelope.
+     fn drain_segments(&mut self) -> Option<Frame<Bytes>> {
+         while let Some(segment) = self.pending_segments.pop_front() {
+-            if segment.len() < crate::envelope::MIN_CHAIN_SIZE {
++            if !self.guarded_payload && segment.len() < crate::envelope::MIN_CHAIN_SIZE {
+                 self.buf.extend_from_slice(&segment);
+                 // A body made only of small segments must not grow `buf`
+                 // past the batch bound the source loop enforces.
+@@ -1253,11 +1258,16 @@ impl Stream for BatchingEnvelopeStream {
+                 Poll::Ready(Some(Ok(body))) => {
+                     let me = &mut *self;
+                     debug_assert!(me.pending_segments.is_empty());
++                    let min_chain = if me.guarded_payload {
++                        0
++                    } else {
++                        crate::envelope::MIN_CHAIN_SIZE
++                    };
+                     match me.encoder.encode_chained(
+                         body,
+                         &mut me.buf,
+                         &mut me.pending_segments,
+-                        crate::envelope::MIN_CHAIN_SIZE,
++                        min_chain,
+                     ) {
+                         Err(err) => {
+                             // Envelope encoding/compression failed mid-stream.
+@@ -1681,7 +1691,7 @@ where
+ #[allow(clippy::too_many_arguments)]
+ async fn handle_request<D, B>(
+     dispatcher: Arc<D>,
+-    req: Request<B>,
++    mut req: Request<B>,
+     limits: Limits,
+     compression: Arc<CompressionRegistry>,
+     compression_policy: &CompressionPolicy,
+@@ -1709,6 +1719,12 @@ where
+     let path = path.strip_prefix('/').unwrap_or(path).to_owned();
+     let desc = dispatcher.lookup(&path);
+     let limits = desc.and_then(|d| d.limits).unwrap_or(limits);
++    let guarded = desc
++        .and_then(|d| d.spec)
++        .is_some_and(|spec| spec.guarded_payload);
++    if guarded {
++        crate::guarded::admit_request(&mut req, request_protocol.as_ref())?;
++    }
+
+     // Only GET and POST carry RPCs. Reject every other verb uniformly with
+     // 405 Method Not Allowed plus an `Allow` header (connect-go parity),
+@@ -2275,8 +2291,8 @@ where
+         let err = ConnectError::unimplemented("request body is empty: expected a message");
+         return grpc_unary_error(&err);
+     } else {
+-        let mut buf = bytes::BytesMut::from(&post_body[..]);
+-        let envelope = match Envelope::decode_with_limit(&mut buf, limits.max_message_size) {
++        let mut buf = post_body;
++        let envelope = match Envelope::decode_bytes(&mut buf, limits.max_message_size) {
+             Ok(Some(env)) => env,
+             Ok(None) => {
+                 let err = ConnectError::invalid_argument("incomplete request envelope");
+@@ -2579,8 +2595,8 @@ where
+         let err = ConnectError::unimplemented("server streaming request requires a message");
+         return streaming_error_response(&err, protocol, codec_format);
+     } else {
+-        let mut buf = bytes::BytesMut::from(&post_body[..]);
+-        let envelope = match Envelope::decode_with_limit(&mut buf, limits.max_message_size) {
++        let mut buf = post_body;
++        let envelope = match Envelope::decode_bytes(&mut buf, limits.max_message_size) {
+             Ok(Some(env)) => env,
+             Ok(None) => {
+                 let err = ConnectError::invalid_argument("incomplete request envelope");
+@@ -2707,13 +2723,32 @@ where
+     // the deadline does not shift relative to request arrival.
+     let remaining = deadline.map(|d| d.saturating_duration_since(std::time::Instant::now()));
+     let resp_body = deadline_policy.enforce_on_response_stream(resp.body, remaining);
+-    let body = StreamingResponseBody::new(
+-        resp_body,
+-        resp.trailers,
+-        protocol,
+-        stream_compression,
+-        effective_policy,
+-    );
++    let guarded = method_desc
++        .and_then(|desc| desc.spec)
++        .is_some_and(|spec| spec.guarded_payload);
++    let body = if guarded {
++        StreamingResponseBody {
++            inner: Box::pin(
++                BatchingEnvelopeStream::new(
++                    resp_body,
++                    resp.trailers,
++                    None,
++                    CompressionPolicy::disabled(),
++                    StreamFinalizer::ConnectEndStream,
++                )
++                .with_guarded_payload(),
++            ),
++            _reader_task: None,
++        }
++    } else {
++        StreamingResponseBody::new(
++            resp_body,
++            resp.trailers,
++            protocol,
++            stream_compression,
++            effective_policy,
++        )
++    };
+
+     response.body(body).unwrap_or_else(|_| {
+         let err = ConnectError::internal("failed to build streaming response");
+diff --git a/spec.rs b/spec.rs
+index f8cadae..8ce284b 100644
+--- a/spec.rs
++++ b/spec.rs
+@@ -155,6 +155,7 @@ pub struct Spec {
+     /// [`NoSideEffects`](IdempotencyLevel::NoSideEffects) — `Idempotent`
+     /// methods are safe to retry but not GET-eligible.
+     pub idempotency_level: IdempotencyLevel,
++    pub(crate) guarded_payload: bool,
+ }
+
+ impl Spec {
+@@ -179,6 +180,7 @@ impl Spec {
+             stream_type,
+             origin: SpecOrigin::Server,
+             idempotency_level: IdempotencyLevel::Unknown,
++            guarded_payload: false,
+         }
+     }
+
+@@ -213,6 +215,7 @@ impl Spec {
+             stream_type,
+             origin: SpecOrigin::Client,
+             idempotency_level: IdempotencyLevel::Unknown,
++            guarded_payload: false,
+         }
+     }
+
+@@ -238,6 +241,15 @@ impl Spec {
+         self
+     }
+
++    /// Keep application-managed wire buffers in wiping owners for generated
++    /// guarded routes. Identity encoding avoids third-party compression buffers.
++    #[doc(hidden)]
++    #[must_use]
++    pub const fn with_guarded_payload(mut self) -> Self {
++        self.guarded_payload = true;
++        self
++    }
++
+     /// Whether `self` and `other` name the same RPC method: compares
+     /// [`procedure`](Spec::procedure) only, ignoring [`origin`](Spec::origin)
+     /// (and the other fields, which are derived from the method).
+diff --git a/stream_message.rs b/stream_message.rs
+index ab012c0..764a152 100644
+--- a/stream_message.rs
++++ b/stream_message.rs
+@@ -9,6 +9,7 @@
+ //! request streams as `StreamMessage`s, and client stream handles yield
+ //! response messages as `StreamMessage`s from `.message().await`.
+
++use buffa::ViewLifetimeParametric;
+ use buffa::view::{OwnedView, ViewReborrow};
+ use bytes::Bytes;
+
+@@ -80,7 +81,10 @@ impl<M: HasMessageView> StreamMessage<M> {
+     /// path. The decode below cannot fail: it reads back bytes just encoded
+     /// here, with every wire-facing limit lifted.
+     #[must_use]
+-    pub fn from_message(message: &M) -> Self {
++    pub fn from_message(message: &M) -> Self
++    where
++        M::View<'static>: ViewLifetimeParametric,
++    {
+         let bytes = Bytes::from(buffa::Message::encode_to_vec(message));
+         // The input is trusted local data, so decode without the wire-facing
+         // recursion, unknown-field, and element-memory limits: a just-encoded
+@@ -119,7 +123,10 @@ impl<M: HasMessageView> StreamMessage<M> {
+     /// `OwnedView` can only come from buffa's wire decoder and conversion
+     /// replays under the budget the decode already charged.
+     #[must_use]
+-    pub fn to_owned_message(&self) -> M {
++    pub fn to_owned_message(&self) -> M
++    where
++        M::View<'static>: ViewReborrow,
++    {
+         self.inner.as_ref().to_owned_message()
+     }
+
+@@ -183,6 +190,7 @@ where
+ impl<M> Encodable<M> for StreamMessage<M>
+ where
+     M: HasMessageView + JsonSerialize,
++    M::View<'static>: ViewReborrow,
+ {
+     fn encode(&self, codec: CodecFormat) -> Result<Bytes, ConnectError> {
+         match codec {

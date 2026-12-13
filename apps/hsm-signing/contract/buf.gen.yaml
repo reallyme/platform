@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-reallyme-buffa
+    strategy: all
+    out: src/generated/buffa
+    opt:
+      - views=true
+      - json=true
+      - unknown_fields=false
+      - zeroize_in=.reallyme.platform.hsm.v1
+      - bytes_type_custom_in=.reallyme.platform.hsm.v1=::reallyme_codec_proto::guarded::SecretBytes
+      - custom_type_impls=false
+      - json_policy_type=::reallyme_codec_proto::guarded::SecretBytes
+      - deny_view_json=.reallyme.platform.hsm.v1
+      - deny_unknown_json_fields=true
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: src/generated/buffa
+    strategy: all
+  - local:
+      - cargo
+      - run
+      - --quiet
+      - --locked
+      - --manifest-path
+      - ../../../conformance/contracts/guarded-connect-codegen/Cargo.toml
+      - --bin
+      - protoc-gen-guarded-connect
+    out: src/generated/connect
+    opt: [buffa_module=crate::generated::proto]
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: src/generated/connect
+    strategy: all
+    opt: [filter=services]

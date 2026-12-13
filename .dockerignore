@@ -1,0 +1,35 @@
+# Start with an empty context. Cargo needs workspace manifests and Rust
+# sources, plus the checked-in configuration used by the reference server.
+**
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+
+!apps/*/Cargo.toml
+!apps/*/src/**/*.rs
+!apps/*/contract/Cargo.toml
+!apps/*/contract/src/**/*.rs
+!apps/example/config/local.jsonc
+!apps/example/config/staging.jsonc
+!apps/example/config/prod.jsonc
+
+!conformance/contracts/vendor/connectrpc/Cargo.toml
+!conformance/contracts/vendor/connectrpc/src/**/*.rs
+!conformance/tls-providers/Cargo.toml
+!conformance/tls-providers/src/**/*.rs
+
+!crates/*/Cargo.toml
+!crates/*/src/**/*.rs
+!kits/*/Cargo.toml
+!kits/*/build.rs
+!kits/*/src/**/*.rs
+!kits/*/examples/*.rs
+!kits/hsm/connect/Cargo.toml
+!kits/hsm/connect/src/**/*.rs
+
+!servers/*/Cargo.toml
+!servers/*/build.rs
+!servers/*/src/**/*.rs
+!servers/example/deploy/example-server.container.jsonc
+!workers/*/Cargo.toml
+!workers/*/src/**/*.rs

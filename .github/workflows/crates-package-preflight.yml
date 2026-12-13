@@ -1,0 +1,312 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Crates Package Preflight
+
+run-name: Preflight crates ${{ inputs.version }} ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without a leading v
+        required: true
+        type: string
+      source_sha:
+        description: Full SHA of the current main commit
+        required: true
+        type: string
+
+concurrency:
+  group: crates-package-preflight-${{ inputs.version }}-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BUFFA_VERSION: 0.1.3
+  BUF_VERSION: 1.76.0
+  CONNECTRPC_CODEGEN_VERSION: 0.9.0
+  BUF_LINUX_X86_64_SHA256: a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
+  FDB_CLIENT_SHA256: b6c263723009bddbc30b6ae8cf9854340bd35cef14152abb0da8fb5af2b91254
+  FDB_VERSION: 7.3.77
+
+jobs:
+  verify-source-sha:
+    name: Verify release source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      release_sha: ${{ steps.verify-source.outputs.release_sha }}
+      release_version: ${{ steps.verify-source.outputs.release_version }}
+    steps:
+      - name: Checkout requested release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: 1.100.1
+
+      - name: Match workflow head, current main, and public crate versions
+        id: verify-source
+        env:
+          RELEASE_SHA: ${{ inputs.source_sha }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_SOURCE_WRITE_GITHUB_OUTPUT: "1"
+        run: node scripts/release/verify_release_source.mjs
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Install dependency maintenance tools
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-audit@0.23.0
+          fallback: none
+
+      - name: Install cargo-outdated
+        run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked --force
+
+      - name: Install OSV Scanner
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: osv-scanner@2.7.1
+          fallback: none
+
+      - name: Verify release candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.verify-source.outputs.release_version }}
+          RELEASE_TAG: v${{ steps.verify-source.outputs.release_version }}
+          SOURCE_SHA: ${{ steps.verify-source.outputs.release_sha }}
+        run: >-
+          node .release-readiness/scripts/run-consumer-check.mjs
+          --check-release crates preflight "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/release-readiness-ci.json
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Record verified CI
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-readiness-ci-${{ github.run_attempt }}-${{ steps.candidate.outputs.ci_run_id }}
+          path: ${{ runner.temp }}/release-readiness-ci.json
+          if-no-files-found: error
+          retention-days: 30
+
+  crates-package:
+    name: Review crates.io packages
+    needs: verify-source-sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout certified release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-source-sha.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: 1.100.1
+          components: rustfmt,clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release-registry
+          cache-bin: false
+          cache-targets: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Set up pnpm and Node for Worker validation
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@26
+          cache: true
+          cache-dependency-path: workers/example/pnpm-lock.yaml
+          working-directory: workers/example
+          install: false
+
+      - name: Install Buf
+        shell: bash
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/buf/bin"
+          mkdir -p "$install_dir"
+          curl --fail-with-body --location --proto '=https' --tlsv1.2 \
+            --retry 5 --retry-all-errors \
+            --output "$install_dir/buf" \
+            "https://github.com/bufbuild/buf/releases/download/v${BUF_VERSION}/buf-Linux-x86_64"
+          printf '%s  %s\n' "$BUF_LINUX_X86_64_SHA256" "$install_dir/buf" \
+            | sha256sum --check --strict
+          chmod 0755 "$install_dir/buf"
+          printf '%s\n' "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/buf" --version
+
+      - name: Install FoundationDB client
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_name="foundationdb-clients_${FDB_VERSION}-1_amd64.deb"
+          package_path="$RUNNER_TEMP/$package_name"
+          curl --fail-with-body --location --proto '=https' --tlsv1.2 \
+            --retry 5 --retry-all-errors \
+            --output "$package_path" \
+            "https://github.com/apple/foundationdb/releases/download/${FDB_VERSION}/${package_name}"
+          printf '%s  %s\n' "$FDB_CLIENT_SHA256" "$package_path" \
+            | sha256sum --check --strict
+          sudo dpkg -i "$package_path"
+
+      - name: Install Ripgrep for repository policy checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ripgrep
+          rg --version
+
+      - name: Install pinned Rust protobuf generators
+        run: |
+          cargo install reallyme-protoc-gen-buffa --version "=$BUFFA_VERSION" --locked
+          cargo install reallyme-protoc-gen-buffa-packaging --version "=$BUFFA_VERSION" --locked
+          cargo install connectrpc-codegen --version "=$CONNECTRPC_CODEGEN_VERSION" --locked
+
+      - name: Install pinned Worker build tool
+        run: cargo install wasm-bindgen-cli --version '=0.2.130' --locked
+
+      - name: Install cargo-deny
+        run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Install cargo-machete
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-machete@0.10.1
+
+      - name: Generate Rust contracts
+        run: scripts/generation/generate-rust-contracts.sh
+
+      - name: Verify minimum supported Rust version
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 check --locked --workspace --all-features
+
+      - name: Run repository release gates
+        run: scripts/release-readiness/check.sh --contracts-generated
+
+      - name: Check release version and publish order
+        env:
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+        run: node scripts/release/publish_crates_in_order.mjs order
+
+      - name: Inspect normalized crate archives and dry-run publication
+        env:
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+          CRATE_ARCHIVE_DIR: ${{ runner.temp }}/release-package
+        run: node scripts/release/publish_crates_in_order.mjs inspect
+
+      - name: Revalidate the exact reviewed source tree
+        env:
+          RELEASE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+        run: node scripts/release/verify_release_source.mjs
+
+      - name: Write reviewed package attestation
+        env:
+          RELEASE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+        run: |
+          node scripts/release/write_release_attestation.mjs
+          mv release-attestation/crates-preflight.json "$RUNNER_TEMP/release-package/"
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Verify published crate dependencies
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/release-package
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies crates "$PUBLICATION_PATH"
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/release-package
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Upload reviewed crate archives and attestation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reallyme-platform-crates-preflight-${{ inputs.version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/release-package
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Show release form inputs
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+          SOURCE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
+          VERSION_PATTERN: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          SHA_PATTERN: '^[0-9a-f]{40}$'
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || "$GITHUB_REF" != refs/heads/main ||
+                "$SOURCE_SHA" != "$GITHUB_SHA" || ! "$SOURCE_SHA" =~ $SHA_PATTERN ||
+                ! "$RELEASE_VERSION" =~ $VERSION_PATTERN ||
+                ! "$GITHUB_REPOSITORY" =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$ ]]; then
+            echo "::warning::Cannot show release inputs without a matching preflight dispatch on main." >&2
+            exit 0
+          fi
+          if [[ -z "$GITHUB_STEP_SUMMARY" ]]; then
+            echo "::warning::GitHub Actions did not provide a job summary file." >&2
+            exit 0
+          fi
+          if ! printf '%s\n' '## Release form inputs' '' \
+              'After this preflight succeeds, run this command to dispatch publish with both inputs set.' '' \
+              '```sh' "gh workflow run crates-release.yml --repo github.com/$GITHUB_REPOSITORY --ref main -f version=$RELEASE_VERSION -f source_sha=$SOURCE_SHA" '```' '' \
+              'Copy these values into the release form for this ecosystem once the preflight run succeeds.' '' \
+              '**Version**' '```text' "$RELEASE_VERSION" '```' '' \
+              '**Source SHA**' '```text' "$SOURCE_SHA" '```' >>"$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::Could not write release inputs to the GitHub Actions summary." >&2
+          fi

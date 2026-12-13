@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "exceptions": [
+    {
+      "kind": "crate",
+      "path": ".github/workflows/crates-package-preflight.yml",
+      "name": "connectrpc-codegen",
+      "current": "0.9.0",
+      "latest": "0.10.0",
+      "reason": "Keep the generator paired with the imported ConnectRPC 0.9.1 runtime until its guarded response and Buffa compatibility patch is ported.",
+      "expires": "2027-01-15"
+    },
+    {
+      "kind": "crate",
+      "path": ".github/workflows/live-infrastructure.yml",
+      "name": "connectrpc-codegen",
+      "current": "0.9.0",
+      "latest": "0.10.0",
+      "reason": "Keep the generator paired with the imported ConnectRPC 0.9.1 runtime until its guarded response and Buffa compatibility patch is ported.",
+      "expires": "2027-01-15"
+    },
+    {
+      "kind": "crate",
+      "path": ".github/workflows/protobuf-ci.yml",
+      "name": "connectrpc-codegen",
+      "current": "0.9.0",
+      "latest": "0.10.0",
+      "reason": "Keep the generator paired with the imported ConnectRPC 0.9.1 runtime until its guarded response and Buffa compatibility patch is ported.",
+      "expires": "2027-01-15"
+    },
+    {
+      "kind": "requirement",
+      "path": "kits/server/Cargo.toml",
+      "name": "tungstenite",
+      "current": "^0.29.0",
+      "latest": "0.30.0",
+      "reason": "Axum 0.8.9 needs this error type for tested frame-limit close codes; update with Axum.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly generic-array 0.14.7.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "matchit",
+      "current": "0.8.4",
+      "latest": "0.8.6",
+      "reason": "Axum 0.8.9 requires exactly matchit 0.8.4.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "conformance/contracts/vendor/connectrpc/Cargo.lock",
+      "name": "matchit",
+      "current": "0.8.4",
+      "latest": "0.8.6",
+      "reason": "The vendored ConnectRPC test workspace uses Axum 0.8.9, which pins matchit to 0.8.4.",
+      "expires": "2027-01-01"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "minicov",
+      "current": "0.3.8",
+      "latest": "0.3.9",
+      "reason": "wasm-bindgen-test 0.3.80 pins optional Wasm coverage to minicov 0.3.8.",
+      "expires": "2027-01-01"
+    }
+  ],
+  "cargoCaretExceptions": [
+    {
+      "path": "conformance/contracts/guarded-connect-codegen/Cargo.toml",
+      "table": ["dependencies"],
+      "dependency": "buffa",
+      "package": "reallyme-buffa",
+      "requirement": "=0.1.3",
+      "reason": "The adapter rewrites the generated types and service layout from this exact Buffa version.",
+      "expires": "2027-03-01"
+    },
+    {
+      "path": "conformance/contracts/guarded-connect-codegen/Cargo.toml",
+      "table": ["dependencies"],
+      "dependency": "buffa-codegen",
+      "package": "reallyme-buffa-codegen",
+      "requirement": "=0.1.3",
+      "reason": "The adapter rewrites the generated types and service layout from this exact Buffa version.",
+      "expires": "2027-03-01"
+    },
+    {
+      "path": "Cargo.toml",
+      "table": ["workspace", "dependencies"],
+      "dependency": "js-sys",
+      "package": "js-sys",
+      "requirement": "=0.3.107",
+      "reason": "This release matches the wasm-bindgen schema version used by the pinned Worker build CLI.",
+      "expires": "2027-03-01"
+    },
+    {
+      "path": "Cargo.toml",
+      "table": ["workspace", "dependencies"],
+      "dependency": "wasm-bindgen",
+      "package": "wasm-bindgen",
+      "requirement": "=0.2.130",
+      "reason": "The Worker build CLI requires the exact wasm-bindgen schema produced by this crate version.",
+      "expires": "2027-03-01"
+    },
+    {
+      "path": "Cargo.toml",
+      "table": ["workspace", "dependencies"],
+      "dependency": "wasm-bindgen-futures",
+      "package": "wasm-bindgen-futures",
+      "requirement": "=0.4.80",
+      "reason": "This release matches the wasm-bindgen schema version used by the pinned Worker build CLI.",
+      "expires": "2027-03-01"
+    },
+    {
+      "path": "Cargo.toml",
+      "table": ["workspace", "dependencies"],
+      "dependency": "web-sys",
+      "package": "web-sys",
+      "requirement": "=0.3.107",
+      "reason": "This release matches the wasm-bindgen schema version used by the pinned Worker build CLI.",
+      "expires": "2027-03-01"
+    }
+  ],
+  "rangeExceptions": [
+    {
+      "ecosystem": "npm",
+      "manifest": "workers/example/pnpm-workspace.yaml",
+      "section": "pnpm-resolution",
+      "dependency": "pnpm-resolution",
+      "requirement": "f658e8e90d4905ba6a2d0a36c09823210119685606a954db4bbec0f58f44f8de",
+      "reason": "Keep Wrangler and Miniflare on the patched ws 8.x release for GHSA-37g9-w4hg-h9qr.",
+      "expires": "2027-03-01"
+    }
+  ]
+}

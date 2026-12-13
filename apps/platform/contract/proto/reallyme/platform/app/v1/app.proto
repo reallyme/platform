@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.app.v1;
+
+// Lowercase enum literals preserve the public app-kit JSON spellings.
+enum AppErrorCategory {
+  APP_ERROR_CATEGORY_UNSPECIFIED = 0;
+  invalid_request = 1;
+  unauthenticated = 2;
+  permission_denied = 3;
+  not_found = 4;
+  conflict = 5;
+  resource_exhausted = 6;
+  unavailable = 7;
+  deadline_exceeded = 8;
+  internal = 9;
+}
+
+enum AppErrorRetryDisposition {
+  APP_ERROR_RETRY_DISPOSITION_UNSPECIFIED = 0;
+  not_retryable = 1;
+  retryable = 2;
+}
+
+// App-owned protobuf reason catalogs supply code; this envelope carries safe classification.
+message AppErrorContract {
+  string code = 1;
+  AppErrorCategory category = 2;
+  AppErrorRetryDisposition retry = 3;
+}
+
+enum AppAdapterKind {
+  APP_ADAPTER_KIND_UNSPECIFIED = 0;
+  core = 1;
+  http = 2;
+  grpc = 3;
+  connect_rpc = 4;
+  server = 5;
+  worker = 6;
+}
+
+enum AppHealthStatus {
+  APP_HEALTH_STATUS_UNSPECIFIED = 0;
+  ready = 1;
+  not_ready = 2;
+  unknown = 3;
+}
+
+message AppHealthContribution {
+  AppHealthStatus status = 1;
+}
+
+enum AppConfigFormat {
+  APP_CONFIG_FORMAT_UNSPECIFIED = 0;
+  jsonc = 1;
+  environment = 2;
+  host_object = 3;
+}
+
+// This is safe source metadata, never the configuration document or secret values.
+message AppConfigSource {
+  AppConfigFormat format = 1;
+  string name = 2;
+}
+
+message AppMetadata {
+  string name = 1;
+  string version = 2;
+}
+
+message AppDependency {
+  string app_name = 1 [json_name = "app_name"];
+}
+
+message AppRegistration {
+  AppMetadata metadata = 1;
+  repeated AppDependency dependencies = 2;
+}
+
+message AppPermission {
+  string name = 1;
+}
+
+message AppCapability {
+  string name = 1;
+}
+
+message AppStartupCheckDescriptor {
+  string name = 1;
+}
+
+message AppBackgroundTaskDescriptor {
+  string name = 1;
+}
+
+message AppCleanupHookDescriptor {
+  string name = 1;
+}
+
+message AppDescriptor {
+  AppMetadata metadata = 1;
+  AppConfigSource config_source = 2 [json_name = "config_source"];
+  string metric_namespace = 3 [json_name = "metric_namespace"];
+  repeated AppDependency dependencies = 4;
+  repeated AppPermission permissions = 5;
+  repeated AppCapability capabilities = 6;
+  repeated AppAdapterKind adapters = 7;
+  repeated AppStartupCheckDescriptor startup_checks = 8 [json_name = "startup_checks"];
+  repeated AppBackgroundTaskDescriptor background_tasks = 9 [json_name = "background_tasks"];
+  repeated AppCleanupHookDescriptor cleanup_hooks = 10 [json_name = "cleanup_hooks"];
+}

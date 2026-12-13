@@ -1,0 +1,24 @@
+{
+  "name": "example-worker-tooling",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.jsonc",
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "deploy:dry-run": "wrangler deploy --dry-run --config wrangler.jsonc",
+    "worker:check": "wrangler deploy --dry-run",
+    "typecheck": "tsc",
+    "test:mcp": "node --test tests/mcp_workerd.cases.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "lint": "biome check src"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
+    "typescript": "7.0.2",
+    "wrangler": "4.172.1",
+    "@biomejs/biome": "2.6.10"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

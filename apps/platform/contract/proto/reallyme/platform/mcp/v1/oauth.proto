@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.mcp.v1;
+
+import "google/protobuf/struct.proto";
+
+// The OAuth adapter encodes these names as an RFC 7662 form.
+message TokenIntrospectionRequest {
+  string token = 1;
+  string token_type_hint = 2 [json_name = "token_type_hint"];
+  string client_id = 3 [json_name = "client_id"];
+  string client_secret = 4 [json_name = "client_secret"];
+}
+
+// The introspection adapter projects RFC 7662 responses onto the fields the
+// resource gate uses. The issuer may return additional registered claims.
+message TokenIntrospection {
+  optional bool active = 1;
+  optional string token_type = 2 [json_name = "token_type"];
+  optional string scope = 3;
+  optional string sub = 4;
+  // OAuth issuers may return a single audience string or a JSON string array.
+  google.protobuf.Value aud = 5;
+  google.protobuf.Value cnf = 6;
+}
+
+// RFC 9728 resource metadata is serialized using the standard JSON field names.
+message ProtectedResourceMetadata {
+  string resource = 1;
+  repeated string authorization_servers = 2 [json_name = "authorization_servers"];
+  repeated string scopes_supported = 3 [json_name = "scopes_supported"];
+  repeated string bearer_methods_supported = 4 [json_name = "bearer_methods_supported"];
+}

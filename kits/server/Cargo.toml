@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-server-kit"
+description = "Native server runtime and production lifecycle primitives for ReallyMe Platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["server", "axum", "connect-rpc", "grpc", "observability"]
+categories = ["asynchronous", "network-programming", "web-programming"]
+publish = ["crates-io"]
+include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+[features]
+default = ["http", "connect", "websocket", "metrics"]
+connect = ["http"]
+http = [
+    "metrics",
+    "dep:axum",
+    "dep:futures-util",
+    "dep:http-body",
+    "dep:http-body-util",
+    "dep:hyper",
+    "dep:hyper-util",
+    "dep:pin-project-lite",
+    "dep:secrecy",
+    "dep:tower",
+    "dep:tower-http",
+]
+mcp-oauth = ["http", "reallyme-app-kit/native-http", "reallyme-app-kit/mcp-contract", "dep:rustls", "dep:secrecy"]
+metrics = ["dep:metrics", "dep:metrics-exporter-prometheus", "dep:metrics-util"]
+testing = ["http", "dep:bytes", "tower/util"]
+tonic-grpc = ["http", "dep:tonic", "dep:tonic-health", "dep:tonic-reflection"]
+websocket = ["http", "axum/ws", "dep:bytes", "dep:futures-util", "dep:tungstenite"]
+
+[dependencies]
+buffa-types.workspace = true
+rustls = { workspace = true, optional = true }
+secrecy = { workspace = true, optional = true }
+axum = { workspace = true, optional = true }
+http-body = { workspace = true, optional = true }
+http-body-util = { workspace = true, optional = true }
+hyper = { workspace = true, optional = true }
+hyper-util = { workspace = true, optional = true }
+metrics = { workspace = true, optional = true }
+metrics-exporter-prometheus = { workspace = true, optional = true }
+metrics-util = { workspace = true, optional = true }
+subtle.workspace = true
+url.workspace = true
+opentelemetry.workspace = true
+bytes = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
+pin-project-lite = { workspace = true, optional = true }
+reallyme-app-kit = { workspace = true, features = ["http-contract"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tonic = { workspace = true, optional = true }
+tonic-health = { workspace = true, optional = true }
+tonic-reflection = { workspace = true, optional = true }
+tungstenite = { workspace = true, optional = true }
+tower = { workspace = true, optional = true }
+tower-http = { workspace = true, optional = true }
+tracing.workspace = true
+tracing-opentelemetry.workspace = true
+tracing-subscriber.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+zeroize.workspace = true
+
+[dev-dependencies]
+hyper = { workspace = true, features = ["client"] }
+futures-util.workspace = true
+tokio-tungstenite.workspace = true
+tonic-prost.workspace = true
+
+[[example]]
+name = "minimal_server"
+required-features = ["http", "metrics"]
+
+[lints]
+workspace = true

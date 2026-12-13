@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "example-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+default = ["connect-axum", "native-server", "websocket"]
+testing = []
+contract = ["reallyme-example-contract/proto"]
+connect = ["contract", "reallyme-example-contract/connect", "dep:connectrpc"]
+connect-axum = ["connect", "connectrpc/axum"]
+http = ["contract", "dep:axum", "dep:reallyme-server-kit", "reallyme-server-kit/http"]
+native-server = ["http", "dep:reallyme-server-kit"]
+websocket = ["http", "axum/ws", "reallyme-server-kit/websocket", "dep:tokio"]
+
+[dependencies]
+buffa.workspace = true
+axum = { workspace = true, optional = true }
+connectrpc = { workspace = true, optional = true }
+reallyme-app-kit.workspace = true
+reallyme-example-contract.workspace = true
+reallyme-server-kit = { workspace = true, default-features = false, optional = true }
+serde.workspace = true
+tokio = { workspace = true, optional = true }
+thiserror.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+reallyme-server-kit = { workspace = true, features = ["testing"] }
+bytes.workspace = true
+futures-util.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+
+[lints]
+workspace = true

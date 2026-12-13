@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "documents": [
+    {
+      "path": "docs/concepts/architecture.md",
+      "kind": "architecture",
+      "purpose": "Define crate ownership, runtime boundaries, contracts and supported platform architecture."
+    },
+    {
+      "path": "docs/guides/validation.md",
+      "kind": "guide",
+      "purpose": "Explain reproducible contract generation, repository validation and integration test prerequisites."
+    },
+    {
+      "path": "conformance/contracts/vendor/connectrpc/UPSTREAM.md",
+      "kind": "reference",
+      "purpose": "Identify the licensed upstream transport archive and reproduce the maintained compatibility patch."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-nats-kit"
+description = "Production NATS and JetStream transport primitives for ReallyMe Platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["nats", "jetstream", "messaging", "queue", "transport"]
+categories = ["asynchronous", "network-programming"]
+publish = ["crates-io"]
+include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+[features]
+default = []
+testing = []
+
+[dependencies]
+metrics.workspace = true
+# Client identities are authenticated by rustls; no NKey signer is linked.
+async-nats = { workspace = true, features = ["jetstream", "nuid", "ring"] }
+futures-util.workspace = true
+bytes.workspace = true
+secrecy.workspace = true
+reallyme-codec.workspace = true
+reallyme-crypto.workspace = true
+rustls.workspace = true
+rustls-native-certs.workspace = true
+webpki-roots.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+rcgen.workspace = true
+tokio-rustls.workspace = true
+metrics-util.workspace = true
+serde_json.workspace = true
