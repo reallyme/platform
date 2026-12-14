@@ -35,7 +35,7 @@ const CHECK: &str = "/test.v1.Feed/Check";
 const PROTO: &str = "application/connect+proto";
 const JSON: &str = "application/connect+json";
 
-fn router(address: SocketAddr) -> Router {
+pub(super) fn router(address: SocketAddr) -> Router {
     let echo = connectrpc::bidi_streaming_handler_fn(
         |_: connectrpc::RequestContext, requests: connectrpc::ServiceStream<HealthResponse>| async move {
             connectrpc::Response::stream_ok(requests)
@@ -172,7 +172,7 @@ async fn native_mtls_multiplexes_connect_duplex_and_unary() {
     let address = listener.local_addr().unwrap();
     let (tls, connector, _) = identities();
     let mut policy = test_policy(TrustedProxyHeaders::ignore_all());
-    policy.tls = Some(tls);
+    policy.tls = Some(tls.into());
     let controller = ShutdownController::new();
     let server = serve_http(listener, router(address), policy, controller.token());
     tokio::select! {

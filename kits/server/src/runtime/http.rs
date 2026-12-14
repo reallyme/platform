@@ -26,7 +26,7 @@ pub(crate) type ResponseMapper =
 /// HTTP server input owned by server composition and run by [`crate::runtime::ServerRuntime`].
 pub struct HttpServerSpec {
     #[cfg(feature = "mtls")]
-    tls: Option<super::ListenerMutualTls>,
+    tls: Option<super::mutual_tls::ListenerTls>,
     name: HttpListenerName,
     visibility: HttpListenerVisibility,
     config: HttpServerConfig,
@@ -199,7 +199,22 @@ impl HttpServerSpec {
     #[cfg(feature = "mtls")]
     #[must_use]
     pub fn with_mutual_tls(mut self, tls: super::ListenerMutualTls) -> Self {
-        self.tls = Some(tls);
+        self.tls = Some(tls.into());
+        self
+    }
+
+    /// Enable HTTPS without requiring client certificates. An explicit
+    /// mutual TLS policy takes precedence regardless of builder order.
+    #[cfg(feature = "http3")]
+    #[must_use]
+    pub fn with_server_tls(mut self, tls: super::ListenerServerTls) -> Self {
+        if !self
+            .tls
+            .as_ref()
+            .is_some_and(|settings| settings.require_client)
+        {
+            self.tls = Some(tls.0);
+        }
         self
     }
 
@@ -297,6 +312,11 @@ impl HttpServerSpec {
 
     pub(crate) fn visibility(&self) -> HttpListenerVisibility {
         self.visibility.clone()
+    }
+
+    #[cfg(feature = "http3")]
+    pub(super) fn missing_http3_tls(&self) -> bool {
+        self.config().http3().enabled() && self.tls.is_none()
     }
 
     pub(crate) fn config(&self) -> &HttpServerConfig {

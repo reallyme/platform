@@ -153,7 +153,10 @@ fn register(
     timeout: Duration,
 ) -> Option<(HttpResponseAdmission, OwnedSemaphorePermit, Instant)> {
     if request.method() != Method::POST
-        || !matches!(request.version(), Version::HTTP_11 | Version::HTTP_2)
+        || !matches!(
+            request.version(),
+            Version::HTTP_11 | Version::HTTP_2 | Version::HTTP_3
+        )
         || request.headers().contains_key(header::UPGRADE)
     {
         return None;

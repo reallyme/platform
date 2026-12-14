@@ -20,6 +20,7 @@ crate-type = ["rlib", "cdylib"]
 
 [features]
 default = ["native"]
+http3 = ["native", "reallyme-server-kit/http3"]
 webhook = ["native", "reallyme-server-kit/webhook"]
 worker = ["dep:wasm-bindgen"]
 native = [
@@ -48,6 +49,9 @@ zeroize.workspace = true
 wasm-bindgen = { workspace = true, optional = true }
 
 [dev-dependencies]
+h3.workspace = true
+h3-quinn.workspace = true
+quinn.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true

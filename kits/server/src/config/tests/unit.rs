@@ -5,6 +5,8 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::str::FromStr;
 use std::time::Duration;
 
+#[cfg(feature = "http")]
+use crate::config::CorsConfig;
 use crate::config::{
     BindAddress, BodyLimitConfigField, ConfigError, ConfigValidationErrorReason,
     DEFAULT_METRICS_IDLE_TIMEOUT, LogFormat, LogFormatParseError, MetricsIdleTimeout,
@@ -13,8 +15,8 @@ use crate::config::{
 };
 #[cfg(feature = "tonic-grpc")]
 use crate::config::{BodyLimitConfig, GrpcServerConfig, HttpServerConfig, TimeoutConfig};
-#[cfg(feature = "http")]
-use crate::config::{CorsConfig, Http3ServerConfig, Http3ServerConfigField};
+#[cfg(all(feature = "http", not(feature = "http3")))]
+use crate::config::{Http3ServerConfig, Http3ServerConfigField};
 
 #[test]
 fn config_rejects_invalid_timeout_body_limit_values() {
@@ -89,8 +91,8 @@ fn server_config_summaries_expose_inspectable_values() {
 }
 
 #[test]
-#[cfg(feature = "http")]
-fn http3_quic_enable_fails_closed_until_tls_runtime_support_exists() {
+#[cfg(all(feature = "http", not(feature = "http3")))]
+fn http3_quic_enable_fails_closed_without_feature() {
     assert_eq!(
         Http3ServerConfig::enable(),
         Err(ConfigError::InvalidHttp3ServerConfig {

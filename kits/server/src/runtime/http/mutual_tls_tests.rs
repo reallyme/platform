@@ -45,7 +45,8 @@ async fn provision() -> (
             vec![receiver.cert.der().clone()],
             PrivateKeyDer::try_from(receiver.signing_key.serialize_der()).unwrap(),
         )
-        .unwrap(),
+        .unwrap()
+        .into(),
     );
     let endpoint = WebhookEndpoint::new(
         listener.local_addr().unwrap(),

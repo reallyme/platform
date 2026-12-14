@@ -262,6 +262,9 @@ pub enum RuntimeListenerCompositionErrorReason {
     UnknownRateLimitTier,
     /// A route declares an auth policy without an installed enforcement adapter.
     UnenforcedAuthPolicy,
+    /// QUIC requires a TLS identity and a TLS 1.3 compatible provider.
+    #[cfg(feature = "http3")]
+    InvalidHttp3Tls,
     /// Runtime-owned and app/server routes overlap.
     RouteConflict,
 }

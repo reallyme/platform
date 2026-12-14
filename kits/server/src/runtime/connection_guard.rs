@@ -133,6 +133,28 @@ impl BoundedTcpListener {
         }
     }
 
+    // TCP and QUIC on one listener share both budgets. The returned
+    // guards stay with the connection through handshake and drain.
+    pub(super) fn try_admit(
+        &self,
+        peer: SocketAddr,
+    ) -> Option<(OwnedSemaphorePermit, Option<SourceSlot>)> {
+        let permit = Arc::clone(&self.permits).try_acquire_owned().ok()?;
+        let peer_ip = peer.ip().to_canonical();
+        // Trusted proxies multiplex clients. Their global permit remains
+        // mandatory and the router checks the validated forwarded client.
+        let slot = if source_limit_exempt(peer_ip, &self.trusted_proxies) {
+            None
+        } else {
+            Some(SourceSlot::acquire(
+                Arc::clone(&self.sources),
+                rate_limit_network(peer_ip),
+                self.limits.max_per_source(),
+            )?)
+        };
+        Some((permit, slot))
+    }
+
     pub(super) fn with_trusted_proxies(mut self, trusted_proxies: TrustedProxyHeaders) -> Self {
         self.trusted_proxies = trusted_proxies;
         self
@@ -166,28 +188,7 @@ impl Listener for BoundedTcpListener {
                 Ok((stream, peer)) => {
                     // Accept and promptly shed over-cap sockets instead of
                     // leaving clients stuck in the kernel's accept backlog.
-                    let permit = match Arc::clone(&self.permits).try_acquire_owned() {
-                        Ok(permit) => permit,
-                        Err(_) => {
-                            drop(stream);
-                            continue;
-                        }
-                    };
-                    let peer_ip = peer.ip().to_canonical();
-                    // A reverse proxy multiplexes many clients on one peer IP.
-                    // The global permit still bounds sockets from that peer;
-                    // request-level limits use the validated forwarded client.
-                    let slot = if source_limit_exempt(peer_ip, &self.trusted_proxies) {
-                        Some(None)
-                    } else {
-                        SourceSlot::acquire(
-                            Arc::clone(&self.sources),
-                            rate_limit_network(peer_ip),
-                            self.limits.max_per_source(),
-                        )
-                        .map(Some)
-                    };
-                    if let Some(slot) = slot {
+                    if let Some((permit, slot)) = self.try_admit(peer) {
                         return (
                             BoundedTcpStream::new(
                                 stream,
@@ -218,7 +219,7 @@ fn source_limit_exempt(peer_ip: IpAddr, trusted_proxies: &TrustedProxyHeaders) -
     peer_ip.is_loopback() || trusted_proxies.trusts_peer(Some(peer_ip))
 }
 
-struct SourceSlot {
+pub(super) struct SourceSlot {
     sources: Arc<Mutex<HashMap<IpAddr, usize>>>,
     source: IpAddr,
 }

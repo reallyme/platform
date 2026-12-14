@@ -30,6 +30,7 @@ http = [
     "dep:tower",
     "dep:tower-http",
 ]
+http3 = ["mtls", "dep:h3", "dep:h3-quinn", "dep:quinn", "dep:bytes", "tokio/net"]
 mtls = ["http", "dep:rustls", "dep:tokio-rustls"]
 mtls-http2-client = ["mtls", "hyper-util/client-legacy"]
 mcp-oauth = ["http", "reallyme-app-kit/native-http", "reallyme-app-kit/mcp-contract", "dep:rustls", "dep:secrecy"]
@@ -49,6 +50,9 @@ buffa-types.workspace = true
 rustls = { workspace = true, optional = true }
 secrecy = { workspace = true, optional = true }
 axum = { workspace = true, optional = true }
+h3 = { workspace = true, optional = true }
+h3-quinn = { workspace = true, optional = true }
+quinn = { workspace = true, optional = true }
 http-body = { workspace = true, optional = true }
 http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, optional = true }

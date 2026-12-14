@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Client-authenticated ingress for hosts terminating TLS in Server Kit.
+//! TLS ingress for hosts terminating TLS in Server Kit.
 
 use rustls::{
     RootCertStore, ServerConfig,
@@ -49,6 +49,15 @@ impl VerifiedClientCertificate {
         extensions.insert(self);
     }
 
+    #[cfg(feature = "http3")]
+    pub(super) fn from_quic(connection: &quinn::Connection) -> Option<Self> {
+        let chain = connection
+            .peer_identity()?
+            .downcast::<Vec<CertificateDer<'static>>>()
+            .ok()?;
+        Some(Self(Arc::new(chain.first()?.clone())))
+    }
+
     /// Borrow the DER identity for an application-owned registration lookup.
     pub fn leaf(&self) -> &CertificateDer<'static> {
         &self.0
@@ -57,8 +66,18 @@ impl VerifiedClientCertificate {
 
 /// Mutual TLS settings restricted to an explicit client trust store.
 #[derive(Clone)]
-pub struct ListenerMutualTls {
-    config: Arc<ServerConfig>,
+pub struct ListenerMutualTls(ListenerTls);
+
+/// Server-authenticated HTTPS for clients without a client certificate.
+/// This identity cannot be passed to listeners requiring mutual TLS.
+#[cfg(feature = "http3")]
+#[derive(Clone)]
+pub struct ListenerServerTls(pub(super) ListenerTls);
+
+#[derive(Clone)]
+pub(super) struct ListenerTls {
+    pub(super) require_client: bool,
+    pub(super) config: Arc<ServerConfig>,
     require_h2: bool,
 }
 
@@ -89,7 +108,7 @@ impl ListenerMutualTls {
         )
         .build()
         .map_err(|_| ListenerTlsErrorReason::ClientTrust)?;
-        let mut config = ServerConfig::builder_with_provider(provider)
+        let config = ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
             .map_err(|_| ListenerTlsErrorReason::ServerIdentity)?
             .with_client_cert_verifier(verifier)
@@ -100,37 +119,82 @@ impl ListenerMutualTls {
                     .ok_or(ListenerTlsErrorReason::ServerIdentity)?,
             )
             .map_err(|_| ListenerTlsErrorReason::ServerIdentity)?;
-        config.session_storage = Arc::new(NoServerSessionStorage {});
-        config.send_tls13_tickets = 0;
-        config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
-        Ok(Self {
-            config: Arc::new(config),
-            require_h2: false,
-        })
+        Ok(Self(ListenerTls::new(config, true)))
     }
 
     #[cfg(feature = "tonic-grpc")]
     pub(super) fn h2_only(mut self) -> Self {
-        self.require_h2 = true;
-        Arc::make_mut(&mut self.config).alpn_protocols = vec![b"h2".to_vec()];
+        self.0.require_h2 = true;
+        Arc::make_mut(&mut self.0.config).alpn_protocols = vec![b"h2".to_vec()];
         self
+    }
+}
+
+#[cfg(feature = "http3")]
+impl ListenerServerTls {
+    /// Use the same identity for QUIC and HTTPS over TCP.
+    pub fn new(
+        provider: Arc<CryptoProvider>,
+        chain: Vec<CertificateDer<'static>>,
+        key: PrivateKeyDer<'static>,
+    ) -> Result<Self, ListenerTlsErrorReason> {
+        let mut key = SecretBox::new(Box::new(Some(key)));
+        let config = ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .map_err(|_| ListenerTlsErrorReason::ServerIdentity)?
+            .with_no_client_auth()
+            .with_single_cert(
+                chain,
+                key.expose_secret_mut()
+                    .take()
+                    .ok_or(ListenerTlsErrorReason::ServerIdentity)?,
+            )
+            .map_err(|_| ListenerTlsErrorReason::ServerIdentity)?;
+        Ok(Self(ListenerTls::new(config, false)))
+    }
+}
+
+#[derive(Clone)]
+pub(crate) struct DirectTls;
+
+impl From<ListenerMutualTls> for ListenerTls {
+    fn from(tls: ListenerMutualTls) -> Self {
+        tls.0
+    }
+}
+
+impl ListenerTls {
+    fn new(mut config: ServerConfig, require_client: bool) -> Self {
+        config.max_early_data_size = 0;
+        config.session_storage = Arc::new(NoServerSessionStorage {});
+        config.send_tls13_tickets = 0;
+        config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+        Self {
+            config: Arc::new(config),
+            require_h2: false,
+            require_client,
+        }
     }
 }
 
 pub(super) enum ListenerIo {
     Plain(BoundedTcpStream),
-    Tls(Box<TlsStream<BoundedTcpStream>>, VerifiedClientCertificate),
+    Tls(
+        Box<TlsStream<BoundedTcpStream>>,
+        Option<VerifiedClientCertificate>,
+    ),
 }
 
 impl ListenerIo {
     pub(super) async fn accept(
         stream: BoundedTcpStream,
-        tls: Option<ListenerMutualTls>,
+        tls: Option<impl Into<ListenerTls>>,
         mut shutdown: ShutdownToken,
     ) -> Option<Self> {
         let Some(tls) = tls else {
             return Some(Self::Plain(stream));
         };
+        let tls = tls.into();
         let handshake = TlsAcceptor::from(tls.config).accept(stream);
         let socket = tokio::select! {
             biased;
@@ -141,14 +205,18 @@ impl ListenerIo {
         if tls.require_h2 && session.alpn_protocol() != Some(b"h2") {
             return None;
         }
-        let identity = VerifiedClientCertificate::from_connection(session)?;
+        let identity = if tls.require_client {
+            Some(VerifiedClientCertificate::from_connection(session)?)
+        } else {
+            None
+        };
         Some(Self::Tls(Box::new(socket), identity))
     }
 
     pub(super) fn peer(&self) -> Option<VerifiedClientCertificate> {
         match self {
             Self::Plain(_) => None,
-            Self::Tls(_, peer) => Some(peer.clone()),
+            Self::Tls(_, peer) => peer.clone(),
         }
     }
 

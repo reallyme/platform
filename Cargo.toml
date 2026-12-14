@@ -53,6 +53,9 @@ foundationdb = { version = "^0.11.0", default-features = false }
 # major aligned with prettyplease so generated bindings build reproducibly.
 foundationdb-sys = { version = "^0.12.0", default-features = false }
 futures-util = "^0.3.34"
+h3 = { version = "^0.0.9", default-features = false }
+h3-quinn = { version = "^0.0.12", default-features = false }
+quinn = { version = "^0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 http = "1.6.0"
 http-body = "^1.1.0"
 http-body-util = "^0.1.5"

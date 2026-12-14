@@ -28,6 +28,10 @@ mod http2_fixture;
 #[cfg(feature = "mtls")]
 mod mutual_tls;
 #[cfg(feature = "mtls")]
+pub(crate) use mutual_tls::DirectTls;
+#[cfg(feature = "http3")]
+pub use mutual_tls::ListenerServerTls;
+#[cfg(feature = "mtls")]
 pub use mutual_tls::{ListenerMutualTls, ListenerTlsErrorReason, VerifiedClientCertificate};
 mod phase;
 pub(crate) mod rate_limit;

@@ -7,7 +7,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${repo_root}"
 
-features=(http connect mtls mtls-http2-client webhook websocket metrics testing tonic-grpc)
+features=(http http3 connect mtls mtls-http2-client webhook websocket metrics testing tonic-grpc)
 
 printf 'Checking reallyme-server-kit without default features\n'
 cargo check -p reallyme-server-kit --no-default-features
@@ -17,10 +17,12 @@ for feature in "${features[@]}"; do
   cargo check -p reallyme-server-kit --no-default-features --features "${feature}"
 done
 
+cargo check -p reallyme-platform --no-default-features --features server-http3
 cargo check -p reallyme-platform --no-default-features --features server-webhook
 cargo check -p reallyme-platform --no-default-features --features server-mtls-http2-client
 cargo check -p reallyme-platform --no-default-features --features server-mtls,tonic-grpc
 cargo check -p reallyme-mcp-kit --no-default-features --features native
+cargo check -p reallyme-mcp-kit --no-default-features --features http3
 cargo check -p reallyme-mcp-kit --no-default-features --features webhook
 cargo check -p reallyme-mcp-kit --no-default-features --features worker
 

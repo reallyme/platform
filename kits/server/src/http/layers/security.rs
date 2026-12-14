@@ -294,10 +294,14 @@ where
         // A proxy's own TLS hop cannot establish the external scheme.
         #[cfg(feature = "mtls")]
         let normalized_proto = if !proxied_request
-            && request
+            && (request
                 .extensions()
-                .get::<crate::runtime::VerifiedClientCertificate>()
+                .get::<crate::runtime::DirectTls>()
                 .is_some()
+                || request
+                    .extensions()
+                    .get::<crate::runtime::VerifiedClientCertificate>()
+                    .is_some())
         {
             Some(ForwardedProto::Https)
         } else {

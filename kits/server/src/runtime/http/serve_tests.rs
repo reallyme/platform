@@ -34,6 +34,8 @@ const HTTP_WRITE_STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 fn test_policy(trusted_proxies: TrustedProxyHeaders) -> HttpServePolicy {
     HttpServePolicy {
+        #[cfg(feature = "http3")]
+        quic: None,
         #[cfg(feature = "mtls")]
         tls: None,
         listener_name: HttpListenerName::new("test-http").expect("valid listener name"),
@@ -748,3 +750,7 @@ mod mutual_tls;
 #[cfg(feature = "mtls")]
 #[path = "connect_streaming_tests.rs"]
 mod connect_streaming;
+
+#[cfg(feature = "http3")]
+#[path = "http3_tests.rs"]
+mod http3;

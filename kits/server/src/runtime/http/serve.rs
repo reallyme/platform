@@ -21,6 +21,10 @@ use tokio::time::sleep_until;
 use tower::Service;
 use tracing::{debug, trace, warn};
 
+#[cfg(feature = "http3")]
+#[path = "http3/mod.rs"]
+mod http3;
+
 #[path = "activity.rs"]
 mod activity;
 use activity::{ConnectionActivity, TrackedResponseBody};
@@ -37,7 +41,7 @@ use crate::task::{ShutdownToken, TaskExecutionError, TaskExecutionErrorKind};
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(5);
 const H2_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
 const H2_KEEPALIVE_TIMEOUT: Duration = Duration::from_secs(10);
-const H2_MAX_CONCURRENT_STREAMS: u32 = 128;
+const MAX_REQUEST_STREAMS: u16 = 128;
 const H2_FLOW_CONTROL_STALL_MULTIPLIER: u32 = 4;
 const HTTP2_WEBSOCKET_MAX_AGE: Duration = Duration::from_secs(3_600);
 const HTTP1_REQUEST_LINE_ALLOWANCE_BYTES: usize = 8 * 1024;
@@ -45,10 +49,10 @@ const LISTENER_ABORT_SETTLE_RESERVE: Duration = Duration::from_millis(100);
 #[derive(Clone)]
 struct ConnectionServeSettings {
     #[cfg(feature = "mtls")]
-    tls: Option<crate::runtime::ListenerMutualTls>,
+    tls: Option<crate::runtime::mutual_tls::ListenerTls>,
     max_headers: usize,
     max_header_buffer: usize,
-    max_h2_headers: u32,
+    max_field_section_bytes: u32,
     max_connection_age: Duration,
     connection_drain_grace: Duration,
     idle_timeout: Duration,
@@ -56,8 +60,10 @@ struct ConnectionServeSettings {
 }
 
 pub(crate) struct HttpServePolicy {
+    #[cfg(feature = "http3")]
+    quic: Option<http3::QuicListener>,
     #[cfg(feature = "mtls")]
-    tls: Option<crate::runtime::ListenerMutualTls>,
+    tls: Option<crate::runtime::mutual_tls::ListenerTls>,
     listener_name: HttpListenerName,
     header_limits: HttpHeaderLimitConfig,
     connection_limits: ConnectionLimitConfig,
@@ -81,6 +87,8 @@ impl HttpServePolicy {
         let config = spec.config();
         let timeouts = config.transport_timeouts();
         Self {
+            #[cfg(feature = "http3")]
+            quic: None,
             listener_name: spec.name().clone(),
             #[cfg(feature = "mtls")]
             tls: spec.tls.clone(),
@@ -131,19 +139,24 @@ pub(crate) async fn serve_http(
         .as_usize()
         .checked_add(HTTP1_REQUEST_LINE_ALLOWANCE_BYTES)
         .ok_or_else(internal_task_error)?;
-    let max_h2_headers = u32::try_from(policy.header_limits.max_header_bytes().as_usize())
+    let max_field_section_bytes = u32::try_from(policy.header_limits.max_header_bytes().as_usize())
         .map_err(|_| internal_task_error())?;
     let settings = ConnectionServeSettings {
         #[cfg(feature = "mtls")]
         tls: policy.tls.clone(),
         max_headers,
         max_header_buffer,
-        max_h2_headers,
+        max_field_section_bytes,
         max_connection_age: policy.max_connection_age,
         connection_drain_grace: policy.connection_drain_grace,
         idle_timeout: policy.idle_timeout,
         write_stall_timeout: policy.write_stall_timeout,
     };
+
+    #[cfg(feature = "http3")]
+    let tcp_router = http3::advertise(policy.quic.as_ref(), router.clone());
+    #[cfg(not(feature = "http3"))]
+    let tcp_router = router;
 
     let shutdown_reason = loop {
         tokio::select! {
@@ -160,18 +173,25 @@ pub(crate) async fn serve_http(
                     warn!("http_connection_task_failed");
                 }
             }
-            (stream, peer) = listener.accept() => {
-                connections.spawn(serve_connection(
-                    stream,
-                    peer,
-                    router.clone(),
-                    shutdown.clone(),
-                    settings.clone(),
-                ));
+            accepted = accept_transport(&mut listener, &policy) => match accepted? {
+                Accepted::Tcp(stream, peer) => {
+                    connections.spawn(serve_connection(
+                        stream, peer, tcp_router.clone(), shutdown.clone(), settings.clone(),
+                    ));
+                }
+                #[cfg(feature = "http3")]
+                Accepted::Quic(incoming) => {
+                    http3::admit(incoming, &listener, &mut connections, &router, &shutdown, &settings);
+                }
             }
         }
     };
     drop(listener);
+    #[cfg(feature = "http3")]
+    if let Some(quic) = &policy.quic {
+        // Refuse new handshakes while established streams drain.
+        quic.endpoint.set_server_config(None);
+    }
 
     // End overdue connection tasks before the outer task-set deadline. A
     // listener abort at that deadline would otherwise drop its JoinSet and
@@ -193,6 +213,37 @@ pub(crate) async fn serve_http(
     Ok(())
 }
 
+#[allow(
+    clippy::large_enum_variant,
+    reason = "One transient value per listener avoids heap allocation before QUIC address validation."
+)]
+enum Accepted {
+    Tcp(BoundedTcpStream, SocketAddr),
+    #[cfg(feature = "http3")]
+    Quic(quinn::Incoming),
+}
+
+async fn accept_transport(
+    listener: &mut BoundedTcpListener,
+    _policy: &HttpServePolicy,
+) -> Result<Accepted, TaskExecutionError> {
+    let tcp = async {
+        let (stream, peer) = listener.accept().await;
+        Ok(Accepted::Tcp(stream, peer))
+    };
+    #[cfg(feature = "http3")]
+    if let Some(quic) = &_policy.quic {
+        // Alternate fairly when both sockets have a backlog.
+        return tokio::select! {
+            accepted = tcp => accepted,
+            incoming = quic.endpoint.accept() => {
+                incoming.map(Accepted::Quic).ok_or_else(internal_task_error)
+            }
+        };
+    }
+    tcp.await
+}
+
 async fn serve_connection(
     stream: BoundedTcpStream,
     peer: SocketAddr,
@@ -210,12 +261,14 @@ async fn serve_connection(
     builder
         .http2()
         .timer(TokioTimer::new())
-        .max_header_list_size(settings.max_h2_headers)
-        .max_concurrent_streams(H2_MAX_CONCURRENT_STREAMS)
+        .max_header_list_size(settings.max_field_section_bytes)
+        .max_concurrent_streams(u32::from(MAX_REQUEST_STREAMS))
         .keep_alive_interval(H2_KEEPALIVE_INTERVAL)
         .keep_alive_timeout(H2_KEEPALIVE_TIMEOUT)
         .enable_connect_protocol();
 
+    #[cfg(feature = "mtls")]
+    let direct_tls = settings.tls.is_some();
     let first_request = stream.first_request_tracker();
     #[cfg(feature = "mtls")]
     let Some(stream) =
@@ -245,6 +298,10 @@ async fn serve_connection(
         async move {
             let mut request = request.map(Body::new);
             request.extensions_mut().insert(ConnectInfo(peer));
+            #[cfg(feature = "mtls")]
+            if direct_tls {
+                request.extensions_mut().insert(crate::runtime::DirectTls);
+            }
             #[cfg(feature = "mtls")]
             if let Some(identity) = client {
                 identity.attach(request.extensions_mut());

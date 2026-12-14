@@ -84,9 +84,7 @@ impl HttpServerConfig {
 
     /// Returns a copy of this config with explicit HTTP/3 posture.
     ///
-    /// The current server kit only supports the disabled HTTP/3 posture. This
-    /// method exists so server composition can validate and carry that posture
-    /// explicitly without pretending the TCP Axum listener serves QUIC.
+    /// Enabling QUIC requires TLS and a UDP socket on the same port as TCP.
     pub fn with_http3_config(mut self, http3: Http3ServerConfig) -> Self {
         self.http3 = http3;
         self

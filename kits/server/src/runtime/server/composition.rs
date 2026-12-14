@@ -257,6 +257,12 @@ fn validate_listener_guards(
 ) -> Result<(), ServerRuntimeError> {
     let invalid = |reason| ServerRuntimeError::ListenerComposition { reason };
     for server in http_servers {
+        #[cfg(feature = "http3")]
+        if server.missing_http3_tls() {
+            return Err(invalid(
+                RuntimeListenerCompositionErrorReason::InvalidHttp3Tls,
+            ));
+        }
         if server
             .route_visibility_policy()
             .rules()

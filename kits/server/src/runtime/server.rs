@@ -216,7 +216,6 @@ impl ServerRuntime {
         let startup_result = async {
             for http_server in http_servers {
                 let listener = bind_http_listener(&http_server).await?;
-                log_http_listener_started(&server_name, http_server.config().bind_address());
                 let task_name = TaskName::new(format!("http-{}", http_server.name().as_str()))?;
                 let serve_policy = HttpServePolicy::from_config(
                     &http_server,
@@ -224,6 +223,9 @@ impl ServerRuntime {
                     fast_shutdown_timeout.as_duration(),
                     shutdown_policy,
                 );
+                #[cfg(feature = "http3")]
+                let serve_policy = serve_policy.bind_http3(&listener, &http_server)?;
+                log_http_listener_started(&server_name, http_server.config().bind_address());
                 let rate_limit_registry = http_server.build_rate_limit_registry();
                 let listener_name_for_sweep = http_server.name().clone();
                 let router = build_runtime_http_router(
