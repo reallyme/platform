@@ -52,8 +52,15 @@ work. Do not put user, request, or object identifiers in metric names.
 ## MCP transport
 
 Use the [MCP Kit](../mcp) for Streamable HTTP. On VPS and bare
-metal, mount `reallyme_mcp_kit::stateless_mcp_router` on Server Kit. On Workers,
-generate the [Wasm request guard](../../scripts/build/build-mcp-worker-guard.sh)
+metal, mount `reallyme_mcp_kit::stateless_mcp_router` on Server Kit. Native
+handlers can opt into the MCP Kit `webhook` feature and receive a host-provisioned
+`WebhookEndpoint` or `JsonWebhookEndpoint` from `reallyme_mcp_kit::webhook`.
+Keep destinations out of tool inputs.
+With Server Kit's concurrency layer, MCP requests reserve a possible SSE reply
+before dispatch. Size the stream pool for active feeds and concurrent calls.
+Notifications and replies use ordinary request capacity.
+
+On Workers, generate the [Wasm request guard](../../scripts/build/build-mcp-worker-guard.sh)
 into the host's build directory, initialize it with the compiled WebAssembly
 module, and pass its bindings as `options.guard` to `serveStatelessMcp` from
 [`@reallyme/platform-worker-mcp`](../mcp/worker).

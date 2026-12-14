@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.5
+
+- Add optional native mTLS listeners, pooled HTTP/2 clients and single-attempt
+  JSON and unary Connect webhooks. Native MCP hosts can enable `webhook`.
+- Bound Connect, SSE and gRPC streams by concurrency, lifetime, idle time and
+  downstream stalls. Register tonic streams with `with_streaming_method`.
+  Ordinary requests retain capacity until their response body completes.
+- Worker MCP sessions bound each SSE response and release it on cancellation.
+  Configure SDK keepalives below the idle limit. Stateless tools can forward
+  the optional request signal to cancellable host operations.
+- Retain OAuth scopes for request-local MCP authorization and allow hosts
+  to advertise operation scopes.
+
 ## 0.5.4
 
 - Support up to 128 fields in Typesense response projections.

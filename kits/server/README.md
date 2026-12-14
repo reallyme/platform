@@ -48,7 +48,38 @@ correlation IDs.
 
 Route traffic using `/readyz`. HTTP listeners can respond while startup checks
 are still running, and readiness is withdrawn before shutdown drains requests.
-HTTP/3 is unsupported. Hosts terminate TLS outside the native HTTP listener.
+HTTP/3 is unsupported. For native client authentication, enable `mtls` and set
+`with_mutual_tls` on the HTTP or gRPC spec. Authorize the verified leaf in
+`VerifiedClientCertificate` on every call. Other listeners require external TLS
+termination.
+
+Use `mtls-http2-client` for outbound HTTP/2 RPCs. Provision a separate
+`MutualTlsHttp2Client` per upstream authority and client identity. Clones share
+a pool with at most 128 requests waiting for response headers. The request
+deadline covers headers. Apply stream limits to the returned body.
+
+Set `with_stream_limits` on HTTP and gRPC configs to bound simultaneous streams,
+lifetime, producer silence, and downstream stalls. The default stream pool matches
+the request limit and uses 600, 120, and 30 seconds respectively. Streaming Connect
+and SSE responses share the HTTP pool. POST handlers that may return SSE should
+call `try_reserve` on the `HttpStreamAdmission` request extension before starting
+work with side effects. Declare tonic streams with `GrpcAppRoutes::with_streaming_method`.
+Ordinary replies hold request capacity through the response body, even with a
+known content length. Set codec message limits and plan for reconnects.
+Use HTTP/2 for bidirectional streams. Enable the Connect codec's `json` feature
+only for services that accept JSON. Guarded protobuf routes remain binary-only.
+
+The `webhook` feature provides one mTLS attempt per call. Use
+`WebhookEndpoint::deliver` for unary Connect or `JsonWebhookEndpoint::new` to bind
+a plain JSON POST path at provisioning time. JSON delivery accepts a complete
+2xx response. Both transports cap events at 4 MiB and replies at 4 KiB.
+To dispatch Connect callbacks through a private listener, mount `relay_route`
+for each generated method and authorize the verified worker and method in
+`WebhookDirectory`. The relay reserves capacity before reading the event and
+rechecks the binding before forwarding and returning an acknowledgement.
+Revocation cannot recall an event already sent to the receiver.
+Receivers must verify and authorize the sender. Apps own
+registration, event selection, acknowledgement validation, checkpoints and replay.
 
 ## Examples and tests
 
