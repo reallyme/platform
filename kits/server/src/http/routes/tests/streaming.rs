@@ -200,6 +200,40 @@ async fn shutdown_wakes_connect_handler_waiting_for_headers() {
     assert_eq!(start.elapsed(), Duration::ZERO);
 }
 
+#[tokio::test(start_paused = true)]
+async fn caller_cannot_extend_ordinary_connect_body_lifetime() {
+    let config = test_http_config_with_concurrency(Duration::from_secs(5), 4096, 1);
+    let lifetime = StreamLimits::for_listener(config.concurrency_limit()).lifetime();
+    let router = Router::new().route(
+        PATH,
+        post(|| async {
+            Body::from_stream(stream::repeat_with(|| {
+                Ok::<_, Infallible>(Bytes::from_static(b"x"))
+            }))
+        }),
+    );
+    let app = apply_standard_router_layers(router, &config);
+    let unary = || {
+        Request::post(PATH)
+            .header("host", "localhost")
+            .header("connect-protocol-version", "1")
+            .header("connect-timeout-ms", "9999999999")
+            .header("content-type", "application/proto")
+            .body(Body::empty())
+            .unwrap()
+    };
+    let mut body = app.clone().oneshot(unary()).await.unwrap().into_body();
+    // Keep making progress so only the absolute lifetime can end the reply.
+    let started = tokio::time::Instant::now();
+    while started.elapsed() < lifetime {
+        assert!(body.frame().await.unwrap().is_ok());
+        tokio::time::advance(Duration::from_secs(1)).await;
+    }
+    assert!(body.frame().await.unwrap().is_err());
+    assert!(body.frame().await.is_none());
+    assert_eq!(app.oneshot(unary()).await.unwrap().status(), StatusCode::OK);
+}
+
 struct DeferredBody;
 
 impl http_body::Body for DeferredBody {

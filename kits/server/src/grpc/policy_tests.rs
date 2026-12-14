@@ -69,6 +69,48 @@ fn grpc_trusted_proxy_uses_nearest_untrusted_x_forwarded_for_hop() {
     ));
 }
 
+#[tokio::test(start_paused = true)]
+async fn caller_cannot_extend_ordinary_grpc_lifetime() {
+    use crate::grpc::GrpcTimeout;
+    use std::time::Duration;
+    use tokio::time::Instant;
+
+    let limit = DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT;
+    let defaults = StreamLimits::for_listener(limit);
+    let longer = GrpcTimeout::new(Duration::from_secs(900)).unwrap();
+    for (maximum, requested, expected) in [
+        (None, "99999999H", defaults.lifetime()),
+        (None, "1S", Duration::from_secs(1)),
+        (Some(longer), "800S", Duration::from_secs(800)),
+    ] {
+        let policy = GrpcPolicy::new(
+            Arc::from("grpc-public"),
+            maximum,
+            false,
+            Vec::new(),
+            Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
+            (limit, defaults),
+            None,
+        );
+        let inner = service_fn(|_: Request<TonicBody>| {
+            std::future::pending::<Result<Response<TonicBody>, Infallible>>()
+        });
+        let request = Request::builder()
+            .uri("/grpc.health.v1.Health/Check")
+            .header("grpc-timeout", requested)
+            .body(TonicBody::empty())
+            .unwrap();
+        let start = Instant::now();
+        let response = grpc_policy_layer(policy)
+            .layer(inner)
+            .oneshot(request)
+            .await
+            .unwrap();
+        assert_eq!(response.headers()["grpc-status"], "4");
+        assert_eq!(start.elapsed(), expected);
+    }
+}
+
 #[tokio::test]
 async fn malformed_grpc_deadlines_are_rejected_before_handler() {
     let called = Arc::new(AtomicBool::new(false));

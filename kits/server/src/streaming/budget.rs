@@ -34,13 +34,9 @@ impl StreamBudget {
     }
 
     #[cfg(feature = "tonic-grpc")]
-    pub(crate) fn ordinary(
-        &self,
-        permit: OwnedSemaphorePermit,
-        timeout: Option<Duration>,
-    ) -> StreamLease {
+    pub(crate) fn ordinary(&self, permit: OwnedSemaphorePermit, lifetime: Duration) -> StreamLease {
         let limits = StreamLimits::for_listener(self.limits.capacity());
-        StreamLease::new(permit, limits, timeout.unwrap_or(limits.lifetime()), None)
+        StreamLease::new(permit, limits, lifetime, None)
     }
 
     pub(crate) fn lease(
@@ -78,10 +74,11 @@ impl StreamLease {
     // graceful shutdown. The ordinary permit stays attached until EOF.
     pub(crate) fn into_ordinary(mut self, deadline: Option<Instant>) -> Self {
         self.limits = StreamLimits::for_listener(self.limits.capacity());
-        self.deadline = deadline.unwrap_or_else(|| {
-            let now = Instant::now();
-            now.checked_add(self.limits.lifetime()).unwrap_or(now)
-        });
+        // The request timeout guards the handler. Once headers are ready,
+        // a caller can shorten the server's body budget but cannot extend it.
+        let now = Instant::now();
+        let maximum = now.checked_add(self.limits.lifetime()).unwrap_or(now);
+        self.deadline = deadline.map_or(maximum, |requested| requested.min(maximum));
         self.shutdown = None;
         self
     }

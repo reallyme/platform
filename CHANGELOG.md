@@ -10,6 +10,9 @@
 - Bound Connect, SSE and gRPC streams by concurrency, lifetime, idle time and
   downstream stalls. Register tonic streams with `with_streaming_method`.
   Ordinary requests retain capacity until their response body completes.
+  Caller timeouts cannot extend the ten-minute default for ordinary HTTP
+  response bodies or unary gRPC calls. Hosts can set a different unary gRPC
+  maximum with `with_deadline_policy`.
 - Worker MCP sessions bound each SSE response and release it on cancellation.
   Configure SDK keepalives below the idle limit. Stateless tools can forward
   the optional request signal to cancellable host operations.

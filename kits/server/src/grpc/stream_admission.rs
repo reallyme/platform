@@ -5,7 +5,7 @@
 //! Only declared stream methods use the separate subscription pool. Other
 //! calls retain their ordinary permit until the body finishes.
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use axum::body::Bytes;
 use http_body::{Body, Frame};
@@ -24,6 +24,7 @@ use crate::task::ShutdownToken;
 #[derive(Clone)]
 pub(super) struct GrpcAdmission {
     ordinary: Arc<Semaphore>,
+    ordinary_lifetime: Duration,
     streams: StreamBudget,
     shutdown: Option<ShutdownToken>,
 }
@@ -32,10 +33,15 @@ impl GrpcAdmission {
     pub(super) fn new(
         limit: RuntimeConcurrencyLimit,
         streams: StreamLimits,
+        maximum: Option<GrpcTimeout>,
         shutdown: Option<ShutdownToken>,
     ) -> Self {
         Self {
             ordinary: Arc::new(Semaphore::new(limit.as_usize())),
+            ordinary_lifetime: maximum.map_or_else(
+                || StreamLimits::for_listener(limit).lifetime(),
+                GrpcTimeout::as_duration,
+            ),
             streams: StreamBudget::new(streams),
             shutdown,
         }
@@ -51,10 +57,12 @@ impl GrpcAdmission {
             let permit = self.streams.try_reserve()?;
             return Some(self.streams.lease(permit, timeout, self.shutdown.clone()));
         }
-        // A subscription-specific lifetime must not shorten an ordinary RPC.
-        // Keep the caller or listener deadline and guard any undeclared feed.
+        // Only the host can raise the ordinary RPC lifetime. Keep this
+        // independent of the subscription budget, even on a shared listener.
         let permit = Arc::clone(&self.ordinary).try_acquire_owned().ok()?;
-        Some(self.streams.ordinary(permit, timeout))
+        let maximum = self.ordinary_lifetime;
+        let lifetime = timeout.map_or(maximum, |requested| requested.min(maximum));
+        Some(self.streams.ordinary(permit, lifetime))
     }
 }
 

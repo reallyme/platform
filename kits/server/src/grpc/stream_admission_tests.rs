@@ -12,7 +12,7 @@ async fn subscription_lifetime_and_caller_deadline_are_independent_of_unary_capa
         RuntimeConcurrencyLimit::new(1, ConcurrencyLimitConfigField::GrpcInFlightRequests).unwrap();
     let second = Duration::from_secs(1);
     let limits = StreamLimits::new(limit, second, second, second).unwrap();
-    let admission = GrpcAdmission::new(limit, limits, None);
+    let admission = GrpcAdmission::new(limit, limits, None, None);
     let caller = GrpcTimeout::new(Duration::from_secs(3)).unwrap();
     let stream = admission.admit(true, Some(caller)).unwrap();
     let unary = admission.admit(false, Some(caller)).unwrap();

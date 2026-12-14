@@ -90,7 +90,10 @@ and SSE responses share the HTTP pool. POST handlers that may return SSE should
 call `try_reserve` on the `HttpStreamAdmission` request extension before starting
 work with side effects. Declare tonic streams with `GrpcAppRoutes::with_streaming_method`.
 Ordinary replies hold request capacity through the response body, even with a
-known content length. Set codec message limits and plan for reconnects.
+known content length. Ordinary HTTP bodies have a ten-minute lifetime from
+response headers. Unary gRPC calls have a ten-minute lifetime from admission
+unless the host sets a different maximum with `with_deadline_policy`. Caller
+deadlines can shorten these limits. Set codec message limits and plan for reconnects.
 Use HTTP/2 or HTTP/3 for bidirectional Connect streams. Enable the Connect codec's `json` feature
 only for services that accept JSON. Guarded protobuf routes remain binary-only.
 

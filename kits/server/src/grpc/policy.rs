@@ -114,7 +114,7 @@ impl GrpcPolicy {
             method_policies: Arc::new(method_policies),
             rate_limit_registry,
             trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
-            admission: GrpcAdmission::new(limits.0, limits.1, shutdown),
+            admission: GrpcAdmission::new(limits.0, limits.1, max_timeout, shutdown),
         }
     }
 
