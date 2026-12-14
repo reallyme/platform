@@ -1,17 +1,25 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::{convert::Infallible, net::SocketAddr, time::Duration};
+use std::{convert::Infallible, net::SocketAddr, sync::Arc, time::Duration};
 
 use axum::{
     Router,
     body::{Body, Bytes},
 };
-use futures_util::stream;
+use connectrpc::{
+    InboundStream, RequestContext, Response, ServiceRequest, ServiceResult, ServiceStream, codec,
+    envelope::Envelope,
+};
+use futures_util::{TryStreamExt, stream};
 use http_body_util::{BodyExt, Limited};
 use hyper::{Request, StatusCode, body::Incoming, client::conn::http2};
 use hyper_util::rt::{TokioExecutor, TokioIo};
-use reallyme_app_kit::http_contract::HealthResponse;
+use reallyme_transport_contract::generated::{
+    connect::reallyme::conformance::v1::{TransportService, TransportServiceExt},
+    proto::reallyme::conformance::v1::{CheckRequest, CheckResponse, EchoRequest, EchoResponse},
+    rpc::{TRANSPORT_CHECK_RPC_PATH as CHECK, TRANSPORT_ECHO_RPC_PATH as ECHO},
+};
 use tokio::{
     net::{TcpListener, TcpStream},
     sync::mpsc,
@@ -30,25 +38,67 @@ use crate::{
     task::ShutdownController,
 };
 
-const ECHO: &str = "/test.v1.Feed/Echo";
-const CHECK: &str = "/test.v1.Feed/Check";
 const PROTO: &str = "application/connect+proto";
 const JSON: &str = "application/connect+json";
 
+struct Fixture;
+
+// The generated trait permits any Encodable representation. Return the
+// generated response messages so both codecs exercise the same schema.
+#[allow(refining_impl_trait)]
+impl TransportService for Fixture {
+    async fn check(
+        &self,
+        _: RequestContext,
+        _: ServiceRequest<'_, CheckRequest>,
+    ) -> ServiceResult<CheckResponse> {
+        Response::ok(CheckResponse {
+            serving: true,
+            ..Default::default()
+        })
+    }
+
+    async fn echo(
+        &self,
+        _: RequestContext,
+        requests: InboundStream<EchoRequest>,
+    ) -> ServiceResult<ServiceStream<EchoResponse>> {
+        Response::stream_ok(requests.map_ok(|message| EchoResponse {
+            sequence: message.view().sequence,
+            ..Default::default()
+        }))
+    }
+}
+
+pub(super) fn check_request() -> Bytes {
+    codec::encode_proto(&CheckRequest::default()).unwrap()
+}
+
+pub(super) fn assert_serving(response: &[u8]) {
+    assert!(
+        codec::decode_proto::<CheckResponse>(response)
+            .unwrap()
+            .serving
+    );
+}
+
+pub(super) fn echo_message(sequence: u32) -> Bytes {
+    let request = EchoRequest {
+        sequence,
+        ..Default::default()
+    };
+    Envelope::data(codec::encode_proto(&request).unwrap()).encode()
+}
+
+pub(super) fn assert_finished(end: &[u8]) {
+    // Connect uses a JSON object even on protobuf streams. With no error
+    // or trailing metadata its complete representation is an empty object.
+    let empty = serde_json::to_vec(&buffa_types::Empty::default()).unwrap();
+    assert_eq!(end, Envelope::end_stream(empty.into()).encode());
+}
+
 pub(super) fn router(address: SocketAddr) -> Router {
-    let echo = connectrpc::bidi_streaming_handler_fn(
-        |_: connectrpc::RequestContext, requests: connectrpc::ServiceStream<HealthResponse>| async move {
-            connectrpc::Response::stream_ok(requests)
-        },
-    );
-    let check = connectrpc::handler_fn(
-        |_: connectrpc::RequestContext, request: HealthResponse| async move {
-            connectrpc::Response::ok(request)
-        },
-    );
-    let rpc = connectrpc::Router::new()
-        .route_bidi_stream("test.v1.Feed", "Echo", echo)
-        .route("test.v1.Feed", "Check", check);
+    let rpc = Arc::new(Fixture).register(connectrpc::Router::new());
     let config = HttpServerConfig::with_concurrency_limit(
         BindAddress::new(address).unwrap(),
         CorsConfig::no_cors(),
@@ -85,14 +135,14 @@ async fn exchange(
     sender: &mut http2::SendRequest<Body>,
     address: SocketAddr,
     media: &'static str,
-    message: &'static [u8],
+    message: Bytes,
 ) {
     let (input, receiver) = mpsc::channel::<Bytes>(1);
     let frames = stream::unfold(receiver, |mut receiver| async move {
         let data = receiver.recv().await?;
         Some((Ok::<_, Infallible>(data), receiver))
     });
-    input.send(Bytes::from_static(message)).await.unwrap();
+    input.send(message.clone()).await.unwrap();
     let response = sender
         .send_request(request(address, ECHO, media, Body::from_stream(frames)))
         .await
@@ -100,18 +150,23 @@ async fn exchange(
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["content-type"], media);
     let mut body = response.into_body();
-    read_echo(&mut body, message).await;
+    read_echo(&mut body, &message).await;
 
     // The same connection has one occupied subscription slot. A second
     // subscription must fail promptly while an ordinary RPC still succeeds.
-    let extra = request(address, ECHO, media, Body::from(message));
+    let extra = request(address, ECHO, media, Body::from(message.clone()));
     let busy = sender.send_request(extra).await.unwrap();
     assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
     Limited::new(busy.into_body(), 4096)
         .collect()
         .await
         .unwrap();
-    let unary = request(address, CHECK, "application/proto", Body::empty());
+    let unary = request(
+        address,
+        CHECK,
+        "application/proto",
+        Body::from(check_request()),
+    );
     let response = sender.send_request(unary).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["content-type"], "application/proto");
@@ -119,18 +174,13 @@ async fn exchange(
         .collect()
         .await
         .unwrap();
-    assert!(reply.to_bytes().is_empty());
+    assert_serving(&reply.to_bytes());
 
-    input.send(Bytes::from_static(message)).await.unwrap();
-    read_echo(&mut body, message).await;
+    input.send(message.clone()).await.unwrap();
+    read_echo(&mut body, &message).await;
     drop(input);
     let end = Limited::new(body, 4096).collect().await.unwrap().to_bytes();
-    assert_eq!(end[0], 2);
-    let length = u32::from_be_bytes(end[1..5].try_into().unwrap());
-    let payload = &end[5..];
-    assert_eq!(usize::try_from(length).unwrap(), payload.len());
-    let terminal: serde_json::Value = serde_json::from_slice(payload).unwrap();
-    assert!(terminal.get("error").is_none());
+    assert_finished(&end);
 }
 
 async fn client(connector: TlsConnector, address: SocketAddr) {
@@ -144,20 +194,26 @@ async fn client(connector: TlsConnector, address: SocketAddr) {
         .await
         .unwrap();
     let requests = async {
-        exchange(&mut sender, address, PROTO, &[0; 5]).await;
+        exchange(&mut sender, address, PROTO, echo_message(41)).await;
         // JSON is an explicit codec choice. Test it separately from the
         // workspace's binary-only service contracts.
+        let json = serde_json::to_vec(&EchoRequest {
+            sequence: 42,
+            ..Default::default()
+        })
+        .unwrap();
+        let message = Envelope::data(json.into()).encode();
         if connectrpc::Protocol::detect_from_content_type(JSON).is_some() {
-            exchange(&mut sender, address, JSON, b"\0\0\0\0\x02{}").await;
+            exchange(&mut sender, address, JSON, message).await;
         } else {
-            let unsupported = request(address, ECHO, JSON, Body::from(&b"\0\0\0\0\x02{}"[..]));
+            let unsupported = request(address, ECHO, JSON, Body::from(message));
             let response = sender.send_request(unsupported).await.unwrap();
             assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
             Limited::new(response.into_body(), 4096)
                 .collect()
                 .await
                 .unwrap();
-            exchange(&mut sender, address, PROTO, &[0; 5]).await;
+            exchange(&mut sender, address, PROTO, echo_message(41)).await;
         }
     };
     tokio::select! {

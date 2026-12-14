@@ -24,19 +24,25 @@ use reallyme_server_kit::{
 };
 use rmcp::{
     ServerHandler,
-    model::{ProtocolVersion, ServerConfig},
+    model::{
+        ClientJsonRpcMessage, ClientNotification, ClientRequest, InitializeRequest,
+        InitializeRequestParams, InitializeResult, InitializedNotification, JsonRpcResponse,
+        ProtocolVersion, RequestId, ServerConfig,
+    },
     transport::streamable_http_server::{
         StreamableHttpServerConfig, session::local::LocalSessionManager,
     },
 };
 use rustls::{ClientConfig, RootCertStore, pki_types::PrivateKeyDer};
 
+const VERSION: ProtocolVersion = ProtocolVersion::V_2025_11_25;
+
 #[derive(Clone)]
 struct Fixture;
 
 impl ServerHandler for Fixture {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::default().with_protocol_version(ProtocolVersion::V_2025_11_25)
+        ServerConfig::default().with_protocol_version(VERSION)
     }
 }
 
@@ -105,7 +111,7 @@ fn request(method: Method, session: Option<&str>) -> Request<()> {
         .uri("https://localhost/mcp")
         .header(header::ACCEPT, "application/json, text/event-stream")
         .header(header::CONTENT_TYPE, "application/json")
-        .header("mcp-protocol-version", "2025-11-25");
+        .header("mcp-protocol-version", VERSION.to_string());
     if let Some(session) = session {
         builder = builder.header("mcp-session-id", session);
     }
@@ -122,13 +128,20 @@ async fn session(address: SocketAddr, endpoint: Endpoint) {
         .await
         .unwrap();
     let requests = async {
-        let init = br#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{
-            "protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"fixture","version":"1"}}}"#;
+        let init = ClientJsonRpcMessage::request(
+            ClientRequest::InitializeRequest(InitializeRequest::new(
+                InitializeRequestParams::default().with_protocol_version(VERSION),
+            )),
+            RequestId::Number(1),
+        );
         let mut stream = sender
             .send_request(request(Method::POST, None))
             .await
             .unwrap();
-        stream.send_data(Bytes::from_static(init)).await.unwrap();
+        stream
+            .send_data(Bytes::from(serde_json::to_vec(&init).unwrap()))
+            .await
+            .unwrap();
         stream.finish().await.unwrap();
         let response = stream.recv_response().await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
@@ -137,15 +150,25 @@ async fn session(address: SocketAddr, endpoint: Endpoint) {
         while let Some(mut data) = stream.recv_data().await.unwrap() {
             reply.extend_from_slice(&data.copy_to_bytes(data.remaining()));
         }
-        assert!(std::str::from_utf8(&reply).unwrap().contains("2025-11-25"));
+        let initialized = std::str::from_utf8(&reply)
+            .unwrap()
+            .lines()
+            .filter_map(|line| line.strip_prefix("data:"))
+            .find(|data| !data.trim().is_empty())
+            .unwrap();
+        let response: JsonRpcResponse<InitializeResult> =
+            serde_json::from_str(initialized).unwrap();
+        assert_eq!(response.id, RequestId::Number(1));
+        assert_eq!(response.result.protocol_version, VERSION);
+        let initialized = ClientJsonRpcMessage::notification(
+            ClientNotification::InitializedNotification(InitializedNotification::default()),
+        );
         let mut notification = sender
             .send_request(request(Method::POST, Some(id)))
             .await
             .unwrap();
         notification
-            .send_data(Bytes::from_static(
-                br#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
-            ))
+            .send_data(Bytes::from(serde_json::to_vec(&initialized).unwrap()))
             .await
             .unwrap();
         notification.finish().await.unwrap();

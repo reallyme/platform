@@ -13,6 +13,8 @@
 !apps/example/config/staging.jsonc
 !apps/example/config/prod.jsonc
 
+!conformance/contracts/transport/Cargo.toml
+!conformance/contracts/transport/src/**/*.rs
 !conformance/contracts/vendor/connectrpc/Cargo.toml
 !conformance/contracts/vendor/connectrpc/src/**/*.rs
 !conformance/tls-providers/Cargo.toml

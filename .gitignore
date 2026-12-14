@@ -114,6 +114,8 @@ proptest-regressions/
 /kits/mcp/worker/build/
 !kits/foundationdb/src/generated/
 !kits/foundationdb/src/generated/**
+!conformance/contracts/transport/src/generated/
+!conformance/contracts/transport/src/generated/**
 !conformance/contracts/vendor/connectrpc/src/generated/
 !conformance/contracts/vendor/connectrpc/src/generated/**
 **/src/pb

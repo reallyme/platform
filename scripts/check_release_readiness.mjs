@@ -83,6 +83,7 @@ assertRustSourcePolicy({
     "kits/app/src/generated",
     "kits/foundationdb/src/generated",
     "apps/hsm-signing/contract/src/generated",
+    "conformance/contracts/transport/src/generated",
     "conformance/contracts/vendor/connectrpc/src/generated",
   ],
   baselinePath: null,
@@ -125,6 +126,7 @@ assertSpdxHeaders({
     { path: "kits/mcp/worker/src/generated/package", reason: "generated" },
     { path: "kits/foundationdb/src/generated", reason: "generated" },
     { path: "apps/hsm-signing/contract/src/generated", reason: "generated" },
+    { path: "conformance/contracts/transport/src/generated", reason: "generated" },
     {
       path: "conformance/contracts/vendor/connectrpc",
       reason: "vendored",
@@ -229,6 +231,7 @@ assertProtobufFirstPolicy({
     "apps/platform/contract/proto/reallyme/platform/mcp/v1/oauth.proto",
     "apps/platform/contract/proto/reallyme/platform/mcp/v1/request_validation.proto",
     "apps/platform/contract/proto/reallyme/platform/storage/v1/tenant.proto",
+    "conformance/contracts/transport/proto/reallyme/conformance/v1/transport.proto",
   ],
   verification: {
     workflow: ".github/workflows/protobuf-ci.yml",

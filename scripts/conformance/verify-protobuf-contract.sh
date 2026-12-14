@@ -14,8 +14,9 @@ python3 -B -m unittest discover -s scripts/generation -p 'test_*.py'
 python3 -B -m unittest discover -s scripts/policy -p 'test_*.py'
 
 readonly hsm_contract="apps/hsm-signing/contract"
-contract_dirs=(apps/example/contract "${hsm_contract}" apps/platform/contract)
+contract_dirs=(conformance/contracts/transport apps/example/contract "${hsm_contract}" apps/platform/contract)
 generated_dirs=(
+  conformance/contracts/transport/src/generated
   apps/example/contract/src/generated
   "${hsm_contract}/src/generated"
   kits/app/src/generated
@@ -72,6 +73,6 @@ scripts/generation/generate-rust-contracts.sh
 git diff --exit-code -- "${generated_dirs[@]}"
 test -z "$(git ls-files --others --exclude-standard -- "${generated_dirs[@]}")"
 cargo +1.100.1 check --locked \
-  -p reallyme-app-kit -p reallyme-example-contract -p reallyme-foundationdb-kit \
+  -p reallyme-transport-contract -p reallyme-app-kit -p reallyme-example-contract -p reallyme-foundationdb-kit \
   -p reallyme-hsm-contract -p reallyme-hsm-connect \
   --features reallyme-app-kit/http-contract,reallyme-app-kit/mcp-contract,reallyme-example-contract/connect,reallyme-foundationdb-kit/tenant-admin

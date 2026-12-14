@@ -14,6 +14,9 @@ use bytes::{Buf, Bytes};
 use hyper::client::conn::http2;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use quinn::{Endpoint, crypto::rustls::QuicClientConfig};
+use reallyme_transport_contract::generated::rpc::{
+    TRANSPORT_CHECK_RPC_PATH as CHECK, TRANSPORT_ECHO_RPC_PATH as ECHO,
+};
 use rustls::{ClientConfig, RootCertStore, pki_types::PrivateKeyDer};
 use tokio::{
     net::{TcpListener, TcpStream},
@@ -180,8 +183,8 @@ async fn read(stream: &mut Stream, expected: &[u8]) {
     assert_eq!(data, expected);
 }
 
-fn rpc(method: &str, media: &str) -> Request<()> {
-    Request::post(format!("https://localhost/test.v1.Feed/{method}"))
+fn rpc(path: &str, media: &str) -> Request<()> {
+    Request::post(format!("https://localhost{path}"))
         .header(header::CONTENT_TYPE, media)
         .header("connect-protocol-version", "1")
         .body(())
@@ -198,7 +201,8 @@ async fn fallback(address: SocketAddr, connector: TlsConnector) {
     let (mut sender, driver) = http2::handshake(TokioExecutor::new(), TokioIo::new(socket))
         .await
         .unwrap();
-    let request = rpc("Check", "application/proto").map(|()| Body::empty());
+    let request =
+        rpc(CHECK, "application/proto").map(|()| Body::from(connect_streaming::check_request()));
     tokio::select! {
         _ = driver => panic!("HTTP/2 driver stopped"),
         () = async {
@@ -206,8 +210,8 @@ async fn fallback(address: SocketAddr, connector: TlsConnector) {
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(response.headers()[header::ALT_SVC], format!("h3=\":{}\"; ma=300", address.port()));
             // The HTTP/3 subscription still owns the only stream permit.
-            let extra = rpc("Echo", "application/connect+proto")
-                .map(|()| Body::from(Bytes::from_static(&[0; 5])));
+            let extra = rpc(ECHO, "application/connect+proto")
+                .map(|()| Body::from(connect_streaming::echo_message(1)));
             let busy = sender.send_request(extra).await.unwrap();
             assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
         } => {}
@@ -241,9 +245,9 @@ async fn mtls_connect_duplex_is_live_during_unary_and_tcp_fallback() {
         address,
         connector.config().as_ref().clone(),
         async move |mut sender| {
-            let echo = || rpc("Echo", "application/connect+proto");
+            let echo = || rpc(ECHO, "application/connect+proto");
             let mut stream = sender.send_request(echo()).await.unwrap();
-            let message = Bytes::from_static(&[0; 5]);
+            let message = connect_streaming::echo_message(1);
             stream.send_data(message.clone()).await.unwrap();
             let response = stream.recv_response().await.unwrap();
             assert_eq!(response.status(), StatusCode::OK);
@@ -256,7 +260,11 @@ async fn mtls_connect_duplex_is_live_during_unary_and_tcp_fallback() {
                 StatusCode::SERVICE_UNAVAILABLE
             );
             let mut check = sender
-                .send_request(rpc("Check", "application/proto"))
+                .send_request(rpc(CHECK, "application/proto"))
+                .await
+                .unwrap();
+            check
+                .send_data(connect_streaming::check_request())
                 .await
                 .unwrap();
             check.finish().await.unwrap();
@@ -264,8 +272,13 @@ async fn mtls_connect_duplex_is_live_during_unary_and_tcp_fallback() {
                 check.recv_response().await.unwrap().status(),
                 StatusCode::OK
             );
-            assert!(check.recv_data().await.unwrap().is_none());
+            let mut reply = Vec::new();
+            while let Some(mut chunk) = check.recv_data().await.unwrap() {
+                reply.extend_from_slice(&chunk.copy_to_bytes(chunk.remaining()));
+            }
+            connect_streaming::assert_serving(&reply);
             fallback(address, connector).await;
+            let message = connect_streaming::echo_message(2);
             stream.send_data(message.clone()).await.unwrap();
             read(&mut stream, &message).await;
             stream.finish().await.unwrap();
@@ -273,13 +286,7 @@ async fn mtls_connect_duplex_is_live_during_unary_and_tcp_fallback() {
             while let Some(mut chunk) = stream.recv_data().await.unwrap() {
                 end.extend_from_slice(&chunk.copy_to_bytes(chunk.remaining()));
             }
-            assert_eq!(end[0], 2);
-            assert_eq!(
-                usize::try_from(u32::from_be_bytes(end[1..5].try_into().unwrap())).unwrap(),
-                end.len() - 5
-            );
-            let terminal: serde_json::Value = serde_json::from_slice(&end[5..]).unwrap();
-            assert!(terminal.get("error").is_none());
+            connect_streaming::assert_finished(&end);
         },
     );
     run(sockets, spec, router, requests).await;

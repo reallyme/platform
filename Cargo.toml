@@ -6,6 +6,7 @@ members = [
     "apps/example",
     "apps/example/contract",
     "apps/hsm-signing/contract",
+    "conformance/contracts/transport",
     "conformance/tls-providers",
     "crates/platform",
     "kits/app",
@@ -129,6 +130,7 @@ reallyme-nats-kit = { path = "kits/nats", version = "^0.5.5" }
 reallyme-postgres-kit = { path = "kits/postgres", version = "^0.5.5" }
 reallyme-s3-kit = { path = "kits/s3", version = "^0.5.5", default-features = false }
 reallyme-server-kit = { path = "kits/server", version = "^0.5.5", default-features = false }
+reallyme-transport-contract = { path = "conformance/contracts/transport" }
 reallyme-typesense-kit = { path = "kits/typesense", version = "^0.5.5" }
 reallyme-valkey-kit = { path = "kits/valkey", version = "^0.5.5" }
 

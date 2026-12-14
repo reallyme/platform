@@ -7,6 +7,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly example_contract="apps/example/contract"
 readonly hsm_contract="apps/hsm-signing/contract"
+readonly transport_contract="conformance/contracts/transport"
 readonly platform_contract="apps/platform/contract"
 readonly app_schema="proto/reallyme/platform/app/v1"
 readonly mcp_schema="proto/reallyme/platform/mcp/v1"
@@ -43,6 +44,7 @@ while IFS= read -r -d '' schema; do
 done <"${scratch}/paths" | LC_ALL=C sort -u >"${scratch}/repository"
 {
   list_schema_inputs "${example_contract}"
+  list_schema_inputs "${transport_contract}"
   list_schema_inputs "${hsm_contract}"
   list_schema_inputs "${platform_contract}" --path "${http_schema}"
   list_schema_inputs "${platform_contract}" --path "${app_schema}"
@@ -57,6 +59,7 @@ fi
 
 readonly contract_dirs=(
   "${example_contract}"
+  "${transport_contract}"
 )
 
 for contract_dir in "${contract_dirs[@]}"; do
@@ -65,6 +68,11 @@ for contract_dir in "${contract_dirs[@]}"; do
     exit 1
   fi
 
+  case "${contract_dir}" in
+    "${example_contract}") package_prefix=EXAMPLE ;;
+    "${transport_contract}") package_prefix=CONFORMANCE ;;
+    *) exit 1 ;;
+  esac
   generated_dir="${repo_root}/${contract_dir}/src/generated"
   # Contract output is reviewed source distributed with its contract crate.
   # Remove the exact output tree first so schema deletions cannot leave stale
@@ -86,7 +94,7 @@ for contract_dir in "${contract_dirs[@]}"; do
   (cd "${repo_root}/${contract_dir}" &&
     buf build --as-file-descriptor-set --exclude-imports --disable-symlinks -o '-#format=json') |
     python3 "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
-      --package-prefix EXAMPLE --output "${generated_dir}/rpc.rs"
+      --package-prefix "${package_prefix}" --output "${generated_dir}/rpc.rs"
 
   contract_parent="${repo_root}/${contract_dir%/contract}"
   license_stamper="${contract_parent}/scripts/stamp-generated-license-headers.py"

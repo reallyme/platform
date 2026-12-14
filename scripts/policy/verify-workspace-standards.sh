@@ -25,8 +25,9 @@ while IFS= read -r generated_path; do
   fi
   case "${generated_path}" in
     kits/mcp/worker/src/generated/*_pb.ts | kits/mcp/worker/src/generated/package/* | \
+    conformance/contracts/transport/src/generated/* | conformance/contracts/vendor/connectrpc/src/generated/* | \
     apps/example/contract/src/generated/* | kits/app/src/generated/* | \
-    kits/foundationdb/src/generated/* | apps/hsm-signing/contract/src/generated/* | conformance/contracts/vendor/connectrpc/src/generated/*) ;;
+    kits/foundationdb/src/generated/* | apps/hsm-signing/contract/src/generated/*) ;;
     *)
       printf 'generated Rust source is outside an approved source tree: %s\n' \
         "${generated_path}" >&2
@@ -35,7 +36,8 @@ while IFS= read -r generated_path; do
   esac
 done < <(git ls-files | rg '/src/generated/|/generated/(buffa|connect|grpc)/')
 
-for generated_directory in apps/example/contract/src/generated kits/app/src/generated \
+for generated_directory in conformance/contracts/transport/src/generated \
+  apps/example/contract/src/generated kits/app/src/generated \
   kits/foundationdb/src/generated apps/hsm-signing/contract/src/generated; do
   if ! git ls-files -- "${generated_directory}" | rg -q .; then
     printf 'contract generated source must be tracked: %s\n' "${generated_directory}" >&2

@@ -89,6 +89,7 @@ uuid = { workspace = true, features = ["v4"] }
 zeroize.workspace = true
 
 [dev-dependencies]
+reallyme-transport-contract.workspace = true
 # Enable JSON only in an isolated test invocation. Workspace feature
 # unification would change the accepted wire formats of other services.
 connectrpc = { workspace = true, features = ["axum"] }

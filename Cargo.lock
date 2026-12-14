@@ -4079,6 +4079,7 @@ dependencies = [
  "rcgen",
  "reallyme-app-kit",
  "reallyme-buffa-types",
+ "reallyme-transport-contract",
  "rustls",
  "secrecy",
  "serde",
@@ -4101,6 +4102,15 @@ dependencies = [
  "url",
  "uuid",
  "zeroize",
+]
+
+[[package]]
+name = "reallyme-transport-contract"
+version = "0.5.5"
+dependencies = [
+ "connectrpc",
+ "reallyme-buffa",
+ "serde",
 ]
 
 [[package]]
