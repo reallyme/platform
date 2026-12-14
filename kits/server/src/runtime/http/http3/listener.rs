@@ -26,6 +26,7 @@ const CONNECTION_WINDOW: u32 = 2 * 1024 * 1024;
 const MAX_PENDING: usize = 256;
 const PENDING_BYTES: u64 = 64 * 1024;
 const TOTAL_PENDING_BYTES: u64 = 2 * 1024 * 1024;
+const LIVENESS_INTERVALS: u32 = 3;
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
 pub(in crate::runtime::http::serve) struct QuicListener {
@@ -43,9 +44,18 @@ impl HttpServePolicy {
     // Complete both binds before signaling readiness. In particular, a UDP
     // collision must not leave an apparently healthy TCP-only deployment.
     pub(crate) fn bind_http3(
+        self,
+        tcp: &TcpListener,
+        spec: &HttpServerSpec,
+    ) -> Result<Self, ServerRuntimeError> {
+        self.bind_http3_with(tcp, spec, Endpoint::server)
+    }
+
+    pub(in crate::runtime::http::serve) fn bind_http3_with(
         mut self,
         tcp: &TcpListener,
         spec: &HttpServerSpec,
+        bind: impl FnOnce(ServerConfig, std::net::SocketAddr) -> io::Result<Endpoint>,
     ) -> Result<Self, ServerRuntimeError> {
         if !spec.config().http3().enabled() {
             return Ok(self);
@@ -75,7 +85,7 @@ impl HttpServePolicy {
             .transport_config(Arc::new(self.quic_transport().map_err(bind_error)?));
         let advertisement = HeaderValue::from_str(&format!("h3=\":{}\"; ma=300", address.port()))
             .map_err(|_| bind_error(io::ErrorKind::InvalidInput.into()))?;
-        let endpoint = Endpoint::server(config, address).map_err(bind_error)?;
+        let endpoint = bind(config, address).map_err(bind_error)?;
         self.quic = Some(QuicListener {
             endpoint,
             advertisement,
@@ -88,8 +98,12 @@ impl HttpServePolicy {
     }
 
     fn quic_transport(&self) -> io::Result<TransportConfig> {
+        // QUIC's idle setting is a packet-level liveness timeout. The
+        // connection loop applies the host's keep-alive deadline separately
+        // when there are no active HTTP requests. Allow a missed probe.
         let idle = self
             .idle_timeout
+            .max(KEEP_ALIVE.saturating_mul(LIVENESS_INTERVALS))
             .try_into()
             .map_err(|_| io::ErrorKind::InvalidInput)?;
         let mut transport = TransportConfig::default();

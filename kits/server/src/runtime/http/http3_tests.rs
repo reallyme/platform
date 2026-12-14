@@ -79,16 +79,28 @@ fn public_tls() -> (ListenerServerTls, ClientConfig) {
     (tls, config)
 }
 
-fn endpoint(mut config: ClientConfig) -> Endpoint {
+fn endpoint(config: ClientConfig) -> Endpoint {
+    endpoint_with_transport(config, quinn::TransportConfig::default())
+}
+
+fn endpoint_with_transport(
+    mut config: ClientConfig,
+    transport: quinn::TransportConfig,
+) -> Endpoint {
     config.alpn_protocols = vec![b"h3".to_vec()];
     let mut endpoint = Endpoint::client("127.0.0.1:0".parse().unwrap()).unwrap();
     let crypto = QuicClientConfig::try_from(config).unwrap();
-    endpoint.set_default_client_config(quinn::ClientConfig::new(Arc::new(crypto)));
+    let mut client = quinn::ClientConfig::new(Arc::new(crypto));
+    client.transport_config(Arc::new(transport));
+    endpoint.set_default_client_config(client);
     endpoint
 }
 
 async fn client(address: SocketAddr, config: ClientConfig, requests: impl AsyncFnOnce(Sender)) {
-    let endpoint = endpoint(config);
+    client_on(address, endpoint(config), requests).await;
+}
+
+async fn client_on(address: SocketAddr, endpoint: Endpoint, requests: impl AsyncFnOnce(Sender)) {
     let quic = endpoint
         .connect(address, "localhost")
         .unwrap()
@@ -104,14 +116,51 @@ async fn client(address: SocketAddr, config: ClientConfig, requests: impl AsyncF
     }
 }
 
-async fn run(
+struct SocketPair {
     tcp: TcpListener,
+    udp: std::net::UdpSocket,
+}
+
+// TCP and UDP have separate ephemeral port allocators. Reserve both before
+// constructing client endpoints, including in concurrently running tests.
+async fn bind_pair() -> (SocketPair, SocketAddr) {
+    for _ in 0..16 {
+        let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = tcp.local_addr().unwrap();
+        match std::net::UdpSocket::bind(address) {
+            Ok(udp) => return (SocketPair { tcp, udp }, address),
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => continue,
+            Err(error) => panic!("unexpected loopback UDP error {error:?}"),
+        }
+    }
+    panic!("cannot reserve a shared loopback port")
+}
+
+impl SocketPair {
+    fn prepare(self, spec: &HttpServerSpec) -> (TcpListener, HttpServePolicy) {
+        let policy = policy(spec)
+            .bind_http3_with(&self.tcp, spec, |config, address| {
+                assert_eq!(self.udp.local_addr()?, address);
+                Endpoint::new(
+                    quinn::EndpointConfig::default(),
+                    Some(config),
+                    self.udp,
+                    Arc::new(quinn::TokioRuntime),
+                )
+            })
+            .unwrap();
+        (self.tcp, policy)
+    }
+}
+
+async fn run(
+    sockets: SocketPair,
     spec: HttpServerSpec,
     router: Router,
     request: impl Future<Output = ()>,
 ) {
     let controller = ShutdownController::new();
-    let policy = policy(&spec).bind_http3(&tcp, &spec).unwrap();
+    let (tcp, policy) = sockets.prepare(&spec);
     let server = serve_http(tcp, router, policy, controller.token());
     tokio::pin!(server);
     tokio::select! {
@@ -152,18 +201,22 @@ async fn fallback(address: SocketAddr, connector: TlsConnector) {
     let request = rpc("Check", "application/proto").map(|()| Body::empty());
     tokio::select! {
         _ = driver => panic!("HTTP/2 driver stopped"),
-        response = sender.send_request(request) => {
-            let response = response.unwrap();
+        () = async {
+            let response = sender.send_request(request).await.unwrap();
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(response.headers()[header::ALT_SVC], format!("h3=\":{}\"; ma=300", address.port()));
-        }
+            // The HTTP/3 subscription still owns the only stream permit.
+            let extra = rpc("Echo", "application/connect+proto")
+                .map(|()| Body::from(Bytes::from_static(&[0; 5])));
+            let busy = sender.send_request(extra).await.unwrap();
+            assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
+        } => {}
     }
 }
 
 #[tokio::test]
 async fn mtls_connect_duplex_is_live_during_unary_and_tcp_fallback() {
-    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = tcp.local_addr().unwrap();
+    let (sockets, address) = bind_pair().await;
     let (tls, connector, leaf) = identities();
     let spec = HttpServerSpec::new(config(address), Router::new())
         .with_mutual_tls(tls)
@@ -229,13 +282,12 @@ async fn mtls_connect_duplex_is_live_during_unary_and_tcp_fallback() {
             assert!(terminal.get("error").is_none());
         },
     );
-    run(tcp, spec, router, requests).await;
+    run(sockets, spec, router, requests).await;
 }
 
 #[tokio::test]
 async fn server_tls_routes_http_and_isolates_invalid_streams() {
-    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = tcp.local_addr().unwrap();
+    let (sockets, address) = bind_pair().await;
     let (tls, client_config) = public_tls();
     let config = config(address);
     let router = Router::new()
@@ -291,20 +343,24 @@ async fn server_tls_routes_http_and_isolates_invalid_streams() {
         assert!(!response.headers().contains_key(header::ALT_SVC));
         read(&mut stream, b"hello").await;
     });
-    run(tcp, spec, router, requests).await;
+    run(sockets, spec, router, requests).await;
 }
 
 #[tokio::test]
 async fn http3_cannot_start_without_identity_or_udp_port() {
-    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = tcp.local_addr().unwrap();
+    let (
+        SocketPair {
+            tcp,
+            udp: _occupied,
+        },
+        address,
+    ) = bind_pair().await;
     let spec = HttpServerSpec::new(config(address), Router::new());
     assert!(spec.missing_http3_tls());
     assert!(matches!(
         policy(&spec).bind_http3(&tcp, &spec),
         Err(ServerRuntimeError::ListenerComposition { .. })
     ));
-    let _udp = tokio::net::UdpSocket::bind(address).await.unwrap();
     let spec = spec.with_server_tls(public_tls().0);
     assert!(matches!(
         policy(&spec).bind_http3(&tcp, &spec),
@@ -315,8 +371,7 @@ async fn http3_cannot_start_without_identity_or_udp_port() {
 #[tokio::test]
 async fn quic_connection_uses_same_capacity_as_tcp() {
     use crate::config::ConnectionLimitConfig;
-    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = tcp.local_addr().unwrap();
+    let (sockets, address) = bind_pair().await;
     let (tls, config_client) = public_tls();
     let connector = TlsConnector::from(Arc::new(config_client.clone()));
     let limits = ConnectionLimitConfig::new(1, 1).unwrap();
@@ -343,13 +398,12 @@ async fn quic_connection_uses_same_capacity_as_tcp() {
         assert!(handshake.is_err());
         read(&mut stream, b"ok").await;
     });
-    run(tcp, spec, router, requests).await;
+    run(sockets, spec, router, requests).await;
 }
 
 #[tokio::test]
 async fn mutual_tls_denies_anonymous_clients_on_both_transports() {
-    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = tcp.local_addr().unwrap();
+    let (sockets, address) = bind_pair().await;
     let (tls, connector, _) = identities();
     let spec = HttpServerSpec::new(config(address), Router::new()).with_mutual_tls(tls);
     let mut anonymous = connector.config().as_ref().clone();
@@ -375,13 +429,12 @@ async fn mutual_tls_denies_anonymous_clients_on_both_transports() {
             ));
         }
     };
-    run(tcp, spec, Router::new(), requests).await;
+    run(sockets, spec, Router::new(), requests).await;
 }
 
 #[tokio::test]
 async fn shutdown_drains_an_in_flight_ordinary_response() {
-    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = tcp.local_addr().unwrap();
+    let (sockets, address) = bind_pair().await;
     let (tls, client_config) = public_tls();
     let config = config(address);
     let router = Router::new().route(
@@ -402,7 +455,7 @@ async fn shutdown_drains_an_in_flight_ordinary_response() {
     let router = apply_standard_router_layers(router, &config);
     let spec = HttpServerSpec::new(config, Router::new()).with_server_tls(tls);
     let controller = ShutdownController::new();
-    let policy = policy(&spec).bind_http3(&tcp, &spec).unwrap();
+    let (tcp, policy) = sockets.prepare(&spec);
     let server = serve_http(tcp, router, policy, controller.token());
     let requests = client(address, client_config, async |mut sender| {
         let mut stream = sender
@@ -429,8 +482,7 @@ async fn shutdown_drains_an_in_flight_ordinary_response() {
 #[tokio::test]
 async fn http3_preserves_trailers_and_suppresses_head_data() {
     use axum::http::HeaderMap;
-    let tcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = tcp.local_addr().unwrap();
+    let (sockets, address) = bind_pair().await;
     let (tls, client_config) = public_tls();
     let config = config(address);
     let router = Router::new()
@@ -467,5 +519,239 @@ async fn http3_preserves_trailers_and_suppresses_head_data() {
             "yes"
         );
     });
-    run(tcp, spec, router, requests).await;
+    run(sockets, spec, router, requests).await;
+}
+
+#[tokio::test]
+async fn cancelling_quiet_stream_releases_producer_without_closing_connection() {
+    use tokio::sync::mpsc;
+    let (sockets, address) = bind_pair().await;
+    let (tls, client_config) = public_tls();
+    let config = config(address);
+    let (started, mut subscriptions) = mpsc::channel(1);
+    let router = Router::new()
+        .route(
+            "/events",
+            get(move || async move {
+                let (producer, receiver) =
+                    mpsc::channel::<Result<Bytes, std::convert::Infallible>>(1);
+                started.send(producer).await.unwrap();
+                let stream = futures_util::stream::unfold(receiver, |mut input| async move {
+                    input.recv().await.map(|item| (item, input))
+                });
+                (
+                    [(header::CONTENT_TYPE, "text/event-stream")],
+                    Body::from_stream(stream),
+                )
+            }),
+        )
+        .route("/", get(|| async { "ok" }));
+    let router = apply_standard_router_layers(router, &config);
+    let spec = HttpServerSpec::new(config, Router::new()).with_server_tls(tls);
+    let requests = client(address, client_config, async move |mut sender| {
+        let mut events = sender
+            .send_request(Request::get("https://localhost/events").body(()).unwrap())
+            .await
+            .unwrap();
+        events.finish().await.unwrap();
+        assert_eq!(
+            events.recv_response().await.unwrap().status(),
+            StatusCode::OK
+        );
+        let producer = subscriptions.recv().await.unwrap();
+        assert!(!producer.is_closed());
+        events.stop_sending(h3::error::Code::H3_REQUEST_CANCELLED);
+        timeout(Duration::from_secs(1), producer.closed())
+            .await
+            .unwrap();
+        let mut check = sender
+            .send_request(Request::get("https://localhost/").body(()).unwrap())
+            .await
+            .unwrap();
+        check.finish().await.unwrap();
+        assert_eq!(
+            check.recv_response().await.unwrap().status(),
+            StatusCode::OK
+        );
+        read(&mut check, b"ok").await;
+    });
+    run(sockets, spec, router, requests).await;
+}
+
+#[tokio::test]
+async fn short_keep_alive_does_not_expire_an_active_request() {
+    use crate::config::HttpTransportTimeouts;
+    let (sockets, address) = bind_pair().await;
+    let (tls, client_config) = public_tls();
+    let deadlines = HttpTransportTimeouts::new(
+        LIMIT,
+        Duration::from_secs(1),
+        Duration::from_millis(200),
+        Duration::from_secs(2),
+    )
+    .unwrap();
+    let config = config(address).with_transport_timeouts(deadlines);
+    let router = Router::new().route(
+        "/",
+        get(|| async {
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            "ok"
+        }),
+    );
+    let router = apply_standard_router_layers(router, &config);
+    let spec = HttpServerSpec::new(config, Router::new()).with_server_tls(tls);
+    let requests = client(address, client_config, async |mut sender| {
+        let mut check = sender
+            .send_request(Request::get("https://localhost/").body(()).unwrap())
+            .await
+            .unwrap();
+        check.finish().await.unwrap();
+        assert_eq!(
+            check.recv_response().await.unwrap().status(),
+            StatusCode::OK
+        );
+        read(&mut check, b"ok").await;
+    });
+    run(sockets, spec, router, requests).await;
+}
+
+#[tokio::test]
+async fn idle_client_does_not_hold_shutdown_open_after_response_delivery() {
+    let (sockets, address) = bind_pair().await;
+    let (tls, client_config) = public_tls();
+    let spec = HttpServerSpec::new(config(address), Router::new()).with_server_tls(tls);
+    let controller = ShutdownController::new();
+    let (tcp, policy) = sockets.prepare(&spec);
+    let router = Router::new().route("/", get(|| async { "ok" }));
+    let server = serve_http(tcp, router, policy, controller.token());
+    let requests = async {
+        let endpoint = endpoint(client_config);
+        let connection = endpoint
+            .connect(address, "localhost")
+            .unwrap()
+            .await
+            .unwrap();
+        let (_driver, mut sender) = h3::client::new(h3_quinn::Connection::new(connection.clone()))
+            .await
+            .unwrap();
+        let mut check = sender
+            .send_request(Request::get("https://localhost/").body(()).unwrap())
+            .await
+            .unwrap();
+        check.finish().await.unwrap();
+        assert_eq!(
+            check.recv_response().await.unwrap().status(),
+            StatusCode::OK
+        );
+        read(&mut check, b"ok").await;
+        assert!(check.recv_data().await.unwrap().is_none());
+        controller.begin_shutdown(ShutdownReason::Sigterm);
+        timeout(Duration::from_secs(1), connection.closed())
+            .await
+            .unwrap();
+    };
+    timeout(LIMIT, async {
+        let (result, ()) = tokio::join!(server, requests);
+        result.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn large_frame_allows_progress_but_resets_a_stalled_reader() {
+    use crate::config::HttpTransportTimeouts;
+    const WINDOW: u32 = 16 * 1024;
+    const SIZE: usize = 192 * 1024;
+    let (sockets, address) = bind_pair().await;
+    let (tls, client_config) = public_tls();
+    let deadlines = HttpTransportTimeouts::new(
+        LIMIT,
+        Duration::from_secs(1),
+        LIMIT,
+        Duration::from_millis(400),
+    )
+    .unwrap();
+    let config = config(address).with_transport_timeouts(deadlines);
+    let router = Router::new().route("/", get(|| async { Bytes::from(vec![42; SIZE]) }));
+    let router = apply_standard_router_layers(router, &config);
+    let spec = HttpServerSpec::new(config, Router::new()).with_server_tls(tls);
+    let mut transport = quinn::TransportConfig::default();
+    transport.stream_receive_window(WINDOW.into());
+    let endpoint = endpoint_with_transport(client_config, transport);
+    let requests = client_on(address, endpoint, async |mut sender| {
+        let request = || Request::get("https://localhost/").body(()).unwrap();
+        let mut stalled = sender.send_request(request()).await.unwrap();
+        stalled.finish().await.unwrap();
+        assert_eq!(
+            stalled.recv_response().await.unwrap().status(),
+            StatusCode::OK
+        );
+        let mut reading = sender.send_request(request()).await.unwrap();
+        reading.finish().await.unwrap();
+        assert_eq!(
+            reading.recv_response().await.unwrap().status(),
+            StatusCode::OK
+        );
+        let mut total = 0;
+        let mut next_pause = 16 * 1024;
+        while let Some(mut chunk) = reading.recv_data().await.unwrap() {
+            let bytes = chunk.copy_to_bytes(chunk.remaining());
+            assert!(bytes.iter().all(|byte| *byte == 42));
+            total += bytes.len();
+            if total >= next_pause {
+                next_pause += 16 * 1024;
+                tokio::time::sleep(Duration::from_millis(75)).await;
+            }
+        }
+        assert_eq!(total, SIZE);
+        // The two transfers share a QUIC connection. The reader that stopped
+        // granting credit must be reset independently of the active reader.
+        loop {
+            match stalled.recv_data().await {
+                Ok(Some(_)) => continue,
+                Err(h3::error::StreamError::RemoteTerminate { code, .. }) => {
+                    assert_eq!(code, h3::error::Code::H3_REQUEST_CANCELLED);
+                    break;
+                }
+                _ => panic!("expected a stream-local cancellation"),
+            }
+        }
+    });
+    run(sockets, spec, router, requests).await;
+}
+
+#[tokio::test]
+async fn repeated_malformed_requests_retire_the_connection() {
+    let (sockets, address) = bind_pair().await;
+    let (tls, client_config) = public_tls();
+    let spec = HttpServerSpec::new(config(address), Router::new()).with_server_tls(tls);
+    let requests = async {
+        let endpoint = endpoint(client_config);
+        let connection = endpoint
+            .connect(address, "localhost")
+            .unwrap()
+            .await
+            .unwrap();
+        let (_driver, mut sender) = h3::client::new(h3_quinn::Connection::new(connection.clone()))
+            .await
+            .unwrap();
+        for _ in 0..super::super::http3::MAX_INTERRUPTED {
+            let req = Request::get("https://localhost/")
+                .header(header::TE, "invalid")
+                .body(())
+                .unwrap();
+            let mut stream = sender.send_request(req).await.unwrap();
+            stream.finish().await.unwrap();
+            assert!(stream.recv_response().await.is_err());
+        }
+        let closed = timeout(Duration::from_secs(2), connection.closed())
+            .await
+            .unwrap();
+        assert!(matches!(
+            closed,
+            quinn::ConnectionError::ApplicationClosed(_)
+        ));
+    };
+    run(sockets, spec, Router::new(), requests).await;
 }

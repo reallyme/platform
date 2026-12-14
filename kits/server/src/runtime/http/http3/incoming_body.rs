@@ -57,7 +57,7 @@ pub(super) fn valid_trailers(headers: &HeaderMap, max_headers: usize) -> bool {
         && !headers.contains_key(header::TE)
 }
 
-type Receive = RequestStream<h3_quinn::RecvStream, Bytes>;
+type Receive = RequestStream<super::request_transport::Input, Bytes>;
 
 pub(super) struct IncomingBody {
     stream: Receive,

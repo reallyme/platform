@@ -14,7 +14,7 @@ use http_body::{Frame, SizeHint};
 use tokio::sync::watch;
 use tokio::time::Instant;
 
-const MINIMUM_DELIVERY_PROGRESS_BYTES: usize = 16 * 1024;
+pub(super) const MINIMUM_DELIVERY_PROGRESS_BYTES: usize = 16 * 1024;
 
 #[derive(Default)]
 struct PendingFrameState {

@@ -13,8 +13,14 @@ use tokio::{
 use tracing::trace;
 
 use super::super::{BoundedTcpListener, ConnectionServeSettings, HEADER_READ_TIMEOUT};
-use super::exchange::dispatch;
+use super::exchange::{Outcome, dispatch};
+use super::request_transport::RequestTransport;
 use crate::{runtime::VerifiedClientCertificate, task::ShutdownToken};
+
+// Quinn can retain notification entries after locally reset writes until
+// connection teardown. Retire after one stream window of incomplete exchanges
+// so that retained state stays bounded independently of connection age.
+pub(in crate::runtime::http::serve) const MAX_INTERRUPTED: u16 = super::super::MAX_REQUEST_STREAMS;
 
 #[derive(Clone)]
 pub(super) struct Peer {
@@ -72,7 +78,7 @@ pub(in crate::runtime::http::serve) fn admit(
     });
 }
 
-type HttpConnection = h3::server::Connection<h3_quinn::Connection, Bytes>;
+type HttpConnection = h3::server::Connection<RequestTransport, Bytes>;
 
 async fn handshake(
     incoming: quinn::Incoming,
@@ -95,7 +101,7 @@ async fn handshake(
     };
     let http = h3::server::builder()
         .max_field_section_size(u64::from(settings.max_field_section_bytes))
-        .build(h3_quinn::Connection::new(connection.clone()))
+        .build(RequestTransport::new(connection.clone()))
         .await
         .ok()?;
     Some((connection, http, peer))
@@ -109,6 +115,7 @@ async fn serve(
     settings: ConnectionServeSettings,
 ) {
     let mut requests = FuturesUnordered::new();
+    let mut interruptions = 0_u16;
     let mut shutdown = peer.shutdown.clone();
     let age = sleep(settings.max_connection_age);
     let idle = sleep(HEADER_READ_TIMEOUT.min(settings.idle_timeout));
@@ -123,7 +130,14 @@ async fn serve(
             // No request remains to drain. Dropping the HTTP/3 connection
             // sends H3_NO_ERROR and returns the listener permit immediately.
             _ = &mut idle, if requests.is_empty() => return,
-            _ = requests.next(), if !requests.is_empty() => {
+            outcome = requests.next(), if !requests.is_empty() => {
+                if outcome == Some(Outcome::Interrupted) {
+                    interruptions = interruptions.saturating_add(1);
+                    if interruptions >= MAX_INTERRUPTED {
+                        trace!("http3_interruption_limit");
+                        break;
+                    }
+                }
                 if requests.is_empty() {
                     idle.as_mut().reset(tokio::time::Instant::now() + keep_alive);
                 }
@@ -133,9 +147,15 @@ async fn serve(
                     Ok(Some(resolver)) => {
                         // Resolve headers independently so a slow stream cannot
                         // hold up an unrelated unary RPC on the connection.
-                        requests.push(dispatch(resolver, router.clone(), peer.clone()));
+                        let Some(delivery) = http.inner.conn.take_delivery() else {
+                            trace!("http3_missing_delivery_signal");
+                            return;
+                        };
+                        requests.push(dispatch(resolver, delivery, router.clone(), peer.clone()));
                     }
-                    Ok(None) => return,
+                    // The peer may have sent GOAWAY while a finished
+                    // response still has unacknowledged data.
+                    Ok(None) => break,
                     Err(_) => {
                         trace!("http3_connection_ended");
                         return;
@@ -148,10 +168,9 @@ async fn serve(
         if http.shutdown(0).await.is_err() {
             return;
         }
+        // Dispatch includes acknowledgment of the final bytes. Once those
+        // are delivered, shutdown does not depend on the peer closing QUIC.
         while requests.next().await.is_some() {}
-        // Quinn finish queues a FIN. Keep the endpoint alive while the peer
-        // receives the last bytes and responds to GOAWAY.
-        connection.closed().await;
     };
     if timeout(settings.connection_drain_grace, drain)
         .await

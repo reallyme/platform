@@ -2,6 +2,9 @@
 
 ## 0.5.5
 
+- Add opt-in HTTP/3 for native HTTP, Connect and MCP routes. Enable `http3`
+  in Server Kit or MCP Kit, or `server-http3` in the facade. Configure TLS
+  and expose the same port over UDP and TCP.
 - Add optional native mTLS listeners, pooled HTTP/2 clients and single-attempt
   JSON and unary Connect webhooks. Native MCP hosts can enable `webhook`.
 - Bound Connect, SSE and gRPC streams by concurrency, lifetime, idle time and

@@ -17,7 +17,7 @@ reference server require a host allowlist. Its JSONC accepts `allowed_hosts`,
 `trusted_proxy_ranges`, `external_origin_policy`, and
 `connection_limits` with `max_live` and `max_per_source`.
 
-`ConnectionLimitConfig` defaults to 2,048 live TCP connections and 64 per source.
+`ConnectionLimitConfig` defaults to 2,048 live connections and 64 per source.
 Trusted proxies and loopback peers are exempt from the per-source cap, but not
 from the global cap. Excess sockets are closed.
 
@@ -48,10 +48,23 @@ correlation IDs.
 
 Route traffic using `/readyz`. HTTP listeners can respond while startup checks
 are still running, and readiness is withdrawn before shutdown drains requests.
-HTTP/3 is unsupported. For native client authentication, enable `mtls` and set
+For native client authentication, enable `mtls` and set
 `with_mutual_tls` on the HTTP or gRPC spec. Authorize the verified leaf in
-`VerifiedClientCertificate` on every call. Other listeners require external TLS
-termination.
+`VerifiedClientCertificate` on every call. Terminate TLS upstream for plaintext
+listeners.
+
+For HTTP/3, enable `http3` and call
+`config.with_http3_config(Http3ServerConfig::enable()?)` on the HTTP config. Supply
+`ListenerServerTls` via `HttpServerSpec::with_server_tls` or require client
+certificates with `with_mutual_tls`. Both transports share the identity, routes
+and connection limits. Allow UDP and TCP on the same externally reachable port.
+A failed UDP bind prevents startup. HTTPS advertises HTTP/3 with `Alt-Svc`
+for five minutes and still accepts HTTP/2 and HTTP/1.1. Native gRPC uses HTTP/2.
+WebSockets continue to use TCP. HTTP/3 cancels a response producer when its
+client stops reading the stream with QUIC `STOP_SENDING`. A graceful drain
+waits for outstanding response acknowledgments within the configured deadlines.
+After 128 interrupted exchanges on one connection, the listener drains it.
+Clients should reconnect and retry only operations that are safe to replay.
 
 Use `mtls-http2-client` for outbound HTTP/2 RPCs. Provision a separate
 `MutualTlsHttp2Client` per upstream authority and client identity. Clones share
@@ -66,7 +79,7 @@ call `try_reserve` on the `HttpStreamAdmission` request extension before startin
 work with side effects. Declare tonic streams with `GrpcAppRoutes::with_streaming_method`.
 Ordinary replies hold request capacity through the response body, even with a
 known content length. Set codec message limits and plan for reconnects.
-Use HTTP/2 for bidirectional streams. Enable the Connect codec's `json` feature
+Use HTTP/2 or HTTP/3 for bidirectional Connect streams. Enable the Connect codec's `json` feature
 only for services that accept JSON. Guarded protobuf routes remain binary-only.
 
 The `webhook` feature provides one mTLS attempt per call. Use

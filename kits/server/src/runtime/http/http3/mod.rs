@@ -7,6 +7,9 @@ mod connection;
 mod exchange;
 mod incoming_body;
 mod listener;
+mod request_transport;
 
+#[cfg(test)]
+pub(super) use connection::MAX_INTERRUPTED;
 pub(super) use connection::admit;
 pub(super) use listener::{QuicListener, advertise};

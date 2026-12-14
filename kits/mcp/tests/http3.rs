@@ -179,12 +179,25 @@ async fn session(address: SocketAddr, endpoint: Endpoint) {
     }
 }
 
+// The runtime owns both binds. Reserve the same port in both namespaces
+// until the client endpoint is bound and the runtime is ready to start.
+fn reserve_port() -> std::io::Result<(std::net::TcpListener, std::net::UdpSocket)> {
+    const MAX_BIND_ATTEMPTS: usize = 16;
+    for _ in 0..MAX_BIND_ATTEMPTS {
+        let tcp = std::net::TcpListener::bind("127.0.0.1:0")?;
+        match std::net::UdpSocket::bind(tcp.local_addr()?) {
+            Ok(udp) => return Ok((tcp, udp)),
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(std::io::ErrorKind::AddrInUse.into())
+}
+
 #[tokio::test]
 async fn stateful_mcp_uses_native_http3_with_an_open_event_stream() {
-    let address = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap();
+    let sockets = reserve_port().unwrap();
+    let address = sockets.0.local_addr().unwrap();
     let (tls, endpoint) = identities();
     let readiness = Readiness::new();
     let server = runtime(address, tls, readiness.clone());
@@ -195,6 +208,7 @@ async fn stateful_mcp_uses_native_http3_with_an_open_event_stream() {
         }
         session(address, endpoint).await;
     };
+    drop(sockets);
     tokio::select! {
         result = server.run() => unreachable!("listener ended before session {result:?}"),
         result = tokio::time::timeout(Duration::from_secs(10), client) => result.unwrap(),

@@ -10,6 +10,7 @@ cargo add reallyme-platform --features postgres,nats
 ```
 
 Select `server-connect`, `tonic-grpc`, or `server-websocket` for native transports.
+Use `server-http3` for optional QUIC alongside HTTPS on the same port.
 Use `server-mtls` for client-authenticated listeners and `server-webhook` for
 outbound mTLS callbacks using unary Connect or plain JSON POST.
 Use `server-mtls-http2-client` for outbound HTTP/2 RPCs over mTLS. S3 client
