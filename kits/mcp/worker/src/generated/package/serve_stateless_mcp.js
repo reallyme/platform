@@ -22,6 +22,7 @@ export async function serveStatelessMcp(request, implementation, tools, options)
   const checked = await checkMcpRequest(request, options, 'stateless');
   if (checked.status === 'rejected') return checked.response;
   try {
+    if (request.signal.aborted) return reject('cancelled', 'stateless');
     const available = new Map();
     for (const tool of tools.list()) {
       if (available.has(tool.name)) return reject('internal', 'stateless');
@@ -50,7 +51,7 @@ export async function serveStatelessMcp(request, implementation, tools, options)
         throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
       }
       const argumentsValue = params.arguments ?? emptyArguments;
-      const result = await callTool(validator, tools, tool, argumentsValue);
+      const result = await callTool(validator, tools, tool, argumentsValue, request.signal);
       if (result === undefined) {
         throw new McpError(ErrorCode.InvalidParams, 'Invalid parameters');
       }
@@ -62,6 +63,7 @@ export async function serveStatelessMcp(request, implementation, tools, options)
     });
     try {
       await server.connect(transport);
+      if (request.signal.aborted) return reject('cancelled', 'stateless');
       return withoutCaching(
         await transport.handleRequest(checked.request, { parsedBody: checked.message }),
       );
@@ -72,7 +74,7 @@ export async function serveStatelessMcp(request, implementation, tools, options)
     return reject('internal', 'stateless');
   }
 }
-async function callTool(validator, tools, tool, argumentsValue) {
+async function callTool(validator, tools, tool, argumentsValue, signal) {
   try {
     // The catalog schema describes the application's generated wire message.
     const { properties, required, ...schema } = tool.inputSchema;
@@ -82,7 +84,8 @@ async function callTool(validator, tools, tool, argumentsValue) {
       ...(required === undefined ? {} : { required }),
     });
     if (validate(argumentsValue).valid) {
-      return safeResult(await tools.call(tool.name, argumentsValue));
+      if (signal.aborted) throw new McpError(ErrorCode.InternalError, 'Request cancelled');
+      return safeResult(await tools.call(tool.name, argumentsValue, signal));
     }
     const result = tools.invalidArguments?.(tool.name);
     if (result !== undefined && result.isError === true) return safeResult(result);

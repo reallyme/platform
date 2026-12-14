@@ -27,6 +27,7 @@ declare const rejection: {
   protocolVersion: [number, number, string];
   size: [number, number, string];
   frames: [number, number, string];
+  cancelled: [number, number, string];
   timeout: [number, number, string];
   json: [number, number, string];
   request: [number, number, string];

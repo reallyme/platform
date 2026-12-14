@@ -169,6 +169,8 @@ async fn assert_connection_retires_with_goaway(timeouts: GrpcTransportTimeouts) 
     let address = listener.local_addr().expect("local gRPC fixture address");
     let controller = ShutdownController::new();
     let policy = GrpcServePolicy {
+        #[cfg(feature = "mtls")]
+        tls: None,
         listener_name: Arc::<str>::from("test-grpc"),
         max_concurrent_streams: None,
         deadline_required: false,
@@ -178,6 +180,9 @@ async fn assert_connection_retires_with_goaway(timeouts: GrpcTransportTimeouts) 
         rate_limit_registry: Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
         trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
         connection_limits: ConnectionLimitConfig::secure_defaults(),
+        stream_limits: crate::config::StreamLimits::for_listener(
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+        ),
         transport_timeouts: timeouts,
     };
     let serve = tokio::spawn(serve_health_grpc(
@@ -305,6 +310,8 @@ async fn aborting_grpc_serve_closes_detached_watch_connections() {
     let controller = ShutdownController::new();
     let rate_limit_registry = Arc::new(RateLimitRegistry::new(Arc::new(Vec::new())));
     let policy = GrpcServePolicy {
+        #[cfg(feature = "mtls")]
+        tls: None,
         listener_name: Arc::<str>::from("test-grpc"),
         max_concurrent_streams: None,
         deadline_required: false,
@@ -314,6 +321,9 @@ async fn aborting_grpc_serve_closes_detached_watch_connections() {
         rate_limit_registry,
         trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
         connection_limits: ConnectionLimitConfig::secure_defaults(),
+        stream_limits: crate::config::StreamLimits::for_listener(
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+        ),
         transport_timeouts: GrpcTransportTimeouts::default(),
     };
     let serve = tokio::spawn(serve_health_grpc(
@@ -362,6 +372,8 @@ async fn routed_grpc_watch_survives_first_request_deadline() {
     let address = listener.local_addr().expect("local gRPC fixture address");
     let controller = ShutdownController::new();
     let policy = GrpcServePolicy {
+        #[cfg(feature = "mtls")]
+        tls: None,
         listener_name: Arc::<str>::from("test-grpc"),
         max_concurrent_streams: None,
         deadline_required: false,
@@ -371,6 +383,9 @@ async fn routed_grpc_watch_survives_first_request_deadline() {
         rate_limit_registry: Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
         trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
         connection_limits: ConnectionLimitConfig::secure_defaults(),
+        stream_limits: crate::config::StreamLimits::for_listener(
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+        ),
         transport_timeouts: GrpcTransportTimeouts::default(),
     };
     let serve = tokio::spawn(serve_health_grpc(
@@ -426,6 +441,8 @@ async fn aborting_grpc_serve_cancels_in_flight_app_handler() {
         dropped: Arc::clone(&dropped),
     };
     let policy = GrpcServePolicy {
+        #[cfg(feature = "mtls")]
+        tls: None,
         listener_name: Arc::<str>::from("test-grpc"),
         max_concurrent_streams: None,
         deadline_required: false,
@@ -435,6 +452,9 @@ async fn aborting_grpc_serve_cancels_in_flight_app_handler() {
         rate_limit_registry: Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
         trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
         connection_limits: ConnectionLimitConfig::secure_defaults(),
+        stream_limits: crate::config::StreamLimits::for_listener(
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+        ),
         transport_timeouts: GrpcTransportTimeouts::default(),
     };
     let controller = ShutdownController::new();
@@ -489,4 +509,70 @@ async fn aborting_grpc_serve_cancels_in_flight_app_handler() {
     .await
     .expect("in-flight handler should be cancelled before cleanup");
     call.abort();
+}
+
+#[tokio::test]
+async fn grpc_watch_keeps_subscription_slot_and_deadline_after_headers() {
+    use crate::config::{ConcurrencyLimitConfigField, RuntimeConcurrencyLimit};
+    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+        .await
+        .unwrap();
+    let address = listener.local_addr().unwrap();
+    let controller = ShutdownController::new();
+    let limit =
+        RuntimeConcurrencyLimit::new(1, ConcurrencyLimitConfigField::GrpcInFlightRequests).unwrap();
+    let policy = GrpcServePolicy {
+        #[cfg(feature = "mtls")]
+        tls: None,
+        listener_name: Arc::<str>::from("test-grpc"),
+        max_concurrent_streams: None,
+        deadline_required: false,
+        max_timeout: Some(crate::grpc::GrpcTimeout::new(Duration::from_millis(750)).unwrap()),
+        max_header_list_size_bytes: 64 * 1024,
+        method_policies: Vec::new(),
+        rate_limit_registry: Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
+        trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
+        connection_limits: ConnectionLimitConfig::secure_defaults(),
+        stream_limits: crate::config::StreamLimits::for_listener(limit),
+        transport_timeouts: GrpcTransportTimeouts::default(),
+    };
+
+    let serve = serve_health_grpc(
+        listener,
+        None,
+        Vec::new(),
+        Readiness::new(),
+        policy,
+        limit,
+        controller.token(),
+    );
+    let client = async {
+        let channel = tonic::transport::Endpoint::from_shared(format!("http://{address}"))
+            .unwrap()
+            .connect()
+            .await
+            .unwrap();
+        let mut client = HealthClient::new(channel);
+        let mut watch = client
+            .watch(HealthCheckRequest::default())
+            .await
+            .unwrap()
+            .into_inner();
+        assert!(watch.message().await.unwrap().is_some());
+        let denied = client
+            .watch(HealthCheckRequest::default())
+            .await
+            .unwrap_err();
+        assert_eq!(denied.code(), tonic::Code::ResourceExhausted);
+        client.check(HealthCheckRequest::default()).await.unwrap();
+        assert_eq!(
+            watch.message().await.unwrap_err().code(),
+            tonic::Code::DeadlineExceeded
+        );
+        client.watch(HealthCheckRequest::default()).await.unwrap();
+    };
+    tokio::select! {
+        _ = serve => panic!("listener exited early"),
+        result = tokio::time::timeout(Duration::from_secs(5), client) => result.unwrap(),
+    }
 }

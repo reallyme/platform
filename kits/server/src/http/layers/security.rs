@@ -289,13 +289,27 @@ where
             );
         }
 
+        let proxied_request = trusted_peer && contains_proxy_headers;
+        // A verified listener connection proves the direct origin only.
+        // A proxy's own TLS hop cannot establish the external scheme.
+        #[cfg(feature = "mtls")]
+        let normalized_proto = if !proxied_request
+            && request
+                .extensions()
+                .get::<crate::runtime::VerifiedClientCertificate>()
+                .is_some()
+        {
+            Some(ForwardedProto::Https)
+        } else {
+            normalized_proto
+        };
+
         if proxy_request_metadata.require_https_external_scheme() {
-            let proxied_request = trusted_peer && contains_proxy_headers;
             let direct_request_allowed =
                 direct_request_without_https_proof_allowed(&request, peer_ip);
 
-            if proxied_request && !normalized_proto.is_some_and(ForwardedProto::is_https)
-                || (!proxied_request && !direct_request_allowed)
+            if !normalized_proto.is_some_and(ForwardedProto::is_https)
+                && (proxied_request || !direct_request_allowed)
             {
                 record_security_rejection(
                     &request,

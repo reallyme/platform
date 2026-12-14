@@ -20,11 +20,11 @@ crate-type = ["rlib", "cdylib"]
 
 [features]
 default = ["native"]
+webhook = ["native", "reallyme-server-kit/webhook"]
 worker = ["dep:wasm-bindgen"]
 native = [
     "dep:axum",
     "dep:bytes",
-    "dep:http-body-util",
     "dep:reallyme-server-kit",
     "dep:rmcp",
     "dep:tokio",
@@ -34,7 +34,6 @@ native = [
 [dependencies]
 axum = { workspace = true, optional = true }
 bytes = { workspace = true, optional = true }
-http-body-util = { workspace = true, optional = true }
 reallyme-app-kit = { workspace = true, features = ["mcp-contract"] }
 reallyme-server-kit = { workspace = true, optional = true, features = ["http"] }
 rmcp = { workspace = true, optional = true }
@@ -49,6 +48,12 @@ zeroize.workspace = true
 wasm-bindgen = { workspace = true, optional = true }
 
 [dev-dependencies]
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+rcgen.workspace = true
+rustls.workspace = true
+tokio-rustls.workspace = true
 futures-util.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tower = { workspace = true, features = ["util"] }

@@ -30,15 +30,15 @@ http = [
     "dep:tower",
     "dep:tower-http",
 ]
+mtls = ["http", "dep:rustls", "dep:tokio-rustls"]
+mtls-http2-client = ["mtls", "hyper-util/client-legacy"]
 mcp-oauth = ["http", "reallyme-app-kit/native-http", "reallyme-app-kit/mcp-contract", "dep:rustls", "dep:secrecy"]
 metrics = ["dep:metrics", "dep:metrics-exporter-prometheus", "dep:metrics-util"]
 testing = ["http", "dep:bytes", "tower/util"]
 tonic-grpc = ["http", "dep:tonic", "dep:tonic-health", "dep:tonic-reflection"]
 webhook = [
-    "http",
+    "mtls",
     "dep:bytes",
-    "dep:rustls",
-    "dep:tokio-rustls",
     "hyper/client",
     "tokio/net",
 ]
@@ -81,6 +81,11 @@ uuid = { workspace = true, features = ["v4"] }
 zeroize.workspace = true
 
 [dev-dependencies]
+# Enable JSON only in an isolated test invocation. Workspace feature
+# unification would change the accepted wire formats of other services.
+connectrpc = { workspace = true, features = ["axum"] }
+rcgen.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
 hyper = { workspace = true, features = ["client"] }
 futures-util.workspace = true
 tokio-tungstenite.workspace = true

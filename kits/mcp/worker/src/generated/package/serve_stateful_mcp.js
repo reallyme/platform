@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
+import { guardEventStream, streamLimits } from './event_stream.js';
 import {
   checkMcpRequest,
   invalidArgumentsResponse,
@@ -12,20 +13,23 @@ import {
  * and DELETE. Keep the session pinned to its owner Durable Object or equivalent
  * host. The host is responsible for expiry, capacity, recovery and replay.
  *
- * The response stream belongs to the SDK and remains open after this call.
+ * Aborting a request cancels its SSE reader. Configure SDK keepalives below
+ * the idle limit and provide an event store when clients require replay.
  */
 export async function serveStatefulMcp(request, session, options) {
-  const checked = await checkMcpRequest(request, options, 'stateful');
-  if (checked.status === 'rejected') return checked.response;
   try {
+    const limits = streamLimits(session.streamLimits);
+    if (limits === undefined) return reject('internal', 'stateful');
+    const checked = await checkMcpRequest(request, options, 'stateful');
+    if (checked.status === 'rejected') return checked.response;
+    if (request.signal.aborted) return reject('cancelled', 'stateful');
     if (checked.status === 'invalid_arguments') {
       return invalidArgumentsResponse(checked.id);
     }
-    return withoutCaching(
-      await session.transport.handleRequest(checked.request, {
-        parsedBody: checked.message,
-      }),
-    );
+    const response = await session.transport.handleRequest(checked.request, {
+      parsedBody: checked.message,
+    });
+    return withoutCaching(guardEventStream(response, request.signal, limits));
   } catch {
     return reject('internal', 'stateful');
   }

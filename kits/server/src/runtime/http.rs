@@ -25,6 +25,8 @@ pub(crate) type ResponseMapper =
 
 /// HTTP server input owned by server composition and run by [`crate::runtime::ServerRuntime`].
 pub struct HttpServerSpec {
+    #[cfg(feature = "mtls")]
+    tls: Option<super::ListenerMutualTls>,
     name: HttpListenerName,
     visibility: HttpListenerVisibility,
     config: HttpServerConfig,
@@ -192,6 +194,15 @@ impl HttpRateLimitTierPolicy {
 }
 
 impl HttpServerSpec {
+    /// Require mutually authenticated TLS and expose the verified client
+    /// leaf as a typed request extension on this listener only.
+    #[cfg(feature = "mtls")]
+    #[must_use]
+    pub fn with_mutual_tls(mut self, tls: super::ListenerMutualTls) -> Self {
+        self.tls = Some(tls);
+        self
+    }
+
     /// Creates an HTTP server spec from validated config and app/server-owned routes.
     pub fn new(config: HttpServerConfig, app_router: Router) -> Self {
         Self {
@@ -204,6 +215,8 @@ impl HttpServerSpec {
             route_visibility_policy: HttpRouteVisibilityPolicy::allow_all(),
             rate_limit_tier: None,
             rate_limit_policies: Arc::new(Vec::new()),
+            #[cfg(feature = "mtls")]
+            tls: None,
             rate_limit_reader: None,
         }
     }
@@ -218,14 +231,7 @@ impl HttpServerSpec {
         Self {
             name,
             visibility,
-            config,
-            app_router,
-            response_mapper: None,
-            response_admission: None,
-            route_visibility_policy: HttpRouteVisibilityPolicy::allow_all(),
-            rate_limit_tier: None,
-            rate_limit_policies: Arc::new(Vec::new()),
-            rate_limit_reader: None,
+            ..Self::new(config, app_router)
         }
     }
 

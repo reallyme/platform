@@ -34,6 +34,8 @@ const HTTP_WRITE_STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 fn test_policy(trusted_proxies: TrustedProxyHeaders) -> HttpServePolicy {
     HttpServePolicy {
+        #[cfg(feature = "mtls")]
+        tls: None,
         listener_name: HttpListenerName::new("test-http").expect("valid listener name"),
         header_limits: HttpHeaderLimitConfig::secure_defaults(),
         connection_limits: ConnectionLimitConfig::secure_defaults(),
@@ -738,3 +740,11 @@ async fn completed_http2_preface_without_a_request_releases_connection_capacity(
     controller.begin_shutdown(ShutdownReason::Sigterm);
     assert!(task.await.expect("listener task should join").is_ok());
 }
+
+#[cfg(all(feature = "mtls", feature = "webhook"))]
+#[path = "mutual_tls_tests.rs"]
+mod mutual_tls;
+
+#[cfg(feature = "mtls")]
+#[path = "connect_streaming_tests.rs"]
+mod connect_streaming;

@@ -137,35 +137,38 @@ impl McpEndpointPolicy {
         {
             return Err(RequestError::Origin);
         }
-        if method != Method::POST {
-            return if stateful && matches!(*method, Method::GET | Method::DELETE) {
-                Ok(())
-            } else {
-                Err(RequestError::Method)
-            };
-        }
-        let accept = headers.get_all(header::ACCEPT);
-        if !["application/json", "text/event-stream"]
-            .iter()
-            .all(|media| {
-                accept
-                    .iter()
-                    .filter_map(|value| value.to_str().ok())
-                    .flat_map(|value| value.split(','))
-                    .any(|item| accepts(item, media))
-            })
+        if method != Method::POST && !(stateful && matches!(*method, Method::GET | Method::DELETE))
         {
-            return Err(RequestError::Accept);
-        }
-        let media_type = singleton(headers, header::CONTENT_TYPE, RequestError::ContentType)?;
-        if !media_type.is_some_and(content_type) {
-            return Err(RequestError::ContentType);
+            return Err(RequestError::Method);
         }
         singleton(
             headers,
             HeaderName::from_static(PROTOCOL_HEADER),
             RequestError::ProtocolVersion,
         )?;
+        if method == Method::DELETE {
+            return Ok(());
+        }
+        let accepts_media = |media| {
+            headers
+                .get_all(header::ACCEPT)
+                .iter()
+                .filter_map(|value| value.to_str().ok())
+                .flat_map(|value| value.split(','))
+                .any(|item| accepts(item, media))
+        };
+        if !accepts_media("text/event-stream")
+            || (method == Method::POST && !accepts_media("application/json"))
+        {
+            return Err(RequestError::Accept);
+        }
+        if method == Method::GET {
+            return Ok(());
+        }
+        let media_type = singleton(headers, header::CONTENT_TYPE, RequestError::ContentType)?;
+        if !media_type.is_some_and(content_type) {
+            return Err(RequestError::ContentType);
+        }
         Ok(())
     }
 
@@ -248,12 +251,13 @@ fn accepts(value: &str, expected: &str) -> bool {
     parts
         .next()
         .is_some_and(|media| media.trim().eq_ignore_ascii_case(expected))
-        && parts.all(|parameter| {
+        && parts.next().is_none_or(|parameter| {
             let Some((key, weight)) = parameter.trim().split_once('=') else {
                 return false;
             };
             key.eq_ignore_ascii_case("q") && valid_weight(weight)
         })
+        && parts.next().is_none()
 }
 
 fn valid_weight(weight: &str) -> bool {

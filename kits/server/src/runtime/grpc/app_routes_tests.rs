@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{GrpcAppRoutes, GrpcAppRoutesErrorReason, valid_service_name};
+use super::{
+    GrpcAppRoutes, GrpcAppRoutesErrorReason, GrpcStreamMethodErrorReason, valid_service_name,
+};
 use std::convert::Infallible;
 use std::task::{Context, Poll};
 use tonic::body::Body;
@@ -77,4 +79,35 @@ fn route_composition_tracks_names_and_rejects_duplicates() {
         .expect("valid app service should register")
         .into_parts();
     assert_eq!(names, ["reallyme.example.v1.ExampleService"]);
+}
+
+#[test]
+fn stream_registration_is_bound_to_a_service_and_preserves_method_limits() {
+    const PATH: &str = "/reallyme.example.v1.ExampleService/Watch";
+    let routes = || {
+        let (_, service) = tonic_health::server::health_reporter();
+        GrpcAppRoutes::new(ExampleService(service)).unwrap()
+    };
+    for invalid in [
+        "",
+        "/unknown.Service/Watch",
+        "/reallyme.example.v1.ExampleService/1",
+        "/reallyme.example.v1.ExampleService/Watch.More",
+    ] {
+        assert!(matches!(
+            routes().with_streaming_method(invalid),
+            Err(GrpcStreamMethodErrorReason::InvalidStreamMethod)
+        ));
+    }
+    let registered = routes().with_streaming_method(PATH).unwrap();
+    let mut policies = vec![crate::runtime::GrpcMethodPolicy::new(
+        PATH.to_owned(),
+        None,
+        Some(512),
+    )];
+    registered.apply_streaming_methods(&mut policies);
+    assert_eq!(policies.len(), 1);
+    assert!(policies[0].is_streaming());
+    assert_eq!(policies[0].max_request_message_bytes(), Some(512));
+    assert!(registered.with_streaming_method(PATH).is_err());
 }

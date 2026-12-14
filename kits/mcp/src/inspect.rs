@@ -32,7 +32,8 @@ pub fn inspect_mcp_request(
         version_header,
         common_protocol_version,
     ) {
-        Ok(Inspection::Accepted) => RequestValidation::Accepted,
+        Ok(Inspection::Request(_id)) => RequestValidation::Accepted,
+        Ok(Inspection::OneWay) => RequestValidation::Accepted,
         Err(InspectionError::MalformedJson) => RequestValidation::MalformedJson,
         Err(InspectionError::InvalidEnvelope) => RequestValidation::InvalidRequest,
         Ok(Inspection::InvalidToolArguments(call)) => {

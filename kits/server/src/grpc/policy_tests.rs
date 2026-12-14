@@ -13,7 +13,9 @@ use tower::load_shed::LoadShedLayer;
 use tower::{Layer, Service, ServiceBuilder, ServiceExt, service_fn};
 
 use super::{GrpcPolicy, grpc_policy_layer};
-use crate::config::{TrustedProxyHeaders, TrustedProxyRange};
+use crate::config::{
+    DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT, StreamLimits, TrustedProxyHeaders, TrustedProxyRange,
+};
 use crate::runtime::GrpcMethodPolicy;
 use crate::runtime::RateLimitSourceIdentity;
 
@@ -81,6 +83,11 @@ async fn malformed_grpc_deadlines_are_rejected_before_handler() {
         true,
         Vec::new(),
         Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
+        (
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+            StreamLimits::for_listener(DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT),
+        ),
+        None,
     );
     let mut service = grpc_policy_layer(policy).layer(inner);
 
@@ -135,6 +142,11 @@ async fn method_content_length_limit_rejects_early_with_resource_exhausted() {
             Some(16),
         )],
         Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
+        (
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+            StreamLimits::for_listener(DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT),
+        ),
+        None,
     );
     let mut service = grpc_policy_layer(policy).layer(inner);
 
@@ -189,6 +201,11 @@ async fn saturated_grpc_service_returns_resource_exhausted_without_waiting() {
         false,
         Vec::new(),
         Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
+        (
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+            StreamLimits::for_listener(DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT),
+        ),
+        None,
     );
     let mut service = ServiceBuilder::new()
         .layer(grpc_policy_layer(policy))
@@ -220,4 +237,36 @@ async fn saturated_grpc_service_returns_resource_exhausted_without_waiting() {
         "concurrency_limit"
     );
     first_task.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn shutdown_interrupts_declared_stream_before_headers() {
+    let controller = crate::task::ShutdownController::new();
+    let path = "/test.v1.Feed/Listen";
+    let policy = GrpcPolicy::new(
+        Arc::from("grpc"),
+        None,
+        false,
+        vec![GrpcMethodPolicy::new(path.to_owned(), None, None).with_streaming()],
+        Arc::new(RateLimitRegistry::new(Arc::new(Vec::new()))),
+        (
+            DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+            StreamLimits::for_listener(DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT),
+        ),
+        Some(controller.token()),
+    );
+    let inner = service_fn(|_: Request<TonicBody>| {
+        std::future::pending::<Result<Response<TonicBody>, Infallible>>()
+    });
+    let request = Request::builder()
+        .uri(path)
+        .body(TonicBody::empty())
+        .unwrap();
+    let mut opening = Box::pin(grpc_policy_layer(policy).layer(inner).oneshot(request));
+    assert!(futures_util::poll!(&mut opening).is_pending());
+    let start = tokio::time::Instant::now();
+    controller.begin_shutdown(crate::shutdown::ShutdownReason::Sigterm);
+    let response = opening.await.unwrap();
+    assert_eq!(response.headers()["grpc-status"], "14");
+    assert_eq!(start.elapsed(), std::time::Duration::ZERO);
 }

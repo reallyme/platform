@@ -9,6 +9,7 @@ use axum::http::{HeaderValue, Method, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router, extract::Request, extract::State};
+use reallyme_server_kit::http::HttpStreamAdmission;
 use reallyme_server_kit::runtime::AppHttpMountPath;
 use rmcp::ServerHandler;
 use rmcp::model::{JsonRpcResponse, JsonRpcVersion2_0, ProtocolVersion, RequestId};
@@ -120,11 +121,19 @@ async fn guard(
 async fn dispatch(
     policy: &McpEndpointPolicy,
     stateful: bool,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> Response {
     if let Err(error) = policy.check(request.method(), request.uri(), request.headers(), stateful) {
         return error.response(None, stateful);
+    }
+    if request.method() == Method::GET {
+        // The transport expects a literal media type. Normalize only after
+        // validating the client's complete list and quality weights.
+        request.headers_mut().insert(
+            header::ACCEPT,
+            HeaderValue::from_static("text/event-stream"),
+        );
     }
     if request.method() != Method::POST {
         return next.run(request).await;
@@ -150,7 +159,19 @@ async fn dispatch(
         protocol,
         native_protocol_version,
     ) {
-        Ok(Inspection::Accepted) => {}
+        Ok(Inspection::Request(id)) => {
+            // Even a JSON-preferred tool can emit progress and switch to SSE.
+            // Reject overload before RMCP can execute the tool or open a session.
+            if let Some(admission) = parts.extensions.get::<HttpStreamAdmission>()
+                && admission.try_reserve().is_err()
+            {
+                let Ok(id) = serde_json::from_str::<RequestId>(id.get()) else {
+                    return RequestError::InvalidRequest.response(None, stateful);
+                };
+                return RequestError::Busy.response(Some(id), stateful);
+            }
+        }
+        Ok(Inspection::OneWay) => {}
         Ok(Inspection::InvalidToolArguments(call)) => {
             let allow_hook = !stateful && protocol.is_none_or(common_protocol_version);
             return invalid_arguments_response(policy, &parts, allow_hook, call.id, call.name);

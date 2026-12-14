@@ -38,3 +38,7 @@ pub use router::{stateful_mcp_router, stateless_mcp_router};
 
 #[cfg(feature = "native")]
 pub use reallyme_server_kit::runtime::AppHttpMountPath;
+
+/// Native callback delivery for host-provisioned tool handlers.
+#[cfg(feature = "webhook")]
+pub use reallyme_server_kit::webhook;

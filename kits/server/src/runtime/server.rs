@@ -33,7 +33,7 @@ use super::critical::{
 };
 use super::error::ServerRuntimeError;
 #[cfg(feature = "tonic-grpc")]
-use super::grpc::{GrpcServePolicy, GrpcServerSpec, serve_health_grpc};
+use super::grpc::{GrpcServerSpec, serve_health_grpc};
 use super::http::{HttpServePolicy, HttpServerSpec, serve_http};
 use super::phase::{ServerRuntimePhase, ServerRuntimePhaseReporter};
 use super::rate_limit::run_rate_limit_registry_sweep_task;
@@ -219,8 +219,7 @@ impl ServerRuntime {
                 log_http_listener_started(&server_name, http_server.config().bind_address());
                 let task_name = TaskName::new(format!("http-{}", http_server.name().as_str()))?;
                 let serve_policy = HttpServePolicy::from_config(
-                    http_server.name().clone(),
-                    http_server.config(),
+                    &http_server,
                     shutdown_timeout.as_duration(),
                     fast_shutdown_timeout.as_duration(),
                     shutdown_policy,
@@ -277,20 +276,11 @@ impl ServerRuntime {
                         grpc_server.config().bind_address(),
                     );
                     let concurrency_limit = grpc_server.config().concurrency_limit();
-                    let connection_limits = grpc_server.config().connection_limits();
-                    let max_concurrent_streams = grpc_server.max_concurrent_streams();
-                    let deadline_required = grpc_server.deadline_required();
-                    let max_timeout = grpc_server.max_timeout();
-                    let max_header_list_size_bytes = grpc_server.max_header_list_size_bytes();
-                    let method_policies = grpc_server.method_policies();
-                    let trusted_proxy_headers = grpc_server.trusted_proxy_headers();
-                    let transport_timeouts = grpc_server.transport_timeouts();
-                    let rate_limit_registry = grpc_server.build_rate_limit_registry();
-                    let rate_limit_registry_for_policy = Arc::clone(&rate_limit_registry);
+                    let policy = grpc_server.serve_policy();
+                    let rate_limit_registry = Arc::clone(&policy.rate_limit_registry);
+                    let sweep_listener_name = Arc::clone(&policy.listener_name);
                     let (routes, service_names) = grpc_server.into_routes();
                     let readiness = readiness.clone();
-                    let listener_name = std::sync::Arc::<str>::from(task_name.as_str());
-                    let sweep_listener_name = Arc::clone(&listener_name);
 
                     critical_tasks.push(RuntimeCriticalTask::new(
                         task_name,
@@ -306,18 +296,7 @@ impl ServerRuntime {
                                 routes,
                                 service_names,
                                 readiness,
-                                GrpcServePolicy {
-                                    listener_name,
-                                    max_concurrent_streams,
-                                    deadline_required,
-                                    max_timeout,
-                                    max_header_list_size_bytes,
-                                    method_policies,
-                                    rate_limit_registry: rate_limit_registry_for_policy,
-                                    trusted_proxy_headers,
-                                    connection_limits,
-                                    transport_timeouts,
-                                },
+                                policy,
                                 concurrency_limit,
                                 shutdown,
                             )

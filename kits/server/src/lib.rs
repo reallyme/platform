@@ -52,6 +52,8 @@ pub mod runtime;
 pub mod shutdown;
 /// Service startup identity validation.
 pub mod startup;
+#[cfg(feature = "http")]
+mod streaming;
 /// Tailscale-backed service discovery primitives.
 pub mod tailscale;
 /// Managed background task lifecycle helpers.

@@ -21,6 +21,14 @@ mod grpc;
 #[cfg(feature = "tonic-grpc")]
 mod grpc_idle;
 mod http;
+#[cfg(test)]
+#[cfg(feature = "mtls")]
+#[path = "http2_fixture_tests.rs"]
+mod http2_fixture;
+#[cfg(feature = "mtls")]
+mod mutual_tls;
+#[cfg(feature = "mtls")]
+pub use mutual_tls::{ListenerMutualTls, ListenerTlsErrorReason, VerifiedClientCertificate};
 mod phase;
 pub(crate) mod rate_limit;
 mod readiness_drain;
@@ -46,7 +54,8 @@ pub use error::{
 #[cfg(feature = "tonic-grpc")]
 pub use grpc::{
     GrpcAppRoutes, GrpcAppRoutesError, GrpcAppRoutesErrorReason, GrpcMethodPolicy, GrpcServerSpec,
-    GrpcTransportTimeouts, GrpcTransportTimeoutsError, GrpcTransportTimeoutsErrorReason,
+    GrpcStreamMethodErrorReason, GrpcTransportTimeouts, GrpcTransportTimeoutsError,
+    GrpcTransportTimeoutsErrorReason,
 };
 pub use http::{
     HttpIpv6SourcePrefixError, HttpIpv6SourcePrefixErrorReason, HttpRateLimitScope,

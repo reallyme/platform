@@ -9,4 +9,5 @@ mod health;
 mod ids;
 mod layers;
 mod metrics;
+mod streaming;
 mod version;

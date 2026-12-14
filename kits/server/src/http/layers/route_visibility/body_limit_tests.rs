@@ -105,6 +105,18 @@ async fn route_visibility_bounds_unadvertised_bodies_and_rejects_bad_lengths() {
         .expect("infallible service");
     assert_eq!(malformed.status(), StatusCode::BAD_REQUEST);
 
+    // The route guard runs before adapter preflight. A byte-only replay
+    // must never silently remove request trailers.
+    let trailers = http_body::Frame::<axum::body::Bytes>::trailers(axum::http::HeaderMap::new());
+    let frames = futures_util::stream::iter([Ok::<_, std::io::Error>(trailers)]);
+    let body = Body::new(http_body_util::StreamBody::new(frames));
+    let rejected = service
+        .clone()
+        .oneshot(Request::post("/upload").body(body).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(rejected.status(), StatusCode::BAD_REQUEST);
+
     let accepted = service
         .oneshot(
             Request::builder()

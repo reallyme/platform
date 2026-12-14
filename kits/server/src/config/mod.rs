@@ -28,6 +28,8 @@ mod secret;
 mod security;
 #[cfg(any(feature = "http", feature = "tonic-grpc"))]
 mod servers;
+#[cfg(feature = "http")]
+mod stream_limits;
 mod timing;
 #[cfg(feature = "http")]
 mod transport_timeouts;
@@ -82,6 +84,8 @@ pub use security::{
 pub use servers::{GrpcServerConfig, GrpcServerConfigSummary};
 #[cfg(feature = "http")]
 pub use servers::{HttpServerConfig, HttpServerConfigSummary};
+#[cfg(feature = "http")]
+pub use stream_limits::{StreamLimitErrorReason, StreamLimits};
 pub use timing::{MINIMUM_METRICS_IDLE_TIMEOUT, MetricsIdleTimeout, RequestTimeout, TimeoutConfig};
 #[cfg(feature = "http")]
 pub use transport_timeouts::{

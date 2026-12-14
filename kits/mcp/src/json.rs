@@ -24,7 +24,8 @@ pub(crate) enum InspectionError {
 }
 
 pub(crate) enum Inspection<'a> {
-    Accepted,
+    Request(&'a RawValue),
+    OneWay,
     InvalidToolArguments(ToolCallIdentity<'a>),
 }
 
@@ -134,7 +135,7 @@ fn inspect_envelope<'a>(
             && params.is_none()
             && !duplicate_argument
         {
-            Ok(Inspection::Accepted)
+            Ok(Inspection::OneWay)
         } else {
             Err(InspectionError::InvalidEnvelope)
         };
@@ -155,7 +156,7 @@ fn inspect_envelope<'a>(
     if duplicate_argument {
         return Err(InspectionError::InvalidEnvelope);
     }
-    Ok(Inspection::Accepted)
+    Ok(id.map_or(Inspection::OneWay, Inspection::Request))
 }
 
 fn inspect_tool_call<'a>(
@@ -177,7 +178,7 @@ fn inspect_tool_call<'a>(
             name,
         }));
     }
-    Ok(Inspection::Accepted)
+    Ok(Inspection::Request(id))
 }
 
 fn check_version(

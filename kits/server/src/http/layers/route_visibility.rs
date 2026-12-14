@@ -2,26 +2,24 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::convert::Infallible;
-use std::error::Error as StdError;
 use std::future::Future;
 use std::net::IpAddr;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll, ready};
 
-use axum::body::{Body, to_bytes};
+use axum::body::{Body, Bytes};
 use axum::extract::MatchedPath;
 use axum::extract::connect_info::ConnectInfo;
 use axum::http::Request;
 use axum::http::header::CONTENT_LENGTH;
 use axum::response::{IntoResponse, Response};
-use http_body_util::LengthLimitError;
 use metrics::SharedString;
 use pin_project_lite::pin_project;
 use tower::{Layer, Service};
 
 use crate::http::{
-    ErrorCode, HttpListenerIdentity, HttpListenerName, HttpListenerVisibility,
+    BodyReadErrorReason, ErrorCode, HttpListenerIdentity, HttpListenerName, HttpListenerVisibility,
     HttpRateLimitTierName, HttpRouteVisibilityPolicy, PublicHttpError, RequestBodyLimitBytes,
     request_id_from_headers,
 };
@@ -292,29 +290,38 @@ where
         ));
 
         if let Some(limit) = request_body_limit {
+            // Preserve full duplex delivery. The codec must see the first
+            // envelope before a streaming peer has finished sending.
+            if super::concurrency::is_connect_stream(request.headers()) {
+                let request = request
+                    .map(|body| Body::new(http_body_util::Limited::new(body, limit.as_usize())));
+                return RouteVisibilityResponseFuture::inner(self.inner.call(request));
+            }
             let mut inner = self.inner.clone();
             let request_id = request_id_from_headers(request.headers());
             let future = async move {
                 let (parts, body) = request.into_parts();
-                let bytes = match to_bytes(body, limit.as_usize()).await {
-                    Ok(bytes) => bytes,
-                    Err(error) => {
-                        let code = if error
-                            .source()
-                            .is_some_and(|source| source.is::<LengthLimitError>())
-                        {
-                            ErrorCode::PayloadTooLarge
-                        } else {
-                            ErrorCode::BadRequest
-                        };
-                        return Ok(JsonErrorResponse::from_public_error(
-                            PublicHttpError::from_code(code),
-                        )
-                        .with_optional_request_id(request_id)
-                        .into_response());
-                    }
-                };
-                let request = Request::from_parts(parts, Body::from(bytes));
+                let bytes =
+                    match crate::http::read_data_frames(body, limit.as_usize(), None).await {
+                        Ok(bytes) => bytes,
+                        Err(error) => {
+                            let code = match error {
+                                BodyReadErrorReason::ByteLimit
+                                | BodyReadErrorReason::FrameLimit => ErrorCode::PayloadTooLarge,
+                                BodyReadErrorReason::Timeout => ErrorCode::RequestTimeout,
+                                BodyReadErrorReason::Resources => ErrorCode::ServiceUnavailable,
+                                BodyReadErrorReason::Transport | BodyReadErrorReason::Trailers => {
+                                    ErrorCode::BadRequest
+                                }
+                            };
+                            return Ok(JsonErrorResponse::from_public_error(
+                                PublicHttpError::from_code(code),
+                            )
+                            .with_optional_request_id(request_id)
+                            .into_response());
+                        }
+                    };
+                let request = Request::from_parts(parts, Body::from(Bytes::from_owner(bytes)));
                 std::future::poll_fn(|cx| inner.poll_ready(cx)).await?;
                 inner.call(request).await
             };

@@ -9,7 +9,6 @@ use tonic::service::Routes;
 use tonic::transport::Server;
 use tonic_health::pb::health_server::HealthServer;
 use tower::ServiceBuilder;
-use tower::limit::ConcurrencyLimitLayer;
 use tower::load_shed::LoadShedLayer;
 
 use super::connection_guard::{BoundedTcpListener, ForceCloseConnections};
@@ -46,7 +45,9 @@ impl Drop for CloseConnectionsOnDrop {
 
 #[path = "grpc/app_routes.rs"]
 mod app_routes;
-pub use app_routes::{GrpcAppRoutes, GrpcAppRoutesError, GrpcAppRoutesErrorReason};
+pub use app_routes::{
+    GrpcAppRoutes, GrpcAppRoutesError, GrpcAppRoutesErrorReason, GrpcStreamMethodErrorReason,
+};
 #[path = "grpc/health_service.rs"]
 mod health_service;
 use health_service::RuntimeHealthService;
@@ -65,6 +66,8 @@ mod serve_connections;
 /// Per-method `max_request_message_bytes` is an early header check, not full
 /// streaming byte accounting.
 pub struct GrpcServerSpec {
+    #[cfg(feature = "mtls")]
+    tls: Option<super::ListenerMutualTls>,
     task_name: TaskName,
     config: GrpcServerConfig,
     routes: Option<GrpcAppRoutes>,
@@ -80,6 +83,15 @@ pub struct GrpcServerSpec {
 }
 
 impl GrpcServerSpec {
+    /// Require mutually authenticated TLS and expose the verified client
+    /// leaf as a typed request extension on this listener only.
+    #[cfg(feature = "mtls")]
+    #[must_use]
+    pub fn with_mutual_tls(mut self, tls: super::ListenerMutualTls) -> Self {
+        self.tls = Some(tls.h2_only());
+        self
+    }
+
     /// Creates a standard health-only gRPC server spec.
     pub fn health_only(task_name: TaskName, config: GrpcServerConfig) -> Self {
         Self {
@@ -92,6 +104,8 @@ impl GrpcServerSpec {
             max_header_list_size_bytes: DEFAULT_GRPC_HTTP2_MAX_HEADER_LIST_SIZE,
             method_policies: Vec::new(),
             rate_limit_policies: std::sync::Arc::new(Vec::new()),
+            #[cfg(feature = "mtls")]
+            tls: None,
             rate_limit_reader: None,
             trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
             transport_timeouts: GrpcTransportTimeouts::default(),
@@ -110,20 +124,11 @@ impl GrpcServerSpec {
         routes: GrpcAppRoutes,
     ) -> Self {
         Self {
-            task_name,
-            config,
             routes: Some(routes),
-            max_concurrent_streams: None,
-            deadline_required: false,
-            max_timeout: None,
-            max_header_list_size_bytes: DEFAULT_GRPC_HTTP2_MAX_HEADER_LIST_SIZE,
-            method_policies: Vec::new(),
-            rate_limit_policies: std::sync::Arc::new(Vec::new()),
-            rate_limit_reader: None,
-            trusted_proxy_headers: TrustedProxyHeaders::ignore_all(),
-            transport_timeouts: GrpcTransportTimeouts::default(),
+            ..Self::health_only(task_name, config)
         }
     }
+
     /// Attaches optional HTTP/2 concurrent stream cap.
     pub fn with_max_concurrent_streams(mut self, max_concurrent_streams: Option<u32>) -> Self {
         self.max_concurrent_streams = max_concurrent_streams;
@@ -174,14 +179,6 @@ impl GrpcServerSpec {
         self
     }
 
-    pub(crate) fn transport_timeouts(&self) -> GrpcTransportTimeouts {
-        self.transport_timeouts
-    }
-
-    pub(crate) fn trusted_proxy_headers(&self) -> TrustedProxyHeaders {
-        self.trusted_proxy_headers.clone()
-    }
-
     pub(crate) fn task_name(&self) -> TaskName {
         self.task_name.clone()
     }
@@ -200,24 +197,30 @@ impl GrpcServerSpec {
         }
     }
 
-    pub(crate) fn max_concurrent_streams(&self) -> Option<u32> {
-        self.max_concurrent_streams
-    }
-
-    pub(crate) fn deadline_required(&self) -> bool {
-        self.deadline_required
-    }
-
-    pub(crate) fn max_timeout(&self) -> Option<GrpcTimeout> {
-        self.max_timeout
-    }
-
-    pub(crate) fn max_header_list_size_bytes(&self) -> u32 {
-        self.max_header_list_size_bytes
+    pub(super) fn serve_policy(&self) -> GrpcServePolicy {
+        GrpcServePolicy {
+            #[cfg(feature = "mtls")]
+            tls: self.tls.clone(),
+            listener_name: Arc::from(self.task_name.as_str()),
+            max_concurrent_streams: self.max_concurrent_streams,
+            deadline_required: self.deadline_required,
+            max_timeout: self.max_timeout,
+            max_header_list_size_bytes: self.max_header_list_size_bytes,
+            method_policies: self.method_policies(),
+            rate_limit_registry: self.build_rate_limit_registry(),
+            trusted_proxy_headers: self.trusted_proxy_headers.clone(),
+            connection_limits: self.config.connection_limits(),
+            stream_limits: self.config.stream_limits(),
+            transport_timeouts: self.transport_timeouts,
+        }
     }
 
     pub(crate) fn method_policies(&self) -> Vec<GrpcMethodPolicy> {
-        self.method_policies.clone()
+        let mut policies = self.method_policies.clone();
+        if let Some(routes) = &self.routes {
+            routes.apply_streaming_methods(&mut policies);
+        }
+        policies
     }
 
     pub(crate) fn rate_limit_policies(
@@ -257,7 +260,43 @@ pub(crate) async fn serve_health_grpc(
         None => Routes::new(health_service),
     };
 
-    let shutdown_for_server = shutdown.clone();
+    let server = serve_grpc_routes(
+        listener,
+        routes,
+        policy,
+        concurrency_limit,
+        shutdown,
+        force_close,
+    );
+
+    tokio::pin!(health_sync);
+    tokio::pin!(server);
+
+    tokio::select! {
+        server_result = &mut server => {
+            reporter.set_service_status("", GrpcHealthServingStatus::NotServing).await;
+            for service_name in service_names_for_exit {
+                reporter.set_service_status(service_name, GrpcHealthServingStatus::NotServing).await;
+            }
+            server_result
+        }
+        () = &mut health_sync => {
+            // The health reporter has published NOT_SERVING. Keep polling the
+            // tonic server so its graceful shutdown can wait for in-flight
+            // RPCs; the task supervisor owns the finite drain deadline.
+            server.await
+        }
+    }
+}
+
+async fn serve_grpc_routes(
+    listener: TcpListener,
+    routes: Routes,
+    policy: GrpcServePolicy,
+    concurrency_limit: RuntimeConcurrencyLimit,
+    shutdown: ShutdownToken,
+    force_close: Arc<ForceCloseConnections>,
+) -> Result<(), TaskExecutionError> {
     let trusted_proxies = policy.trusted_proxy_headers.clone();
     let grpc_policy = crate::grpc::GrpcPolicy::new(
         policy.listener_name,
@@ -265,6 +304,8 @@ pub(crate) async fn serve_health_grpc(
         policy.deadline_required,
         policy.method_policies,
         policy.rate_limit_registry,
+        (concurrency_limit, policy.stream_limits),
+        Some(shutdown.clone()),
     )
     .with_trusted_proxy_headers(policy.trusted_proxy_headers);
     let mut builder = Server::builder()
@@ -289,50 +330,41 @@ pub(crate) async fn serve_health_grpc(
     let service = ServiceBuilder::new()
         .layer(GrpcActivityLayer)
         .layer(grpc_policy_layer(grpc_policy))
-        // The service is cloned per connection, so this semaphore remains
-        // shared across the listener rather than becoming a per-peer limit.
         .layer(LoadShedLayer::new())
-        .layer(ConcurrencyLimitLayer::new(concurrency_limit.as_usize()))
         .service(routes);
     let transport_timeouts = policy.transport_timeouts;
-    let server = serve_connections::serve_connections(
+    serve_connections::serve_connections(
         listener,
         move |stream, connection_shutdown| {
             let activity = stream.grpc_activity();
-            // Tonic keeps its detached connection task alive after this one
-            // incoming item. The pending stream lets it drain, while the
-            // transport-close signal ends this future as soon as IO ends.
-            let incoming = stream::once(async move { Ok::<_, std::io::Error>(stream) })
-                .chain(stream::pending());
-            let signal =
-                grpc_connection_shutdown_signal(activity, transport_timeouts, connection_shutdown);
-            Box::pin(builder.clone().serve_with_incoming_shutdown(
-                service.clone(),
-                incoming,
-                signal,
-            ))
+            let builder = builder.clone();
+            let service = service.clone();
+            #[cfg(feature = "mtls")]
+            let tls = policy.tls.clone();
+            Box::pin(async move {
+                #[cfg(feature = "mtls")]
+                let Some(stream) =
+                    super::mutual_tls::ListenerIo::accept(stream, tls, connection_shutdown.clone())
+                        .await
+                else {
+                    return Ok(());
+                };
+                // Keep Tonic's connection future alive until transport closure or GOAWAY.
+                let incoming = stream::once(async move { Ok::<_, std::io::Error>(stream) })
+                    .chain(stream::pending());
+                let signal = grpc_connection_shutdown_signal(
+                    activity,
+                    transport_timeouts,
+                    connection_shutdown,
+                );
+                builder
+                    .serve_with_incoming_shutdown(service, incoming, signal)
+                    .await
+            })
         },
-        shutdown_for_server,
-    );
-
-    tokio::pin!(health_sync);
-    tokio::pin!(server);
-
-    tokio::select! {
-        server_result = &mut server => {
-            reporter.set_service_status("", GrpcHealthServingStatus::NotServing).await;
-            for service_name in service_names_for_exit {
-                reporter.set_service_status(service_name, GrpcHealthServingStatus::NotServing).await;
-            }
-            server_result
-        }
-        () = &mut health_sync => {
-            // The health reporter has published NOT_SERVING. Keep polling the
-            // tonic server so its graceful shutdown can wait for in-flight
-            // RPCs; the task supervisor owns the finite drain deadline.
-            server.await
-        }
-    }
+        shutdown,
+    )
+    .await
 }
 
 async fn grpc_connection_shutdown_signal(
@@ -390,6 +422,8 @@ async fn retire_grpc_connection(
 
 #[derive(Clone)]
 pub(crate) struct GrpcServePolicy {
+    #[cfg(feature = "mtls")]
+    pub(crate) tls: Option<super::ListenerMutualTls>,
     pub(crate) listener_name: Arc<str>,
     pub(crate) max_concurrent_streams: Option<u32>,
     pub(crate) deadline_required: bool,
@@ -399,46 +433,13 @@ pub(crate) struct GrpcServePolicy {
     pub(crate) rate_limit_registry: Arc<RateLimitRegistry>,
     pub(crate) trusted_proxy_headers: TrustedProxyHeaders,
     pub(crate) connection_limits: ConnectionLimitConfig,
+    pub(crate) stream_limits: crate::config::StreamLimits,
     pub(crate) transport_timeouts: GrpcTransportTimeouts,
 }
 
-/// Native gRPC method-level runtime policy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GrpcMethodPolicy {
-    method: String,
-    rate_limit_tier: Option<HttpRateLimitTierName>,
-    max_request_message_bytes: Option<usize>,
-}
-
-impl GrpcMethodPolicy {
-    /// Creates a typed method policy entry.
-    pub fn new(
-        method: String,
-        rate_limit_tier: Option<HttpRateLimitTierName>,
-        max_request_message_bytes: Option<usize>,
-    ) -> Self {
-        Self {
-            method,
-            rate_limit_tier,
-            max_request_message_bytes,
-        }
-    }
-
-    /// Returns the canonical gRPC method path.
-    pub fn method(&self) -> &str {
-        self.method.as_str()
-    }
-
-    /// Returns optional rate-limit tier hook.
-    pub fn rate_limit_tier(&self) -> Option<&HttpRateLimitTierName> {
-        self.rate_limit_tier.as_ref()
-    }
-
-    /// Returns optional per-method message-size cap.
-    pub const fn max_request_message_bytes(&self) -> Option<usize> {
-        self.max_request_message_bytes
-    }
-}
+#[path = "grpc/method_policy.rs"]
+mod method_policy;
+pub use method_policy::GrpcMethodPolicy;
 
 async fn set_registered_health_status(
     reporter: &mut crate::grpc::GrpcHealthReporter,
@@ -492,3 +493,8 @@ async fn sync_grpc_health_with_readiness(
 #[cfg(test)]
 #[path = "grpc_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[cfg(feature = "mtls")]
+#[path = "grpc/streaming_tests.rs"]
+mod streaming_tests;

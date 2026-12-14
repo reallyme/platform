@@ -26,9 +26,11 @@ const emptyArguments: Readonly<Record<string, unknown>> = Object.freeze(Object.c
 
 export interface StatelessTools {
   readonly list: () => readonly Tool[];
+  /** Pass the request signal to cancellable host operations such as outbound delivery. */
   readonly call: (
     name: string,
     argumentsValue: Readonly<Record<string, unknown>>,
+    signal?: AbortSignal,
   ) => Promise<CallToolResult>;
   /** Map a visible tool's invalid arguments to its generated application failure. */
   readonly invalidArguments?: (name: string) => CallToolResult | undefined;
@@ -44,6 +46,7 @@ export async function serveStatelessMcp(
   const checked = await checkMcpRequest(request, options, 'stateless');
   if (checked.status === 'rejected') return checked.response;
   try {
+    if (request.signal.aborted) return reject('cancelled', 'stateless');
     const available = new Map<string, Tool>();
     for (const tool of tools.list()) {
       if (available.has(tool.name)) return reject('internal', 'stateless');
@@ -73,7 +76,7 @@ export async function serveStatelessMcp(
         throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
       }
       const argumentsValue = params.arguments ?? emptyArguments;
-      const result = await callTool(validator, tools, tool, argumentsValue);
+      const result = await callTool(validator, tools, tool, argumentsValue, request.signal);
       if (result === undefined) {
         throw new McpError(ErrorCode.InvalidParams, 'Invalid parameters');
       }
@@ -86,6 +89,7 @@ export async function serveStatelessMcp(
     });
     try {
       await server.connect(transport);
+      if (request.signal.aborted) return reject('cancelled', 'stateless');
       return withoutCaching(
         await transport.handleRequest(checked.request, { parsedBody: checked.message }),
       );
@@ -102,6 +106,7 @@ async function callTool(
   tools: StatelessTools,
   tool: Tool,
   argumentsValue: Readonly<Record<string, unknown>>,
+  signal: AbortSignal,
 ): Promise<CallToolResult | undefined> {
   try {
     // The catalog schema describes the application's generated wire message.
@@ -112,7 +117,8 @@ async function callTool(
       ...(required === undefined ? {} : { required }),
     });
     if (validate(argumentsValue).valid) {
-      return safeResult(await tools.call(tool.name, argumentsValue));
+      if (signal.aborted) throw new McpError(ErrorCode.InternalError, 'Request cancelled');
+      return safeResult(await tools.call(tool.name, argumentsValue, signal));
     }
     const result = tools.invalidArguments?.(tool.name);
     if (result !== undefined && result.isError === true) return safeResult(result);

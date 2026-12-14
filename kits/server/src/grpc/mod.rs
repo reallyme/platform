@@ -18,6 +18,7 @@ mod metadata;
 mod policy;
 mod reflection;
 mod status;
+mod stream_admission;
 
 pub use deadline::{
     GRPC_TIMEOUT_METADATA_KEY, GrpcTimeout, apply_client_timeout, caller_timeout,

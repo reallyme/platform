@@ -29,9 +29,7 @@ mod write_progress;
 use write_progress::WriteProgressIo;
 
 use super::super::connection_guard::{BoundedTcpListener, BoundedTcpStream};
-use crate::config::{
-    ConnectionLimitConfig, HttpHeaderLimitConfig, HttpServerConfig, TrustedProxyHeaders,
-};
+use crate::config::{ConnectionLimitConfig, HttpHeaderLimitConfig, TrustedProxyHeaders};
 use crate::http::HttpListenerName;
 use crate::shutdown::{ShutdownMode, ShutdownPolicy, ShutdownReason};
 use crate::task::{ShutdownToken, TaskExecutionError, TaskExecutionErrorKind};
@@ -44,8 +42,10 @@ const H2_FLOW_CONTROL_STALL_MULTIPLIER: u32 = 4;
 const HTTP2_WEBSOCKET_MAX_AGE: Duration = Duration::from_secs(3_600);
 const HTTP1_REQUEST_LINE_ALLOWANCE_BYTES: usize = 8 * 1024;
 const LISTENER_ABORT_SETTLE_RESERVE: Duration = Duration::from_millis(100);
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct ConnectionServeSettings {
+    #[cfg(feature = "mtls")]
+    tls: Option<crate::runtime::ListenerMutualTls>,
     max_headers: usize,
     max_header_buffer: usize,
     max_h2_headers: u32,
@@ -56,6 +56,8 @@ struct ConnectionServeSettings {
 }
 
 pub(crate) struct HttpServePolicy {
+    #[cfg(feature = "mtls")]
+    tls: Option<crate::runtime::ListenerMutualTls>,
     listener_name: HttpListenerName,
     header_limits: HttpHeaderLimitConfig,
     connection_limits: ConnectionLimitConfig,
@@ -71,15 +73,17 @@ pub(crate) struct HttpServePolicy {
 
 impl HttpServePolicy {
     pub(crate) fn from_config(
-        listener_name: HttpListenerName,
-        config: &HttpServerConfig,
+        spec: &super::HttpServerSpec,
         shutdown_timeout: Duration,
         fast_shutdown_timeout: Duration,
         shutdown_policy: ShutdownPolicy,
     ) -> Self {
+        let config = spec.config();
         let timeouts = config.transport_timeouts();
         Self {
-            listener_name,
+            listener_name: spec.name().clone(),
+            #[cfg(feature = "mtls")]
+            tls: spec.tls.clone(),
             header_limits: config.security().header_limits(),
             connection_limits: config.connection_limits(),
             trusted_proxies: config.security().trusted_proxy_headers().clone(),
@@ -130,6 +134,8 @@ pub(crate) async fn serve_http(
     let max_h2_headers = u32::try_from(policy.header_limits.max_header_bytes().as_usize())
         .map_err(|_| internal_task_error())?;
     let settings = ConnectionServeSettings {
+        #[cfg(feature = "mtls")]
+        tls: policy.tls.clone(),
         max_headers,
         max_header_buffer,
         max_h2_headers,
@@ -160,7 +166,7 @@ pub(crate) async fn serve_http(
                     peer,
                     router.clone(),
                     shutdown.clone(),
-                    settings,
+                    settings.clone(),
                 ));
             }
         }
@@ -211,9 +217,22 @@ async fn serve_connection(
         .enable_connect_protocol();
 
     let first_request = stream.first_request_tracker();
+    #[cfg(feature = "mtls")]
+    let Some(stream) =
+        crate::runtime::mutual_tls::ListenerIo::accept(stream, settings.tls, shutdown.clone())
+            .await
+    else {
+        return;
+    };
+    #[cfg(feature = "mtls")]
+    let client = stream.peer();
     let (activity, mut activity_rx) = ConnectionActivity::new();
     let request_activity = activity.clone();
+    let stream_shutdown = shutdown.clone();
     let service = tower::service_fn(move |request: Request<Incoming>| {
+        let token = stream_shutdown.clone();
+        #[cfg(feature = "mtls")]
+        let client = client.clone();
         first_request.mark_seen();
         let mut router = router.clone();
         let request_guard = request_activity.begin_request();
@@ -226,6 +245,13 @@ async fn serve_connection(
         async move {
             let mut request = request.map(Body::new);
             request.extensions_mut().insert(ConnectInfo(peer));
+            #[cfg(feature = "mtls")]
+            if let Some(identity) = client {
+                identity.attach(request.extensions_mut());
+            }
+            request
+                .extensions_mut()
+                .insert(crate::streaming::StreamShutdown(token));
             router.call(request).await.map(|response| {
                 if h2_websocket && response.status() == StatusCode::OK {
                     websocket_activity.mark_h2_websocket();

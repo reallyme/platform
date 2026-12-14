@@ -35,6 +35,12 @@
 //! # Ok::<(), reallyme_server_kit::config::ConfigError>(())
 //! ```
 
+#[cfg(any(feature = "webhook", feature = "mtls-http2-client"))]
+pub(crate) mod client_tls;
+#[cfg(feature = "mtls-http2-client")]
+mod http2_client;
+#[cfg(feature = "mtls-http2-client")]
+pub use http2_client::{Http2ClientErrorReason, MutualTlsHttp2Client};
 mod content_type;
 mod cors;
 mod error;
@@ -43,6 +49,7 @@ mod internal;
 mod layers;
 #[cfg(feature = "tonic-grpc")]
 pub(crate) use layers::{client_ip_from_x_forwarded_for, read_trusted_metadata};
+mod read_body;
 mod response;
 pub(crate) mod response_admission;
 mod routes;
@@ -74,11 +81,13 @@ pub use internal::{
 };
 pub(crate) use layers::route_visibility_layer_with_rate_limit_registry;
 pub use layers::{
-    ExternalRequestOrigin, ForwardedClientIp, ForwardedHost, ForwardedProto, body_limit_layer,
-    concurrency_limit_layer, default_body_limit, listener_identity_layer,
-    normalize_http_error_responses_layer, request_id_layer, route_visibility_layer, security_layer,
-    timeout_layer, trace_id_layer, trace_layer,
+    ExternalRequestOrigin, ForwardedClientIp, ForwardedHost, ForwardedProto, HttpStreamAdmission,
+    HttpStreamAdmissionErrorReason, body_limit_layer, concurrency_limit_layer, default_body_limit,
+    listener_identity_layer, normalize_http_error_responses_layer, request_id_layer,
+    route_visibility_layer, security_layer, timeout_layer, trace_id_layer, trace_layer,
 };
+pub(crate) use read_body::read_data_frames;
+pub use read_body::{BodyReadErrorReason, read_bounded_body};
 pub use response::{JsonErrorBody, JsonErrorEnvelope, JsonErrorResponse};
 pub use response_admission::{
     HttpResponseAdmission, HttpResponseAdmissionJob, HttpResponseWriteError, HttpResponseWriter,

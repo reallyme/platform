@@ -20,6 +20,7 @@ pub(crate) enum RequestError {
     InvalidJson,
     InvalidRequest,
     InvalidParams,
+    Busy,
     Internal,
 }
 
@@ -62,6 +63,11 @@ impl RequestError {
             Self::InvalidJson => (StatusCode::BAD_REQUEST, -32700, "Invalid JSON"),
             Self::InvalidRequest => (StatusCode::BAD_REQUEST, -32600, "Invalid request"),
             Self::InvalidParams => (StatusCode::OK, -32602, "Invalid parameters"),
+            Self::Busy => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                -32000,
+                "Stream unavailable",
+            ),
             Self::Internal => (StatusCode::INTERNAL_SERVER_ERROR, -32603, "Internal error"),
         };
         let error = JsonRpcError::new(id, ErrorData::new(ErrorCode(code), message, None));

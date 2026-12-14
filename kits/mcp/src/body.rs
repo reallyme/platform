@@ -5,14 +5,14 @@ use std::time::Duration;
 
 use axum::body::Body;
 use bytes::Bytes;
-use http_body_util::BodyExt;
-use tokio::time::{Instant, timeout_at};
+use reallyme_server_kit::http::{
+    BodyReadErrorReason, RequestBodyLimitBytes, RequestTimeout, read_bounded_body,
+};
 use zeroize::Zeroizing;
 
 use crate::error::RequestError;
 use crate::limits::McpRequestLimit;
 
-const MAX_BODY_FRAMES: usize = 65_536;
 const MINIMUM_BODY_READ_TIMEOUT: Duration = Duration::from_millis(1);
 const DEFAULT_BODY_READ_TIMEOUT: Duration = Duration::from_secs(30);
 const MAXIMUM_BODY_READ_TIMEOUT: Duration = Duration::from_secs(60);
@@ -40,53 +40,18 @@ pub(crate) async fn collect(
     timeout: BodyReadTimeout,
 ) -> Result<Zeroizing<Vec<u8>>, RequestError> {
     let maximum = usize::try_from(limit.bytes()).map_err(|_| RequestError::BodyLimit)?;
-    let mut bytes = Zeroizing::new(Vec::new());
-    // Reserve before reading so resizing never relocates sensitive data.
-    bytes
-        .try_reserve_exact(maximum)
-        .map_err(|_| RequestError::Internal)?;
-    let deadline = Instant::now()
-        .checked_add(timeout.0)
-        .ok_or(RequestError::Internal)?;
-    timeout_at(deadline, read_frames(body, bytes, maximum, deadline))
+    let limit = RequestBodyLimitBytes::new(maximum).map_err(|_| RequestError::BodyLimit)?;
+    let timeout = RequestTimeout::new(timeout.0).map_err(|_| RequestError::Internal)?;
+    read_bounded_body(body, limit, timeout)
         .await
-        .map_err(|_| RequestError::BodyTimeout)?
-}
-
-async fn read_frames(
-    mut body: Body,
-    mut bytes: Zeroizing<Vec<u8>>,
-    maximum: usize,
-    deadline: Instant,
-) -> Result<Zeroizing<Vec<u8>>, RequestError> {
-    let mut frames = 0_usize;
-    loop {
-        let frame = body.frame().await;
-        // A continuously ready stream can keep the outer timer from being
-        // polled. Enforce the same deadline while consuming those frames.
-        if Instant::now() >= deadline {
-            return Err(RequestError::BodyTimeout);
-        }
-        let Some(frame) = frame else {
-            return Ok(bytes);
-        };
-        // Body-byte limits do not constrain empty frames or trailers.
-        frames = frames
-            .checked_add(1)
-            .filter(|count| *count <= MAX_BODY_FRAMES)
-            .ok_or(RequestError::BodyFrameLimit)?;
-        let frame = frame.map_err(|_| RequestError::InvalidJson)?;
-        if let Ok(data) = frame.into_data() {
-            let length = bytes
-                .len()
-                .checked_add(data.len())
-                .ok_or(RequestError::BodyLimit)?;
-            if length > maximum {
-                return Err(RequestError::BodyLimit);
-            }
-            bytes.extend_from_slice(&data);
-        }
-    }
+        .map_err(|reason| match reason {
+            BodyReadErrorReason::ByteLimit => RequestError::BodyLimit,
+            BodyReadErrorReason::FrameLimit => RequestError::BodyFrameLimit,
+            BodyReadErrorReason::Timeout => RequestError::BodyTimeout,
+            BodyReadErrorReason::Resources => RequestError::Internal,
+            BodyReadErrorReason::Transport => RequestError::InvalidJson,
+            BodyReadErrorReason::Trailers => RequestError::InvalidRequest,
+        })
 }
 
 pub(crate) fn replay(bytes: Zeroizing<Vec<u8>>) -> Body {

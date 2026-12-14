@@ -122,7 +122,7 @@ pub(super) fn normalized_external_proto(
     }
 
     // Absolute-form request targets are controlled by the caller and cannot
-    // attest to transport TLS. A direct request has no proxy scheme proof.
+    // attest to transport TLS. The listener supplies direct proof separately.
     Ok(None)
 }
 

@@ -30,7 +30,7 @@ const noTools: StatelessTools = {
   call: async () => ({ content: [] }),
 };
 
-function post(body: string | ReadableStream<Uint8Array>): Request {
+function post(body: string | ReadableStream<Uint8Array>, signal?: AbortSignal): Request {
   const init = {
     method: 'POST',
     headers: {
@@ -39,6 +39,7 @@ function post(body: string | ReadableStream<Uint8Array>): Request {
     },
     body,
     duplex: 'half',
+    ...(signal === undefined ? {} : { signal }),
   };
   return new Request('https://api.example/mcp', init);
 }
@@ -143,4 +144,85 @@ test('invalid argument callback exceptions are reduced to a static internal erro
   assert.equal(envelope.id, 7);
   assert.equal(envelope.error.code, ErrorCode.InternalError);
   assert.equal(envelope.error.data, undefined);
+});
+
+test('aborting before or during a stalled upload releases the reader before dispatch', {
+  timeout: 5000,
+}, async () => {
+  for (const before of [true, false]) {
+    const client = new AbortController();
+    let cancelled = 0;
+    let catalogs = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      cancel() {
+        cancelled += 1;
+        return new Promise<void>(() => {});
+      },
+    });
+    const request = post(stream, client.signal);
+    if (before) client.abort('private reason');
+    const response = serveStatelessMcp(
+      request,
+      fixture,
+      {
+        ...noTools,
+        list: () => {
+          catalogs += 1;
+          return [];
+        },
+      },
+      { guard, bodyReadTimeoutMs: 60_000 },
+    );
+    if (!before) {
+      assert.equal(stream.locked, true);
+      client.abort('private reason');
+    }
+    const result = await response;
+    assert.equal(result.status, 408);
+    assert.equal(result.headers.get('cache-control'), 'no-store');
+    const envelope = JSONRPCErrorResponseSchema.parse(await result.json());
+    assert.equal(envelope.error.message, 'Request cancelled');
+    assert.equal(cancelled, 1);
+    assert.equal(stream.locked, false);
+    assert.equal(catalogs, 0);
+  }
+});
+
+test('a stateless tool can cancel host delivery when its caller disconnects', {
+  timeout: 5000,
+}, async () => {
+  const client = new AbortController();
+  const request = post(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'tools/call',
+      params: { name: 'deliver' },
+    }),
+    client.signal,
+  );
+  const started = Promise.withResolvers<void>();
+  let stopped = false;
+  const response = serveStatelessMcp(
+    request,
+    fixture,
+    {
+      list: () => [{ name: 'deliver', inputSchema: { type: 'object' } }],
+      async call(_name, _args, signal) {
+        assert.ok(signal);
+        started.resolve();
+        await new Promise<void>((resolve) =>
+          signal.addEventListener('abort', () => resolve(), { once: true }),
+        );
+        stopped = true;
+        return { content: [] };
+      },
+    },
+    { guard },
+  );
+  await started.promise;
+  client.abort('private reason');
+  const result = await response;
+  assert.equal(stopped, true);
+  assert.equal((await result.text()).includes('private reason'), false);
 });

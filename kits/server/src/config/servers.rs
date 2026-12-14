@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use super::StreamLimits;
 #[cfg(feature = "http")]
 use super::body::BodyLimitConfig;
 #[cfg(feature = "tonic-grpc")]
@@ -30,6 +31,7 @@ pub struct HttpServerConfig {
     body_limit: BodyLimitConfig,
     concurrency_limit: RuntimeConcurrencyLimit,
     connection_limits: ConnectionLimitConfig,
+    stream_limits: StreamLimits,
     transport_timeouts: HttpTransportTimeouts,
     http3: Http3ServerConfig,
     security: HttpSecurityConfig,
@@ -50,6 +52,7 @@ impl HttpServerConfig {
             timeout,
             body_limit,
             concurrency_limit: DEFAULT_HTTP_IN_FLIGHT_REQUEST_LIMIT,
+            stream_limits: StreamLimits::for_listener(DEFAULT_HTTP_IN_FLIGHT_REQUEST_LIMIT),
             connection_limits: ConnectionLimitConfig::secure_defaults(),
             transport_timeouts: HttpTransportTimeouts::secure_defaults(),
             http3: Http3ServerConfig::disabled(),
@@ -71,6 +74,7 @@ impl HttpServerConfig {
             timeout,
             body_limit,
             concurrency_limit,
+            stream_limits: StreamLimits::for_listener(concurrency_limit),
             connection_limits: ConnectionLimitConfig::secure_defaults(),
             transport_timeouts: HttpTransportTimeouts::secure_defaults(),
             http3: Http3ServerConfig::disabled(),
@@ -91,6 +95,12 @@ impl HttpServerConfig {
     /// Returns a copy of this config with explicit HTTP security posture.
     pub fn with_security_config(mut self, security: HttpSecurityConfig) -> Self {
         self.security = security;
+        self
+    }
+
+    /// Overrides response stream budgets independently of unary requests.
+    pub fn with_stream_limits(mut self, limits: StreamLimits) -> Self {
+        self.stream_limits = limits;
         self
     }
 
@@ -136,6 +146,11 @@ impl HttpServerConfig {
         self.concurrency_limit
     }
 
+    /// Returns response stream capacity and deadlines.
+    pub fn stream_limits(&self) -> StreamLimits {
+        self.stream_limits
+    }
+
     /// Returns validated listener connection admission bounds.
     pub fn connection_limits(&self) -> ConnectionLimitConfig {
         self.connection_limits
@@ -159,6 +174,7 @@ impl HttpServerConfig {
             body_limit: self.body_limit,
             concurrency_limit: self.concurrency_limit,
             connection_limits: self.connection_limits,
+            stream_limits: self.stream_limits,
             http3: self.http3,
             security: self.security.clone(),
             // The summary intentionally reuses the validated CORS policy rather
@@ -176,6 +192,7 @@ pub struct GrpcServerConfig {
     bind_address: BindAddress,
     concurrency_limit: RuntimeConcurrencyLimit,
     connection_limits: ConnectionLimitConfig,
+    stream_limits: StreamLimits,
 }
 
 #[cfg(feature = "tonic-grpc")]
@@ -185,6 +202,7 @@ impl GrpcServerConfig {
         Self {
             bind_address,
             concurrency_limit: DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT,
+            stream_limits: StreamLimits::for_listener(DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT),
             connection_limits: ConnectionLimitConfig::secure_defaults(),
         }
     }
@@ -197,8 +215,15 @@ impl GrpcServerConfig {
         Self {
             bind_address,
             concurrency_limit,
+            stream_limits: StreamLimits::for_listener(concurrency_limit),
             connection_limits: ConnectionLimitConfig::secure_defaults(),
         }
+    }
+
+    /// Overrides response stream budgets independently of unary requests.
+    pub fn with_stream_limits(mut self, limits: StreamLimits) -> Self {
+        self.stream_limits = limits;
+        self
     }
 
     /// Returns a copy with validated listener connection admission bounds.
@@ -217,6 +242,11 @@ impl GrpcServerConfig {
         self.concurrency_limit
     }
 
+    /// Returns response stream capacity and deadlines.
+    pub fn stream_limits(&self) -> StreamLimits {
+        self.stream_limits
+    }
+
     /// Returns validated listener connection admission bounds.
     pub fn connection_limits(&self) -> ConnectionLimitConfig {
         self.connection_limits
@@ -228,6 +258,7 @@ impl GrpcServerConfig {
             bind_address: self.bind_address,
             concurrency_limit: self.concurrency_limit,
             connection_limits: self.connection_limits,
+            stream_limits: self.stream_limits,
         }
     }
 }
@@ -242,6 +273,7 @@ pub struct HttpServerConfigSummary {
     cors: CorsConfig,
     concurrency_limit: RuntimeConcurrencyLimit,
     connection_limits: ConnectionLimitConfig,
+    stream_limits: StreamLimits,
     http3: Http3ServerConfig,
     security: HttpSecurityConfig,
 }
@@ -273,6 +305,11 @@ impl HttpServerConfigSummary {
         self.concurrency_limit
     }
 
+    /// Returns stream capacity and deadlines.
+    pub fn stream_limits(&self) -> StreamLimits {
+        self.stream_limits
+    }
+
     /// Returns listener connection admission bounds.
     pub fn connection_limits(&self) -> ConnectionLimitConfig {
         self.connection_limits
@@ -296,6 +333,7 @@ pub struct GrpcServerConfigSummary {
     bind_address: BindAddress,
     concurrency_limit: RuntimeConcurrencyLimit,
     connection_limits: ConnectionLimitConfig,
+    stream_limits: StreamLimits,
 }
 
 #[cfg(feature = "tonic-grpc")]
@@ -308,6 +346,11 @@ impl GrpcServerConfigSummary {
     /// Returns the validated in-flight request limit.
     pub fn concurrency_limit(&self) -> RuntimeConcurrencyLimit {
         self.concurrency_limit
+    }
+
+    /// Returns stream capacity and deadlines.
+    pub fn stream_limits(&self) -> StreamLimits {
+        self.stream_limits
     }
 
     /// Returns listener connection admission bounds.

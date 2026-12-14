@@ -13,6 +13,7 @@ use tonic::server::NamedService;
 use tonic::service::Routes;
 use tower::Service;
 
+const MAX_STREAM_METHODS: usize = 1024;
 const MAX_REGISTERED_SERVICES: usize = 64;
 const MAX_SERVICE_NAME_BYTES: usize = 255;
 const RUNTIME_HEALTH_SERVICE_NAME: &str = "grpc.health.v1.Health";
@@ -28,6 +29,18 @@ pub enum GrpcAppRoutesErrorReason {
     DuplicateServiceName,
     /// The route set exceeded its reviewed service count.
     TooManyServices,
+}
+
+/// Stream registration is independent of the published service error contract.
+#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GrpcStreamMethodErrorReason {
+    /// A declared stream must reference a unique method on a registered service.
+    #[error("invalid or duplicate gRPC stream method")]
+    InvalidStreamMethod,
+    /// The listener has too many streaming methods.
+    #[error("gRPC stream method limit reached")]
+    TooManyStreamMethods,
 }
 
 /// Typed gRPC route composition failure.
@@ -48,6 +61,7 @@ impl GrpcAppRoutesError {
 pub struct GrpcAppRoutes {
     routes: Routes,
     service_names: Vec<&'static str>,
+    streaming: Vec<&'static str>,
 }
 
 impl GrpcAppRoutes {
@@ -56,6 +70,7 @@ impl GrpcAppRoutes {
         Self {
             routes: Routes::default(),
             service_names: Vec::new(),
+            streaming: Vec::new(),
         }
     }
 
@@ -110,6 +125,42 @@ impl GrpcAppRoutes {
         self.routes = self.routes.add_service(service);
         self.service_names.push(name);
         Ok(self)
+    }
+
+    /// Declare an app-owned streaming method. Host-supplied rate and size
+    /// policies remain in force regardless of declaration order.
+    pub fn with_streaming_method(
+        mut self,
+        path: &'static str,
+    ) -> Result<Self, GrpcStreamMethodErrorReason> {
+        let valid = path
+            .strip_prefix('/')
+            .and_then(|p| p.split_once('/'))
+            .is_some_and(|(service, method)| {
+                self.service_names.contains(&service)
+                    && !method.contains('.')
+                    && valid_service_name(method)
+            });
+        if !valid || self.streaming.contains(&path) {
+            return Err(GrpcStreamMethodErrorReason::InvalidStreamMethod);
+        }
+        if self.streaming.len() >= MAX_STREAM_METHODS {
+            return Err(GrpcStreamMethodErrorReason::TooManyStreamMethods);
+        }
+        self.streaming.push(path);
+        Ok(self)
+    }
+
+    pub(super) fn apply_streaming_methods(&self, policies: &mut Vec<super::GrpcMethodPolicy>) {
+        for &path in &self.streaming {
+            if let Some(policy) = policies.iter_mut().find(|p| p.method() == path) {
+                *policy = policy.clone().with_streaming();
+            } else {
+                policies.push(
+                    super::GrpcMethodPolicy::new(path.to_owned(), None, None).with_streaming(),
+                );
+            }
+        }
     }
 
     pub(super) fn into_parts(self) -> (Routes, Vec<&'static str>) {

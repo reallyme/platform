@@ -28,6 +28,9 @@ fn generated_method_is_origin_relative_and_fixed() {
         "/a/../b",
         "/a/%2f",
         "/a/",
+        "/1a/b",
+        "/a/2b",
+        "/a..b/c",
         "https://host/a/b",
     ] {
         assert!(matches!(build(path, 0), Err(WebhookErrorReason::Request)));
@@ -68,4 +71,46 @@ async fn only_bounded_matching_uncompressed_success_is_an_ack_candidate() {
             );
         }
     }
+}
+
+#[tokio::test]
+async fn fragmented_acknowledgements_have_one_aggregate_limit_and_no_trailers() {
+    use http_body::Frame;
+    use http_body_util::StreamBody;
+    for (last, accepted) in [
+        (Frame::data(Bytes::from_static(b"1")), true),
+        (Frame::data(Bytes::from_static(b"12")), false),
+        (Frame::trailers(hyper::HeaderMap::new()), false),
+    ] {
+        let frames = [Frame::data(Bytes::from(vec![0; MAX_ACK - 1])), last];
+        let stream = futures_util::stream::iter(frames.map(Ok::<_, std::io::Error>));
+        let response = Response::builder()
+            .header("content-type", "application/json")
+            .header("content-encoding", "identity")
+            .body(StreamBody::new(stream))
+            .unwrap();
+        let result = validate_response(response, WebhookEncoding::Json).await;
+        if accepted {
+            assert_eq!(result.unwrap().len(), MAX_ACK);
+        } else {
+            assert_eq!(result, Err(WebhookErrorReason::Response));
+        }
+    }
+}
+
+#[tokio::test]
+async fn empty_frames_cannot_extend_ack_collection_indefinitely() {
+    use http_body::Frame;
+    use http_body_util::StreamBody;
+    let frames = futures_util::stream::iter(
+        (0..=65_536).map(|_| Ok::<_, std::io::Error>(Frame::data(Bytes::new()))),
+    );
+    let response = Response::builder()
+        .header("content-type", "application/proto")
+        .body(StreamBody::new(frames))
+        .unwrap();
+    assert_eq!(
+        validate_response(response, WebhookEncoding::Protobuf).await,
+        Err(WebhookErrorReason::Response)
+    );
 }

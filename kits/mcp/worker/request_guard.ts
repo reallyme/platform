@@ -46,6 +46,7 @@ const rejection = {
   protocolVersion: [400, -32000, 'Invalid MCP protocol version'],
   size: [413, -32000, 'Request body too large'],
   frames: [413, -32000, 'Too many request body frames'],
+  cancelled: [408, -32000, 'Request cancelled'],
   timeout: [408, -32000, 'Request body read timed out'],
   json: [400, -32700, 'Invalid JSON'],
   request: [400, -32600, 'Invalid request'],
@@ -84,6 +85,7 @@ function acceptedMedia(value: string, expected: string): boolean {
   const [type, ...params] = value.split(';');
   return (
     type?.trim().toLowerCase() === expected &&
+    params.length <= 1 &&
     params.every((param) => /^q=(?:1(?:\.0{0,3})?|0\.(?!0*$)[0-9]{1,3})$/i.test(param.trim()))
   );
 }
@@ -98,19 +100,24 @@ function checkHeaders(request: Request, options: McpWorkerOptions, profile: Prof
     return { status: 'rejected', response: reject('origin', profile) };
   }
   const version = request.headers.get('mcp-protocol-version');
-  if (request.method !== 'POST') {
-    if (profile === 'stateful' && (request.method === 'GET' || request.method === 'DELETE')) {
-      return { status: 'accepted', version, request };
-    }
+  const post = request.method === 'POST';
+  if (!post && !(profile === 'stateful' && ['GET', 'DELETE'].includes(request.method))) {
     return { status: 'rejected', response: reject('method', profile) };
   }
+  if (version?.includes(',')) {
+    return { status: 'rejected', response: reject('protocolVersion', profile) };
+  }
+  if (request.method === 'DELETE') return { status: 'accepted', version, request };
   const accept = request.headers.get('accept')?.split(',') ?? [];
-  if (
-    !['application/json', 'text/event-stream'].every((type) =>
-      accept.some((value) => acceptedMedia(value, type)),
-    )
-  ) {
+  const accepts = (type: string): boolean => accept.some((value) => acceptedMedia(value, type));
+  if (!accepts('text/event-stream') || (post && !accepts('application/json'))) {
     return { status: 'rejected', response: reject('accept', profile) };
+  }
+  if (!post) {
+    // Normalize weighted or mixed-case values for the SDK's literal media check.
+    const headers = new Headers(request.headers);
+    headers.set('accept', 'text/event-stream');
+    return { status: 'accepted', version, request: new Request(request, { headers }) };
   }
   const [type, ...params] = request.headers.get('content-type')?.split(';') ?? [];
   if (
@@ -118,9 +125,6 @@ function checkHeaders(request: Request, options: McpWorkerOptions, profile: Prof
     !params.every((param) => /^charset=(?:utf-8|"utf-8")$/i.test(param.trim()))
   ) {
     return { status: 'rejected', response: reject('contentType', profile) };
-  }
-  if (version?.includes(',')) {
-    return { status: 'rejected', response: reject('protocolVersion', profile) };
   }
   return { status: 'accepted', version, request };
 }
@@ -195,6 +199,10 @@ export async function checkMcpRequest(
   profile: Profile,
 ): Promise<CheckedRequest> {
   try {
+    if (request.signal.aborted) {
+      void request.body?.cancel().catch(() => undefined);
+      return { status: 'rejected', response: reject('cancelled', profile) };
+    }
     const header = checkHeaders(request, options, profile);
     if (header.status === 'rejected') return header;
     if (request.method !== 'POST') return { status: 'accepted', request: header.request };
@@ -213,7 +221,7 @@ export async function checkMcpRequest(
     }
     const bytes = new Uint8Array(limit);
     try {
-      const body = await readBody(header.request.body, bytes, timeout);
+      const body = await readBody(header.request.body, bytes, timeout, request.signal);
       if (body.status !== 'read')
         return { status: 'rejected', response: reject(body.status, profile) };
       return inspectBody(bytes.subarray(0, body.length), options, limit, profile, header);

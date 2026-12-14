@@ -58,6 +58,8 @@ impl FirstRequestTracker {
 #[cfg(feature = "tonic-grpc")]
 #[derive(Clone)]
 pub(crate) struct BoundedTcpConnectInfo {
+    #[cfg(feature = "mtls")]
+    pub(crate) client: Option<super::VerifiedClientCertificate>,
     tcp: tonic::transport::server::TcpConnectInfo,
     first_request: FirstRequestTracker,
     activity: Option<Arc<GrpcConnectionActivity>>,
@@ -442,6 +444,8 @@ impl tonic::transport::server::Connected for BoundedTcpStream {
 
     fn connect_info(&self) -> Self::ConnectInfo {
         BoundedTcpConnectInfo {
+            #[cfg(feature = "mtls")]
+            client: None,
             tcp: self.io.inner.connect_info(),
             first_request: self.first_request.clone(),
             activity: self.grpc_activity.clone(),

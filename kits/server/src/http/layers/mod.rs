@@ -10,6 +10,7 @@ mod normalize;
 mod request_id;
 mod route_visibility;
 mod security;
+mod stream_reservation;
 mod timeout;
 mod trace;
 mod trace_id;
@@ -26,6 +27,7 @@ pub use security::{
 };
 #[cfg(feature = "tonic-grpc")]
 pub(crate) use security::{client_ip_from_x_forwarded_for, read_trusted_metadata};
+pub use stream_reservation::{HttpStreamAdmission, HttpStreamAdmissionErrorReason};
 pub use timeout::timeout_layer;
 pub use trace::trace_layer;
 pub use trace_id::trace_id_layer;

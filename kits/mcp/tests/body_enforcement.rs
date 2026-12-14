@@ -194,3 +194,26 @@ async fn send_partial_upload(address: SocketAddr, path: &str, authorized: bool) 
     .await
     .unwrap()
 }
+
+#[tokio::test]
+async fn preflight_rejects_trailers_that_cannot_be_replayed() {
+    use hyper::body::Frame;
+    let frames = [
+        Frame::data(Bytes::from_static(
+            br#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,
+        )),
+        Frame::trailers(axum::http::HeaderMap::new()),
+    ];
+    let body = http_body_util::StreamBody::new(stream::iter(frames.map(Ok::<_, Infallible>)));
+    assert_rejected(
+        post(
+            router(McpEndpointPolicy::default()),
+            "localhost",
+            Body::new(body),
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+        "Invalid request",
+    )
+    .await;
+}
