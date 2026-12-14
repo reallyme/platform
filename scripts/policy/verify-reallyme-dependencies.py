@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-"""Check ReallyMe compatibility ranges and cryptographic feature selection."""
+"""Check local dependency boundaries, compatibility ranges and cryptographic features."""
 
 from pathlib import Path
 import re
@@ -18,6 +18,28 @@ FLOORS = {
 }
 CRYPTO_FEATURES = {"hmac", "sha2"}
 ADAPTER_CRYPTO_FEATURES = CRYPTO_FEATURES | {"native", "wasm"}
+TRANSPORT_FIXTURE = "platform-transport-conformance"
+TRANSPORT_PATH = "conformance/contracts/transport"
+
+
+def check_local_dependencies(member: str, kind: str, dependencies: dict) -> list[str]:
+    # cargo-deny groups private path and Git dependencies together. Keep
+    # the exception narrower than that switch, including target-specific
+    # declarations and dependencies inherited from the workspace.
+    for name, dependency in dependencies.items():
+        if not isinstance(dependency, dict):
+            continue
+        if dependency.get("package", name) == TRANSPORT_FIXTURE:
+            if (member == "kits/server" and kind == "dev-dependencies"
+                    and name == TRANSPORT_FIXTURE
+                    and dependency == {"path": "../../" + TRANSPORT_PATH}):
+                continue
+            return ["transport conformance must remain a local Server Kit dev-dependency"]
+        if "path" in dependency or "git" in dependency:
+            version = dependency.get("version")
+            if not isinstance(version, str) or version.strip().lower() in ("", "*", "x"):
+                return ["local and Git dependencies require explicit version constraints"]
+    return []
 
 
 def check_crypto_identity(name: str, dependency: object) -> bool:
@@ -121,13 +143,18 @@ def main() -> int:
         print("workspace dependency policy could not read the manifest", file=sys.stderr)
         return 1
     failures = check_dependencies(dependencies) + check_lockfile(packages)
+    failures.extend(check_local_dependencies("workspace", "dependencies", dependencies))
     try:
         for member in manifest["workspace"]["members"]:
             member_manifest = tomllib.loads((ROOT / member / "Cargo.toml").read_text())
+            if member == TRANSPORT_PATH and member_manifest["package"].get("publish") is not False:
+                failures.append("transport conformance must remain unpublished")
             tables = [member_manifest, *member_manifest.get("target", {}).values()]
             for table in tables:
                 for kind in ("dependencies", "dev-dependencies", "build-dependencies"):
-                    failures.extend(check_member_crypto(table.get(kind, {})))
+                    declared = table.get(kind, {})
+                    failures.extend(check_local_dependencies(member, kind, declared))
+                    failures.extend(check_member_crypto(declared))
     except (OSError, TypeError, KeyError, AttributeError, tomllib.TOMLDecodeError):
         failures.append("workspace dependency policy could not read a member manifest")
     if failures:

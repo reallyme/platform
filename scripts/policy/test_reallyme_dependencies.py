@@ -12,6 +12,34 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
+class LocalDependencyTests(unittest.TestCase):
+    def test_only_private_server_fixture_can_omit_a_version(self):
+        fixture = {"path": "../../conformance/contracts/transport"}
+        dependency = {"platform-transport-conformance": fixture}
+        check = MODULE.check_local_dependencies
+        self.assertFalse(check("kits/server", "dev-dependencies", dependency))
+        for member, kind in [
+            ("kits/server", "dependencies"), ("kits/server", "build-dependencies"),
+            ("kits/app", "dev-dependencies"), ("workspace", "dependencies"),
+        ]:
+            self.assertTrue(check(member, kind, dependency))
+        for altered in [
+            {"path": "../other"}, {"version": "^0.5.5"},
+            {**fixture, "version": "*"}, {**fixture, "optional": True},
+        ]:
+            self.assertTrue(check("kits/server", "dev-dependencies",
+                                  {"platform-transport-conformance": altered}))
+
+    def test_other_local_and_git_dependencies_keep_version_checks(self):
+        for source in [{"path": "../other"}, {"git": "https://example.invalid/project"}]:
+            for version in [{}, {"version": "*"}, {"version": "  "}, {"version": " * "},
+                            {"version": "x"}, {"version": "X"}]:
+                self.assertTrue(MODULE.check_local_dependencies(
+                    "kits/server", "dev-dependencies", {"other": source | version}))
+            self.assertFalse(MODULE.check_local_dependencies(
+                "kits/server", "dependencies", {"other": source | {"version": "^0.5.5"}}))
+
+
 class ReallyMeDependencyTests(unittest.TestCase):
     def dependencies(self, requirement="0.5.3"):
         return {"reallyme-crypto": {
