@@ -32,8 +32,8 @@ use crate::{
     },
     http::apply_standard_router_layers,
     runtime::{
-        HttpServerSpec, ListenerServerTls, ServerRuntimeError, VerifiedClientCertificate,
-        http2_fixture::identities,
+        HttpServerSpec, ListenerServerTls, RuntimeListenerCompositionErrorReason,
+        ServerRuntimeError, VerifiedClientCertificate, http2_fixture::identities,
     },
     shutdown::{ShutdownPolicy, ShutdownReason},
     task::ShutdownController,
@@ -65,6 +65,12 @@ fn policy(spec: &HttpServerSpec) -> HttpServePolicy {
 fn public_tls() -> (ListenerServerTls, ClientConfig) {
     #[allow(deprecated, reason = "Use the explicitly enabled provider.")]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
+    public_tls_with_provider(provider)
+}
+
+fn public_tls_with_provider(
+    provider: Arc<rustls::crypto::CryptoProvider>,
+) -> (ListenerServerTls, ClientConfig) {
     let server = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
     let mut roots = RootCertStore::empty();
     roots.add(server.cert.der().clone()).unwrap();
@@ -366,8 +372,26 @@ async fn http3_cannot_start_without_identity_or_udp_port() {
     assert!(spec.missing_http3_tls());
     assert!(matches!(
         policy(&spec).bind_http3(&tcp, &spec),
-        Err(ServerRuntimeError::ListenerComposition { .. })
+        Err(ServerRuntimeError::ListenerComposition {
+            reason: RuntimeListenerCompositionErrorReason::UnenforcedAuthPolicy,
+        })
     ));
+    // A valid TLS identity can still lack QUIC's mandatory initial cipher.
+    // Reject that configuration before attempting to bind the occupied port.
+    #[allow(deprecated, reason = "Use the explicitly enabled provider.")]
+    let mut provider = rustls::crypto::ring::default_provider();
+    provider
+        .cipher_suites
+        .retain(|suite| suite.suite() != rustls::CipherSuite::TLS13_AES_128_GCM_SHA256);
+    let (tls, _) = public_tls_with_provider(Arc::new(provider));
+    let unsupported = HttpServerSpec::new(config(address), Router::new()).with_server_tls(tls);
+    assert!(matches!(
+        policy(&unsupported).bind_http3(&tcp, &unsupported),
+        Err(ServerRuntimeError::ListenerComposition {
+            reason: RuntimeListenerCompositionErrorReason::UnenforcedAuthPolicy,
+        })
+    ));
+
     let spec = spec.with_server_tls(public_tls().0);
     assert!(matches!(
         policy(&spec).bind_http3(&tcp, &spec),

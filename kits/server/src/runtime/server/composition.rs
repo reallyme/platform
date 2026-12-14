@@ -260,7 +260,7 @@ fn validate_listener_guards(
         #[cfg(feature = "http3")]
         if server.missing_http3_tls() {
             return Err(invalid(
-                RuntimeListenerCompositionErrorReason::InvalidHttp3Tls,
+                RuntimeListenerCompositionErrorReason::UnenforcedAuthPolicy,
             ));
         }
         if server

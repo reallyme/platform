@@ -260,11 +260,9 @@ pub enum RuntimeListenerCompositionErrorReason {
     DuplicateRateLimitTier,
     /// A listener or route refers to a rate-limit tier that is not configured.
     UnknownRateLimitTier,
-    /// A route declares an auth policy without an installed enforcement adapter.
+    /// A listener or route cannot enforce its required authentication policy.
+    /// This includes HTTP/3 without a usable TLS 1.3 server identity.
     UnenforcedAuthPolicy,
-    /// QUIC requires a TLS identity and a TLS 1.3 compatible provider.
-    #[cfg(feature = "http3")]
-    InvalidHttp3Tls,
     /// Runtime-owned and app/server routes overlap.
     RouteConflict,
 }

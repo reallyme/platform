@@ -36,7 +36,7 @@ pub(in crate::runtime::http::serve) struct QuicListener {
 
 fn invalid_tls() -> ServerRuntimeError {
     ServerRuntimeError::ListenerComposition {
-        reason: RuntimeListenerCompositionErrorReason::InvalidHttp3Tls,
+        reason: RuntimeListenerCompositionErrorReason::UnenforcedAuthPolicy,
     }
 }
 
