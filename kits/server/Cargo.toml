@@ -89,7 +89,9 @@ uuid = { workspace = true, features = ["v4"] }
 zeroize.workspace = true
 
 [dev-dependencies]
-reallyme-transport-contract.workspace = true
+# Keep the conformance fixture local. Cargo omits versionless path dev-dependencies
+# when normalizing the published manifest.
+platform-transport-conformance = { path = "../../conformance/contracts/transport" }
 # Enable JSON only in an isolated test invocation. Workspace feature
 # unification would change the accepted wire formats of other services.
 connectrpc = { workspace = true, features = ["axum"] }

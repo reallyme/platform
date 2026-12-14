@@ -2721,6 +2721,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "platform-transport-conformance"
+version = "0.5.5"
+dependencies = [
+ "connectrpc",
+ "reallyme-buffa",
+ "serde",
+]
+
+[[package]]
 name = "poly1305"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4075,11 +4084,11 @@ dependencies = [
  "metrics-util",
  "opentelemetry",
  "pin-project-lite",
+ "platform-transport-conformance",
  "quinn",
  "rcgen",
  "reallyme-app-kit",
  "reallyme-buffa-types",
- "reallyme-transport-contract",
  "rustls",
  "secrecy",
  "serde",
@@ -4102,15 +4111,6 @@ dependencies = [
  "url",
  "uuid",
  "zeroize",
-]
-
-[[package]]
-name = "reallyme-transport-contract"
-version = "0.5.5"
-dependencies = [
- "connectrpc",
- "reallyme-buffa",
- "serde",
 ]
 
 [[package]]

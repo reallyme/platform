@@ -7,7 +7,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly example_contract="apps/example/contract"
 readonly hsm_contract="apps/hsm-signing/contract"
-readonly transport_contract="conformance/contracts/transport"
+readonly transport_schema="proto/reallyme/conformance/v1"
 readonly platform_contract="apps/platform/contract"
 readonly app_schema="proto/reallyme/platform/app/v1"
 readonly mcp_schema="proto/reallyme/platform/mcp/v1"
@@ -44,7 +44,7 @@ while IFS= read -r -d '' schema; do
 done <"${scratch}/paths" | LC_ALL=C sort -u >"${scratch}/repository"
 {
   list_schema_inputs "${example_contract}"
-  list_schema_inputs "${transport_contract}"
+  list_schema_inputs "${platform_contract}" --path "${transport_schema}"
   list_schema_inputs "${hsm_contract}"
   list_schema_inputs "${platform_contract}" --path "${http_schema}"
   list_schema_inputs "${platform_contract}" --path "${app_schema}"
@@ -59,7 +59,6 @@ fi
 
 readonly contract_dirs=(
   "${example_contract}"
-  "${transport_contract}"
 )
 
 for contract_dir in "${contract_dirs[@]}"; do
@@ -68,11 +67,6 @@ for contract_dir in "${contract_dirs[@]}"; do
     exit 1
   fi
 
-  case "${contract_dir}" in
-    "${example_contract}") package_prefix=EXAMPLE ;;
-    "${transport_contract}") package_prefix=CONFORMANCE ;;
-    *) exit 1 ;;
-  esac
   generated_dir="${repo_root}/${contract_dir}/src/generated"
   # Contract output is reviewed source distributed with its contract crate.
   # Remove the exact output tree first so schema deletions cannot leave stale
@@ -94,7 +88,7 @@ for contract_dir in "${contract_dirs[@]}"; do
   (cd "${repo_root}/${contract_dir}" &&
     buf build --as-file-descriptor-set --exclude-imports --disable-symlinks -o '-#format=json') |
     python3 "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
-      --package-prefix "${package_prefix}" --output "${generated_dir}/rpc.rs"
+      --package-prefix EXAMPLE --output "${generated_dir}/rpc.rs"
 
   contract_parent="${repo_root}/${contract_dir%/contract}"
   license_stamper="${contract_parent}/scripts/stamp-generated-license-headers.py"
@@ -109,14 +103,20 @@ for contract_dir in "${contract_dirs[@]}"; do
 done
 
 generate_kit_bindings() {
-  local schema="$1" template="$2" output="$3"
+  local schema="$1" template="$2" output="$3" module
+  shift 3
+  if [[ "$#" -eq 0 ]]; then
+    set -- mod.rs
+  fi
   rm -rf -- "${repo_root:?}/${output:?}"
   (cd "${repo_root}/${platform_contract}" && buf generate --disable-symlinks --path "${schema}" \
     --template "${template}" --output "${repo_root}")
-  if [[ ! -f "${repo_root}/${output}/mod.rs" ]]; then
-    printf 'missing generated package for %s\n' "${schema}" >&2
-    return 1
-  fi
+  for module in "$@"; do
+    if [[ ! -f "${repo_root}/${output}/${module}" ]]; then
+      printf 'missing generated package for %s\n' "${schema}" >&2
+      return 1
+    fi
+  done
   while IFS= read -r -d '' rust_file; do
     rustfmt --edition 2024 "${rust_file}"
   done < <(find "${repo_root}/${output}" -name '*.rs' -print0)
@@ -126,6 +126,17 @@ generate_kit_bindings "${http_schema}" buf.gen.http.yaml kits/app/src/generated
 generate_kit_bindings "${app_schema}" buf.gen.app.yaml kits/app/src/generated/app
 generate_kit_bindings "${mcp_schema}" buf.gen.mcp.yaml kits/app/src/generated/mcp
 generate_kit_bindings "${storage_schema}" buf.gen.storage.yaml kits/foundationdb/src/generated
+
+# Compile the transport service only into the private conformance crate.
+readonly transport_output="conformance/contracts/transport/src/generated"
+generate_kit_bindings "${transport_schema}" buf.gen.transport.yaml "${transport_output}" \
+  buffa/mod.rs connect/mod.rs
+(cd "${repo_root}/${platform_contract}" &&
+  buf build --path "${transport_schema}" --as-file-descriptor-set --exclude-imports \
+    --disable-symlinks -o '-#format=json') |
+  python3 "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
+    --package-prefix CONFORMANCE --output "${repo_root}/${transport_output}/rpc.rs"
+rustfmt --edition 2024 "${repo_root}/${transport_output}/rpc.rs"
 
 rm -rf -- "${repo_root:?}/${hsm_contract}/src/generated"
 (cd "${repo_root}/${hsm_contract}" && buf generate --disable-symlinks)

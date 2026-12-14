@@ -20,7 +20,7 @@ use crate::{runtime::VerifiedClientCertificate, task::ShutdownToken};
 // Quinn can retain notification entries after locally reset writes until
 // connection teardown. Retire after one stream window of incomplete exchanges
 // so that retained state stays bounded independently of connection age.
-pub(in crate::runtime::http::serve) const MAX_INTERRUPTED: u16 = super::super::MAX_REQUEST_STREAMS;
+const MAX_INTERRUPTED: u16 = super::super::MAX_REQUEST_STREAMS;
 
 #[derive(Clone)]
 pub(super) struct Peer {

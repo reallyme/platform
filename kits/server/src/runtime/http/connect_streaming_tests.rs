@@ -15,7 +15,7 @@ use futures_util::{TryStreamExt, stream};
 use http_body_util::{BodyExt, Limited};
 use hyper::{Request, StatusCode, body::Incoming, client::conn::http2};
 use hyper_util::rt::{TokioExecutor, TokioIo};
-use reallyme_transport_contract::generated::{
+use platform_transport_conformance::generated::{
     connect::reallyme::conformance::v1::{TransportService, TransportServiceExt},
     proto::reallyme::conformance::v1::{CheckRequest, CheckResponse, EchoRequest, EchoResponse},
     rpc::{TRANSPORT_CHECK_RPC_PATH as CHECK, TRANSPORT_ECHO_RPC_PATH as ECHO},

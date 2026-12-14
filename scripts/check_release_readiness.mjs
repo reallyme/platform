@@ -231,7 +231,7 @@ assertProtobufFirstPolicy({
     "apps/platform/contract/proto/reallyme/platform/mcp/v1/oauth.proto",
     "apps/platform/contract/proto/reallyme/platform/mcp/v1/request_validation.proto",
     "apps/platform/contract/proto/reallyme/platform/storage/v1/tenant.proto",
-    "conformance/contracts/transport/proto/reallyme/conformance/v1/transport.proto",
+    "apps/platform/contract/proto/reallyme/conformance/v1/transport.proto",
   ],
   verification: {
     workflow: ".github/workflows/protobuf-ci.yml",

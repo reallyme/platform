@@ -13,10 +13,10 @@ use axum::{
 use bytes::{Buf, Bytes};
 use hyper::client::conn::http2;
 use hyper_util::rt::{TokioExecutor, TokioIo};
-use quinn::{Endpoint, crypto::rustls::QuicClientConfig};
-use reallyme_transport_contract::generated::rpc::{
+use platform_transport_conformance::generated::rpc::{
     TRANSPORT_CHECK_RPC_PATH as CHECK, TRANSPORT_ECHO_RPC_PATH as ECHO,
 };
+use quinn::{Endpoint, crypto::rustls::QuicClientConfig};
 use rustls::{ClientConfig, RootCertStore, pki_types::PrivateKeyDer};
 use tokio::{
     net::{TcpListener, TcpStream},
@@ -743,7 +743,8 @@ async fn repeated_malformed_requests_retire_the_connection() {
         let (_driver, mut sender) = h3::client::new(h3_quinn::Connection::new(connection.clone()))
             .await
             .unwrap();
-        for _ in 0..super::super::http3::MAX_INTERRUPTED {
+        // One stream window of interrupted exchanges retires the connection.
+        for _ in 0..super::super::MAX_REQUEST_STREAMS {
             let req = Request::get("https://localhost/")
                 .header(header::TE, "invalid")
                 .body(())
