@@ -177,6 +177,22 @@ impl ListenerTls {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum TlsHttpProtocol {
+    Http1,
+    Http2,
+}
+
+impl TlsHttpProtocol {
+    pub(super) fn accepts(self, version: axum::http::Version) -> bool {
+        use axum::http::Version;
+        match self {
+            Self::Http1 => matches!(version, Version::HTTP_10 | Version::HTTP_11),
+            Self::Http2 => version == Version::HTTP_2,
+        }
+    }
+}
+
 pub(super) enum ListenerIo {
     Plain(BoundedTcpStream),
     Tls(
@@ -211,6 +227,17 @@ impl ListenerIo {
             None
         };
         Some(Self::Tls(Box::new(socket), identity))
+    }
+
+    pub(super) fn tls_protocol(&self) -> Option<TlsHttpProtocol> {
+        match self {
+            Self::Plain(_) => None,
+            Self::Tls(tls, _) => Some(match tls.get_ref().1.alpn_protocol() {
+                Some(b"h2") => TlsHttpProtocol::Http2,
+                // Legacy TLS clients can omit ALPN. HTTP/2 requires it.
+                _ => TlsHttpProtocol::Http1,
+            }),
+        }
     }
 
     pub(super) fn peer(&self) -> Option<VerifiedClientCertificate> {

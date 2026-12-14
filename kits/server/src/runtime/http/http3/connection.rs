@@ -87,6 +87,13 @@ async fn handshake(
 ) -> Option<(quinn::Connection, HttpConnection, Peer)> {
     // Await full handshake completion. No request can execute in 0-RTT.
     let connection = incoming.await.ok()?;
+    let negotiated = connection
+        .handshake_data()?
+        .downcast::<quinn::crypto::rustls::HandshakeData>()
+        .ok()?;
+    if negotiated.protocol.as_deref() != Some(b"h3") {
+        return None;
+    }
     let client = if settings.tls.as_ref()?.require_client {
         Some(VerifiedClientCertificate::from_quic(&connection)?)
     } else {
@@ -101,10 +108,27 @@ async fn handshake(
     };
     let http = h3::server::builder()
         .max_field_section_size(u64::from(settings.max_field_section_bytes))
-        .build(RequestTransport::new(connection.clone()))
+        .build(RequestTransport::new(
+            connection.clone(),
+            usize::try_from(settings.max_field_section_bytes).ok()?,
+        ))
         .await
         .ok()?;
     Some((connection, http, peer))
+}
+
+async fn accept_request(
+    http: &mut HttpConnection,
+) -> Result<Option<h3::server::RequestResolver<RequestTransport, Bytes>>, h3::error::ConnectionError>
+{
+    // h3 0.0.9's accept() automatically calls shutdown(0) on peer GOAWAY.
+    // A later GOAWAY cannot raise that stream ID. Use the backend API so
+    // both drain paths announce the first unprocessed request exactly once.
+    let stream = std::future::poll_fn(|cx| http.poll_accept_request_stream(cx)).await?;
+    Ok(stream.map(|stream| {
+        let buffered = h3::stream::BufRecvStream::new(stream);
+        http.create_resolver(h3::frame::FrameStream::new(buffered))
+    }))
 }
 
 async fn serve(
@@ -142,7 +166,7 @@ async fn serve(
                     idle.as_mut().reset(tokio::time::Instant::now() + keep_alive);
                 }
             }
-            next = http.accept(), if requests.len() < usize::from(super::super::MAX_REQUEST_STREAMS) => {
+            next = accept_request(&mut http), if requests.len() < usize::from(super::super::MAX_REQUEST_STREAMS) => {
                 match next {
                     Ok(Some(resolver)) => {
                         // Resolve headers independently so a slow stream cannot
@@ -165,7 +189,10 @@ async fn serve(
         }
     }
     let drain = async {
-        if http.shutdown(0).await.is_err() {
+        // RFC 9114 §5.2 makes GOAWAY exclusive. h3 counts from the last
+        // accepted stream, so zero would invite a retry of an accepted
+        // write. We stop accepting before advertising the next stream ID.
+        if http.shutdown(1).await.is_err() {
             return;
         }
         // Dispatch includes acknowledgment of the final bytes. Once those

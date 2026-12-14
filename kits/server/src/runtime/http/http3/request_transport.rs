@@ -37,10 +37,11 @@ pub(super) struct RequestTransport {
     control: h3_quinn::Connection,
     incoming: Pin<Box<dyn Stream<Item = Accepted> + Send + Sync>>,
     delivery: Option<Delivery>,
+    header_limit: usize,
 }
 
 impl RequestTransport {
-    pub(super) fn new(connection: quinn::Connection) -> Self {
+    pub(super) fn new(connection: quinn::Connection, header_limit: usize) -> Self {
         // Keep the accept future across polls so its notification survives
         // when a response or timer wins the connection's select.
         let incoming = stream::unfold(connection.clone(), |connection| async move {
@@ -52,6 +53,7 @@ impl RequestTransport {
             connection,
             incoming: Box::pin(incoming),
             delivery: None,
+            header_limit,
         }
     }
 
@@ -116,6 +118,7 @@ impl Connection<Bytes> for RequestTransport {
         });
         Poll::Ready(Ok(RequestIo {
             input: Input { stream: recv, id },
+            header_remaining: self.header_limit,
             output: Output {
                 stream: send,
                 id,
@@ -126,7 +129,7 @@ impl Connection<Bytes> for RequestTransport {
     }
 
     fn opener(&self) -> Self {
-        Self::new(self.connection.clone())
+        Self::new(self.connection.clone(), self.header_limit)
     }
 }
 
@@ -149,13 +152,16 @@ impl OpenStreams<Bytes> for RequestTransport {
         OpenStreams::<Bytes>::poll_open_send(&mut self.control, cx)
     }
 
-    fn close(&mut self, code: Code, reason: &[u8]) {
-        self.connection.close(quic_code(code.value()), reason);
+    fn close(&mut self, code: Code, _reason: &[u8]) {
+        // Parser diagnostics may contain peer-controlled values. Send only
+        // the protocol error code across the transport boundary.
+        self.connection.close(quic_code(code.value()), b"");
     }
 }
 
 pub(super) struct RequestIo {
     input: Input,
+    header_remaining: usize,
     output: Output,
 }
 
@@ -182,16 +188,15 @@ impl BidiStream<Bytes> for RequestIo {
 
 const READ_CHUNK_LIMIT: usize = 64 * 1024;
 
-impl RecvStream for Input {
-    type Buf = Bytes;
-
-    fn poll_data(
+impl Input {
+    fn poll_chunk(
         &mut self,
         cx: &mut Context<'_>,
+        limit: usize,
     ) -> Poll<Result<Option<Bytes>, StreamErrorIncoming>> {
         // Quinn's ordered, cancel-safe read preserves zero-copy chunks and
         // registers the stream waker even if this temporary future is dropped.
-        let chunk = ready!(pin!(self.stream.read_chunk(READ_CHUNK_LIMIT, true)).poll(cx)).map_err(
+        let chunk = ready!(pin!(self.stream.read_chunk(limit, true)).poll(cx)).map_err(
             |error| match error {
                 ReadError::Reset(code) => StreamErrorIncoming::StreamTerminated {
                     error_code: code.into_inner(),
@@ -203,6 +208,17 @@ impl RecvStream for Input {
             },
         )?;
         Poll::Ready(Ok(chunk.map(|chunk| chunk.bytes)))
+    }
+}
+
+impl RecvStream for Input {
+    type Buf = Bytes;
+
+    fn poll_data(
+        &mut self,
+        cx: &mut Context<'_>,
+    ) -> Poll<Result<Option<Bytes>, StreamErrorIncoming>> {
+        self.poll_chunk(cx, READ_CHUNK_LIMIT)
     }
 
     fn stop_sending(&mut self, code: u64) {
@@ -288,7 +304,25 @@ impl RecvStream for RequestIo {
         &mut self,
         cx: &mut Context<'_>,
     ) -> Poll<Result<Option<Bytes>, StreamErrorIncoming>> {
-        self.input.poll_data(cx)
+        // The QPACK limit applies after h3 has buffered a complete field
+        // section. Bound wire bytes through the initial HEADERS frame too.
+        // After validation split() gives the body a separate Input, so
+        // large uploads and duplex streams keep their own limits.
+        if self.header_remaining == 0 {
+            let code = Code::H3_EXCESSIVE_LOAD;
+            self.stop_sending(code.value());
+            self.reset(code.value());
+            return Poll::Ready(Err(terminated(code)));
+        }
+        let limit = self.header_remaining.min(READ_CHUNK_LIMIT);
+        let data = ready!(self.input.poll_chunk(cx, limit))?;
+        if let Some(bytes) = &data {
+            self.header_remaining = self
+                .header_remaining
+                .checked_sub(bytes.len())
+                .ok_or_else(|| terminated(Code::H3_INTERNAL_ERROR))?;
+        }
+        Poll::Ready(Ok(data))
     }
 
     fn stop_sending(&mut self, code: u64) {

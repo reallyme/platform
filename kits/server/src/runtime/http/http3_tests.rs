@@ -755,3 +755,6 @@ async fn repeated_malformed_requests_retire_the_connection() {
     };
     run(sockets, spec, Router::new(), requests).await;
 }
+
+#[path = "http3_boundary_tests.rs"]
+mod boundary;

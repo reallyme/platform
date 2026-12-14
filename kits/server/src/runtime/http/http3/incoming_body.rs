@@ -47,14 +47,35 @@ pub(super) fn declared_length(headers: &HeaderMap) -> Result<Option<u64>, BodyEr
         .ok_or(BodyErrorReason::Malformed)
 }
 
+pub(super) fn valid_field_values(headers: &HeaderMap) -> bool {
+    // HTTP/3 has no delimiter whitespace. A downstream HTTP/1 hop could
+    // otherwise interpret a different value after trimming the field.
+    headers.values().all(|value| {
+        let bytes = value.as_bytes();
+        !matches!(bytes.first(), Some(b' ' | b'\t')) && !matches!(bytes.last(), Some(b' ' | b'\t'))
+    })
+}
+
 pub(super) fn valid_trailers(headers: &HeaderMap, max_headers: usize) -> bool {
     headers.len() <= max_headers
         && !CONNECTION_FIELDS
             .iter()
             .any(|name| headers.contains_key(*name))
-        && !headers.contains_key(header::CONTENT_LENGTH)
-        && !headers.contains_key(header::HOST)
-        && !headers.contains_key(header::TE)
+        && valid_field_values(headers)
+        // Routing, authentication and payload interpretation are settled
+        // before the body is read. Trailers cannot revise those decisions.
+        && headers.keys().all(|name| {
+            let name = name.as_str();
+            !name.starts_with("x-forwarded-")
+                && !matches!(
+                    name,
+                    "authorization" | "proxy-authorization" | "cookie" | "set-cookie"
+                    | "www-authenticate" | "proxy-authenticate" | "forwarded" | "x-real-ip"
+                    | "x-internal-caller" | "x-request-id" | "x-trace-id" | "content-type"
+                    | "content-encoding" | "content-range" | "content-length" | "host"
+                    | "te" | "trailer" | "origin" | "expect"
+                )
+        })
 }
 
 type Receive = RequestStream<super::request_transport::Input, Bytes>;

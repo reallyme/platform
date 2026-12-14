@@ -50,7 +50,11 @@ buffa-types.workspace = true
 rustls = { workspace = true, optional = true }
 secrecy = { workspace = true, optional = true }
 axum = { workspace = true, optional = true }
-h3 = { workspace = true, optional = true }
+# Use the backend API to own GOAWAY on both local and peer-initiated drains.
+# Recheck the exclusive stream ID against the wire tests on h3 upgrades.
+h3 = { workspace = true, optional = true, features = [
+    "i-implement-a-third-party-backend-and-opt-into-breaking-changes",
+] }
 h3-quinn = { workspace = true, optional = true }
 quinn = { workspace = true, optional = true }
 http-body = { workspace = true, optional = true }

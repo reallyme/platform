@@ -31,3 +31,25 @@ async fn proxy_header_bytes_are_counted_before_the_headers_are_stripped() {
         StatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE
     );
 }
+
+#[tokio::test]
+async fn authority_without_host_still_requires_valid_syntax() {
+    for version in [axum::http::Version::HTTP_2, axum::http::Version::HTTP_3] {
+        for (uri, expected) in [
+            ("https://localhost:8443/", StatusCode::OK),
+            ("https://localhost:0/", StatusCode::BAD_REQUEST),
+            ("https://user@localhost/", StatusCode::BAD_REQUEST),
+        ] {
+            let service = security_layer(&HttpSecurityConfig::secure_defaults()).layer(service_fn(
+                |_: Request<Body>| async { Ok::<_, Infallible>(Response::new(Body::empty())) },
+            ));
+            let request = Request::builder()
+                .version(version)
+                .uri(uri)
+                .body(Body::empty())
+                .unwrap();
+            let response = service.oneshot(request).await.unwrap();
+            assert_eq!(response.status(), expected, "{version:?} {uri}");
+        }
+    }
+}

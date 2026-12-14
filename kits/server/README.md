@@ -51,7 +51,8 @@ are still running, and readiness is withdrawn before shutdown drains requests.
 For native client authentication, enable `mtls` and set
 `with_mutual_tls` on the HTTP or gRPC spec. Authorize the verified leaf in
 `VerifiedClientCertificate` on every call. Terminate TLS upstream for plaintext
-listeners.
+listeners. Direct TLS clients must negotiate `h2` with ALPN for HTTP/2.
+Clients without ALPN can use HTTP/1.x.
 
 For HTTP/3, enable `http3` and call
 `config.with_http3_config(Http3ServerConfig::enable()?)` on the HTTP config. Supply
@@ -60,7 +61,10 @@ certificates with `with_mutual_tls`. Both transports share the identity, routes
 and connection limits. Allow UDP and TCP on the same externally reachable port.
 A failed UDP bind prevents startup. HTTPS advertises HTTP/3 with `Alt-Svc`
 for five minutes and still accepts HTTP/2 and HTTP/1.1. Native gRPC uses HTTP/2.
-WebSockets continue to use TCP. HTTP/3 cancels a response producer when its
+WebSockets continue to use TCP. The request header byte limit also bounds
+HTTP/3 wire bytes through the initial HEADERS frame. Send authentication,
+forwarding and content metadata in the initial headers. HTTP/3 rejects these
+fields in trailers. HTTP/3 cancels a response producer when its
 client stops reading the stream with QUIC `STOP_SENDING`. A graceful drain
 waits for outstanding response acknowledgments within the configured deadlines.
 After 128 interrupted exchanges on one connection, the listener drains it.

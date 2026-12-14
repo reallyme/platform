@@ -20,7 +20,12 @@ pub(super) fn request_host_header_is_valid(request: &Request<Body>) -> bool {
         return false;
     }
     let Some(host) = host else {
-        return true;
+        // HTTP/2 and HTTP/3 commonly supply only :authority. Apply the
+        // same syntax policy even when no Host field needs comparison.
+        return request
+            .uri()
+            .authority()
+            .is_none_or(|authority| HostAuthority::validate_authority(authority.as_str()).is_ok());
     };
     let Some(host) = host
         .to_str()

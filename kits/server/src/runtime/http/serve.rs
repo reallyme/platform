@@ -244,6 +244,13 @@ async fn accept_transport(
     tcp.await
 }
 
+#[derive(Debug, thiserror::Error)]
+enum HttpProtocolErrorReason {
+    #[cfg(feature = "mtls")]
+    #[error("request protocol does not match TLS negotiation")]
+    Mismatch,
+}
+
 async fn serve_connection(
     stream: BoundedTcpStream,
     peer: SocketAddr,
@@ -267,8 +274,6 @@ async fn serve_connection(
         .keep_alive_timeout(H2_KEEPALIVE_TIMEOUT)
         .enable_connect_protocol();
 
-    #[cfg(feature = "mtls")]
-    let direct_tls = settings.tls.is_some();
     let first_request = stream.first_request_tracker();
     #[cfg(feature = "mtls")]
     let Some(stream) =
@@ -279,6 +284,8 @@ async fn serve_connection(
     };
     #[cfg(feature = "mtls")]
     let client = stream.peer();
+    #[cfg(feature = "mtls")]
+    let protocol = stream.tls_protocol();
     let (activity, mut activity_rx) = ConnectionActivity::new();
     let request_activity = activity.clone();
     let stream_shutdown = shutdown.clone();
@@ -296,10 +303,17 @@ async fn serve_connection(
                 .get::<hyper::ext::Protocol>()
                 .is_some_and(|protocol| protocol.as_str() == "websocket");
         async move {
+            // Hyper's upgrade-capable listener detects the wire format
+            // independently of TLS. Check it before attaching peer identity
+            // or dispatching any request to the application.
+            #[cfg(feature = "mtls")]
+            if protocol.is_some_and(|tls| !tls.accepts(request.version())) {
+                return Err(HttpProtocolErrorReason::Mismatch);
+            }
             let mut request = request.map(Body::new);
             request.extensions_mut().insert(ConnectInfo(peer));
             #[cfg(feature = "mtls")]
-            if direct_tls {
+            if protocol.is_some() {
                 request.extensions_mut().insert(crate::runtime::DirectTls);
             }
             #[cfg(feature = "mtls")]
@@ -309,12 +323,13 @@ async fn serve_connection(
             request
                 .extensions_mut()
                 .insert(crate::streaming::StreamShutdown(token));
-            router.call(request).await.map(|response| {
-                if h2_websocket && response.status() == StatusCode::OK {
-                    websocket_activity.mark_h2_websocket();
-                }
-                response.map(|body| Body::new(TrackedResponseBody::new(body, request_guard)))
-            })
+            let Ok(response) = router.call(request).await;
+            if h2_websocket && response.status() == StatusCode::OK {
+                websocket_activity.mark_h2_websocket();
+            }
+            Ok::<_, HttpProtocolErrorReason>(
+                response.map(|body| Body::new(TrackedResponseBody::new(body, request_guard))),
+            )
         }
     });
     let hyper_service = TowerToHyperService::new(service);

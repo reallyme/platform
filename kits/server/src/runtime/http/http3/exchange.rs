@@ -27,7 +27,9 @@ use tracing::trace;
 
 use super::super::{HEADER_READ_TIMEOUT, activity::MINIMUM_DELIVERY_PROGRESS_BYTES};
 use super::connection::Peer;
-use super::incoming_body::{CONNECTION_FIELDS, IncomingBody, declared_length, valid_trailers};
+use super::incoming_body::{
+    CONNECTION_FIELDS, IncomingBody, declared_length, valid_field_values, valid_trailers,
+};
 use super::request_transport::{Delivery, Output, RequestTransport};
 use crate::{runtime::DirectTls, streaming::StreamShutdown};
 
@@ -37,7 +39,11 @@ fn valid_request(request: &Request<()>) -> bool {
     let headers = request.headers();
     request.method() != Method::CONNECT
         && request.uri().scheme_str() == Some("https")
-        && request.uri().authority().is_some()
+        && request.extensions().get::<h3::ext::Protocol>().is_none()
+        && request.uri().authority().is_some_and(|authority| {
+            crate::config::HostAuthority::validate_authority(authority.as_str()).is_ok()
+        })
+        && valid_field_values(headers)
         && !CONNECTION_FIELDS
             .iter()
             .any(|name| headers.contains_key(*name))
@@ -157,7 +163,10 @@ async fn write_response(
     max_headers: usize,
 ) -> Result<(), WriteErrorReason> {
     let (mut parts, mut body) = response.into_parts();
-    if invalid.load(Ordering::Acquire) || parts.status.is_informational() {
+    if invalid.load(Ordering::Acquire)
+        || parts.status.is_informational()
+        || !valid_field_values(&parts.headers)
+    {
         return Err(WriteErrorReason::Malformed);
     }
     for field in CONNECTION_FIELDS {
