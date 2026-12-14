@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.5
+## 0.5.6
 
 - Add opt-in HTTP/3 for native HTTP, Connect and MCP routes. Enable `http3`
   in Server Kit or MCP Kit, or `server-http3` in the facade. Configure TLS

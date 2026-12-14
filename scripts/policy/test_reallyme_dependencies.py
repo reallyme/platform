@@ -13,31 +13,23 @@ SPEC.loader.exec_module(MODULE)
 
 
 class LocalDependencyTests(unittest.TestCase):
-    def test_only_private_server_fixture_can_omit_a_version(self):
-        fixture = {"path": "../../conformance/contracts/transport"}
-        dependency = {"platform-transport-conformance": fixture}
-        check = MODULE.check_local_dependencies
-        self.assertFalse(check("kits/server", "dev-dependencies", dependency))
-        for member, kind in [
-            ("kits/server", "dependencies"), ("kits/server", "build-dependencies"),
-            ("kits/app", "dev-dependencies"), ("workspace", "dependencies"),
+    def test_transport_fixture_cannot_be_a_dependency(self):
+        fixture = "platform-transport-conformance"
+        for dependency in [
+            {fixture: "1.0"},
+            {fixture: {"workspace": True}},
+            {"renamed": {"package": fixture, "path": "../transport", "version": "^1.0"}},
         ]:
-            self.assertTrue(check(member, kind, dependency))
-        for altered in [
-            {"path": "../other"}, {"version": "^0.5.5"},
-            {**fixture, "version": "*"}, {**fixture, "optional": True},
-        ]:
-            self.assertTrue(check("kits/server", "dev-dependencies",
-                                  {"platform-transport-conformance": altered}))
+            self.assertTrue(MODULE.check_local_dependencies(dependency))
 
     def test_other_local_and_git_dependencies_keep_version_checks(self):
         for source in [{"path": "../other"}, {"git": "https://example.invalid/project"}]:
             for version in [{}, {"version": "*"}, {"version": "  "}, {"version": " * "},
                             {"version": "x"}, {"version": "X"}]:
                 self.assertTrue(MODULE.check_local_dependencies(
-                    "kits/server", "dev-dependencies", {"other": source | version}))
+                    {"other": source | version}))
             self.assertFalse(MODULE.check_local_dependencies(
-                "kits/server", "dependencies", {"other": source | {"version": "^0.5.5"}}))
+                {"other": source | {"version": "^1.0"}}))
 
 
 class ReallyMeDependencyTests(unittest.TestCase):

@@ -448,17 +448,22 @@ function inspectPackage(pkg) {
   if (fetchResult.status !== 0) {
     process.exit(fetchResult.status ?? 1);
   }
-  const checkResult = run("cargo", [
-    "check",
-    "--manifest-path",
-    manifestPath,
-    "--all-features",
-    "--locked",
-    "--offline",
-    ...patchArguments,
-  ]);
-  if (checkResult.status !== 0) {
-    process.exit(checkResult.status ?? 1);
+  // Keep the normal build independent of features supplied by dev-dependencies.
+  // Then catch tests that refer to local fixtures omitted by Cargo packaging.
+  for (const targets of [[], ["--tests"]]) {
+    const checkResult = run("cargo", [
+      "check",
+      "--manifest-path",
+      manifestPath,
+      "--all-features",
+      "--locked",
+      "--offline",
+      ...targets,
+      ...patchArguments,
+    ]);
+    if (checkResult.status !== 0) {
+      process.exit(checkResult.status ?? 1);
+    }
   }
 
   const dryRunArguments = ["publish", "-p", pkg.name, "--dry-run", "--locked"];

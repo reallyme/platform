@@ -136,6 +136,9 @@ childProcess.spawnSync = (command, args) => {
     }
     return ok;
   }
+  if (scenario === "broken-tests" && args[0] === "check" && args.includes("--tests")) {
+    return { ...ok, status: 101, stderr: "missing test fixture" };
+  }
   if (args[0] === "fetch" || args[0] === "check") return ok;
   if (args[0] !== "publish") return { ...ok, status: 99 };
   const packageName = args[args.indexOf("-p") + 1];
@@ -219,6 +222,15 @@ test("preflight reviews the HSM kit before checking the packaged facade", () => 
     ),
   );
   const checks = result.calls.filter((call) => call[0] === "cargo" && call[1] === "check");
+  const builds = checks.filter((call) => !call.includes("--tests"));
+  assert.equal(builds.length, 11);
+  assert.deepEqual(
+    checks.filter((call) => call.includes("--tests")).map((call) => call.filter((arg) => arg !== "--tests")),
+    builds,
+  );
+  for (const call of checks) {
+    assert.ok(["--locked", "--offline", "--all-features"].every((flag) => call.includes(flag)));
+  }
   const indexOf = (name) =>
     checks.findIndex((call) => call[call.indexOf("--manifest-path") + 1]
       .endsWith(`/${name}-0.1.0/Cargo.toml`));
@@ -233,6 +245,13 @@ test("preflight reviews the HSM kit before checking the packaged facade", () => 
   const dryRuns = result.calls.filter((call) => call[0] === "cargo" && call[1] === "publish");
   assert.equal(dryRuns.length, 11);
   assert.ok(dryRuns.every((call) => call.includes("--dry-run")));
+});
+
+test("preflight stops before the dry run if packaged tests do not compile", () => {
+  const result = runFixture({ mode: "inspect", scenario: "broken-tests" });
+  assert.equal(result.status, 101, result.stderr);
+  assert.ok(result.calls.at(-1).includes("--tests"));
+  assert.ok(!result.calls.some((call) => call[1] === "publish"));
 });
 
 test("rate-limit exhaustion stops before dependent publication", () => {

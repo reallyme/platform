@@ -9,6 +9,14 @@ adds a separate gRPC listener; `testing` adds test helpers. The facade's
 `native-server` feature does not enable Connect or WebSockets: select those
 facade features separately.
 
+Mount generated Connect services through the app router. Keep the Connect
+runtime and protobuf generator on the same Buffa implementation. For contracts
+generated with ReallyMe Buffa, pin the [Platform Connect runtime][connect-runtime]
+to a compatible Git revision. The crates.io release of `connectrpc` 0.9.1 uses
+upstream Buffa traits.
+
+[connect-runtime]: https://github.com/reallyme/platform/tree/main/conformance/contracts/vendor/connectrpc
+
 ## Listener configuration
 
 Set allowed hosts, trusted proxy ranges, route visibility, body limits, and

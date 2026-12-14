@@ -6,6 +6,22 @@ pub type OwnedCheckRequestView = ::buffa::view::OwnedView<
 pub type OwnedCheckResponseView = ::buffa::view::OwnedView<
     crate::generated::proto::reallyme::conformance::v1::__buffa::view::CheckResponseView<'static>,
 >;
+///Shorthand for `OwnedView<WatchRequestView<'static>>`.
+pub type OwnedWatchRequestView = ::buffa::view::OwnedView<
+    crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchRequestView<'static>,
+>;
+///Shorthand for `OwnedView<WatchResponseView<'static>>`.
+pub type OwnedWatchResponseView = ::buffa::view::OwnedView<
+    crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchResponseView<'static>,
+>;
+///Shorthand for `OwnedView<CollectRequestView<'static>>`.
+pub type OwnedCollectRequestView = ::buffa::view::OwnedView<
+    crate::generated::proto::reallyme::conformance::v1::__buffa::view::CollectRequestView<'static>,
+>;
+///Shorthand for `OwnedView<CollectResponseView<'static>>`.
+pub type OwnedCollectResponseView = ::buffa::view::OwnedView<
+    crate::generated::proto::reallyme::conformance::v1::__buffa::view::CollectResponseView<'static>,
+>;
 ///Shorthand for `OwnedView<EchoRequestView<'static>>`.
 pub type OwnedEchoRequestView = ::buffa::view::OwnedView<
     crate::generated::proto::reallyme::conformance::v1::__buffa::view::EchoRequestView<'static>,
@@ -27,6 +43,74 @@ impl ::connectrpc::Encodable<crate::generated::proto::reallyme::conformance::v1:
 impl ::connectrpc::Encodable<crate::generated::proto::reallyme::conformance::v1::CheckResponse>
     for ::buffa::view::OwnedView<
         crate::generated::proto::reallyme::conformance::v1::__buffa::view::CheckResponseView<
+            'static,
+        >,
+    >
+{
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(self.reborrow(), self.bytes(), codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::generated::proto::reallyme::conformance::v1::WatchResponse>
+    for crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchResponseView<'_>
+{
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::generated::proto::reallyme::conformance::v1::WatchResponse>
+    for ::buffa::view::OwnedView<
+        crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchResponseView<
+            'static,
+        >,
+    >
+{
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(self.reborrow(), self.bytes(), codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::generated::proto::reallyme::conformance::v1::CollectResponse>
+    for crate::generated::proto::reallyme::conformance::v1::__buffa::view::CollectResponseView<'_>
+{
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::generated::proto::reallyme::conformance::v1::CollectResponse>
+    for ::buffa::view::OwnedView<
+        crate::generated::proto::reallyme::conformance::v1::__buffa::view::CollectResponseView<
             'static,
         >,
     >
@@ -90,13 +174,25 @@ pub const TRANSPORT_SERVICE_CHECK_SPEC: ::connectrpc::Spec = ::connectrpc::Spec:
     ::connectrpc::StreamType::Unary,
 )
 .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `Watch` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const TRANSPORT_SERVICE_WATCH_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+    "/reallyme.conformance.v1.TransportService/Watch",
+    ::connectrpc::StreamType::ServerStream,
+)
+.with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `Collect` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const TRANSPORT_SERVICE_COLLECT_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+    "/reallyme.conformance.v1.TransportService/Collect",
+    ::connectrpc::StreamType::ClientStream,
+)
+.with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
 /// Static [`Spec`](::connectrpc::Spec) for the `Echo` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const TRANSPORT_SERVICE_ECHO_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
     "/reallyme.conformance.v1.TransportService/Echo",
     ::connectrpc::StreamType::BidiStream,
 )
 .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Test-only service for multiplexing a unary call with an open duplex stream.
+/// Test-only service covering all four RPC streaming modes.
 ///
 /// # Implementing handlers
 ///
@@ -167,6 +263,52 @@ pub trait TransportService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::generated::proto::reallyme::conformance::v1::CheckResponse,
+            > + Send
+            + use<'a, Self>,
+        >,
+    > + Send;
+    /// Handle the Watch RPC.
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call (until the response stream is returned);
+    /// message fields are read directly on it (zero-copy). Data the
+    /// returned stream needs must be copied out or converted via
+    /// `.to_owned_message()`.
+    fn watch(
+        &self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::generated::proto::reallyme::conformance::v1::WatchRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            ::connectrpc::ServiceStream<
+                impl ::connectrpc::Encodable<
+                    crate::generated::proto::reallyme::conformance::v1::WatchResponse,
+                > + Send
+                + use<Self>,
+            >,
+        >,
+    > + Send;
+    /// Handle the Collect RPC.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// Each `requests` item is a [`StreamMessage`](::connectrpc::StreamMessage):
+    /// it owns its buffer, is `Send + 'static`, and exposes zero-copy
+    /// accessor methods (`item.name()`), `.view()`, and
+    /// `.to_owned_message()`.
+    fn collect<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        requests: ::connectrpc::InboundStream<
+            crate::generated::proto::reallyme::conformance::v1::CollectRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::generated::proto::reallyme::conformance::v1::CollectResponse,
             > + Send
             + use<'a, Self>,
         >,
@@ -252,6 +394,55 @@ impl<S: TransportService> TransportServiceExt for S {
                 },
             )
             .with_spec(TRANSPORT_SERVICE_CHECK_SPEC)
+            .route_view_server_stream::<
+                _,
+                _,
+                crate::generated::proto::reallyme::conformance::v1::WatchResponse,
+            >(
+                TRANSPORT_SERVICE_SERVICE_NAME,
+                "Watch",
+                ::connectrpc::view_streaming_handler_fn({
+                    let svc = ::std::sync::Arc::clone(&self);
+                    move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchRequestView<
+                                'static,
+                            >,
+                        >|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::generated::proto::reallyme::conformance::v1::WatchRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.watch(ctx, sreq).await
+                        }
+                    }
+                }),
+            )
+            .with_spec(TRANSPORT_SERVICE_WATCH_SPEC)
+            .route_view_client_stream(
+                TRANSPORT_SERVICE_SERVICE_NAME,
+                "Collect",
+                ::connectrpc::view_client_streaming_handler_fn({
+                    let svc = ::std::sync::Arc::clone(&self);
+                    move |ctx, req, format| {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let req = ::connectrpc::dispatcher::codegen::into_stream_messages::<
+                                crate::generated::proto::reallyme::conformance::v1::CollectRequest,
+                            >(req);
+                            svc.collect(ctx, req)
+                                .await?
+                                .encode::<
+                                    crate::generated::proto::reallyme::conformance::v1::CollectResponse,
+                                >(format)
+                        }
+                    }
+                }),
+            )
+            .with_spec(TRANSPORT_SERVICE_COLLECT_SPEC)
             .route_view_bidi_stream::<
                 _,
                 _,
@@ -329,6 +520,14 @@ impl<T: TransportService> ::connectrpc::Dispatcher for TransportServiceServer<T>
                 ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                     .with_spec(TRANSPORT_SERVICE_CHECK_SPEC),
             ),
+            "Watch" => Some(
+                ::connectrpc::dispatcher::codegen::MethodDescriptor::server_streaming()
+                    .with_spec(TRANSPORT_SERVICE_WATCH_SPEC),
+            ),
+            "Collect" => Some(
+                ::connectrpc::dispatcher::codegen::MethodDescriptor::client_streaming()
+                    .with_spec(TRANSPORT_SERVICE_COLLECT_SPEC),
+            ),
             "Echo" => Some(
                 ::connectrpc::dispatcher::codegen::MethodDescriptor::bidi_streaming()
                     .with_spec(TRANSPORT_SERVICE_ECHO_SPEC),
@@ -385,6 +584,31 @@ impl<T: TransportService> ::connectrpc::Dispatcher for TransportServiceServer<T>
         };
         let _ = (&ctx, &request, &format);
         match method {
+            "Watch" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::generated::proto::reallyme::conformance::v1::WatchRequest,
+                    >(request, format)?;
+                    let req: crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::generated::proto::reallyme::conformance::v1::WatchRequest,
+                    >::from_parts(&req, &body);
+                    let resp = svc.watch(ctx, req).await?;
+                    Ok(resp.map_body(|s| {
+                        ::connectrpc::dispatcher::codegen::encode_response_stream::<
+                            crate::generated::proto::reallyme::conformance::v1::WatchResponse,
+                            _,
+                            _,
+                        >(s, format)
+                    }))
+                })
+            }
             _ => ::connectrpc::dispatcher::codegen::unimplemented_streaming(path),
         }
     }
@@ -400,6 +624,20 @@ impl<T: TransportService> ::connectrpc::Dispatcher for TransportServiceServer<T>
         };
         let _ = (&ctx, &requests, &format);
         match method {
+            "Collect" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let req_stream =
+                        ::connectrpc::dispatcher::codegen::decode_message_request_stream::<
+                            crate::generated::proto::reallyme::conformance::v1::CollectRequest,
+                        >(requests, format, ctx.decode_options().clone());
+                    svc.collect(ctx, req_stream)
+                        .await?
+                        .encode::<
+                            crate::generated::proto::reallyme::conformance::v1::CollectResponse,
+                        >(format)
+                })
+            }
             _ => ::connectrpc::dispatcher::codegen::unimplemented_unary(path),
         }
     }
@@ -552,6 +790,116 @@ where
             &self.config,
             TRANSPORT_SERVICE_CHECK_SPEC.with_origin(::connectrpc::SpecOrigin::Client),
             request,
+            options,
+        )
+        .await
+    }
+    /// Call the Watch RPC. Sends a request to /reallyme.conformance.v1.TransportService/Watch.
+    pub async fn watch(
+        &self,
+        request: crate::generated::proto::reallyme::conformance::v1::WatchRequest,
+    ) -> Result<
+        ::connectrpc::client::ServerStream<
+            T::ResponseBody,
+            crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchResponseView<
+                'static,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.watch_with_options(request, ::connectrpc::client::CallOptions::default())
+            .await
+    }
+    /// Call the Watch RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn watch_with_options(
+        &self,
+        request: crate::generated::proto::reallyme::conformance::v1::WatchRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::ServerStream<
+            T::ResponseBody,
+            crate::generated::proto::reallyme::conformance::v1::__buffa::view::WatchResponseView<
+                'static,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_server_stream(
+            &self.transport,
+            &self.config,
+            TRANSPORT_SERVICE_WATCH_SPEC.with_origin(::connectrpc::SpecOrigin::Client),
+            request,
+            options,
+        )
+        .await
+    }
+    /// Call the Collect RPC. Sends a request to /reallyme.conformance.v1.TransportService/Collect.
+    ///
+    /// `requests` is any `Stream<Item = ...> + Send + 'static` of
+    /// request messages (the `ClientRequestStream` bound); messages
+    /// are sent as the stream yields them. It backs the request
+    /// body, so yield owned messages or feed the call from a
+    /// channel-backed stream. For a collection that is already in
+    /// hand, wrap it with `::connectrpc::stream_iter(...)`.
+    ///
+    /// Dropping the returned future cancels the call: the request
+    /// body is dropped along with it, so messages the stream had
+    /// not yet yielded are never delivered. A caller that needs the
+    /// request delivered must drive the call to completion rather
+    /// than, say, wrapping it in a `timeout`.
+    pub async fn collect(
+        &self,
+        requests: impl ::connectrpc::client::ClientRequestStream<
+            crate::generated::proto::reallyme::conformance::v1::CollectRequest,
+        >,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::generated::proto::reallyme::conformance::v1::__buffa::view::CollectResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    >{
+        self.collect_with_options(requests, ::connectrpc::client::CallOptions::default())
+            .await
+    }
+    /// Call the Collect RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    ///
+    /// `requests` is any `Stream<Item = ...> + Send + 'static` of
+    /// request messages (the `ClientRequestStream` bound); messages
+    /// are sent as the stream yields them. It backs the request
+    /// body, so yield owned messages or feed the call from a
+    /// channel-backed stream. For a collection that is already in
+    /// hand, wrap it with `::connectrpc::stream_iter(...)`.
+    ///
+    /// Dropping the returned future cancels the call: the request
+    /// body is dropped along with it, so messages the stream had
+    /// not yet yielded are never delivered. A caller that needs the
+    /// request delivered must drive the call to completion rather
+    /// than, say, wrapping it in a `timeout`.
+    pub async fn collect_with_options(
+        &self,
+        requests: impl ::connectrpc::client::ClientRequestStream<
+            crate::generated::proto::reallyme::conformance::v1::CollectRequest,
+        >,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::generated::proto::reallyme::conformance::v1::__buffa::view::CollectResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    >{
+        ::connectrpc::client::call_client_stream(
+            &self.transport,
+            &self.config,
+            TRANSPORT_SERVICE_COLLECT_SPEC.with_origin(::connectrpc::SpecOrigin::Client),
+            requests,
             options,
         )
         .await

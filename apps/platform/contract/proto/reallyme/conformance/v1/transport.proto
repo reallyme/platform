@@ -5,9 +5,11 @@ syntax = "proto3";
 
 package reallyme.conformance.v1;
 
-// Test-only service for multiplexing a unary call with an open duplex stream.
+// Test-only service covering all four RPC streaming modes.
 service TransportService {
   rpc Check(CheckRequest) returns (CheckResponse);
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+  rpc Collect(stream CollectRequest) returns (CollectResponse);
   rpc Echo(stream EchoRequest) returns (stream EchoResponse);
 }
 
@@ -15,6 +17,18 @@ message CheckRequest {}
 
 message CheckResponse {
   bool serving = 1;
+}
+
+message WatchRequest {}
+
+message WatchResponse {
+  uint32 sequence = 1;
+}
+
+message CollectRequest {}
+
+message CollectResponse {
+  uint32 count = 1;
 }
 
 message EchoRequest {

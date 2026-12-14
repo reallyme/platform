@@ -25,6 +25,10 @@ pub mod __buffa {
     pub fn register_types(reg: &mut ::buffa::type_registry::TypeRegistry) {
         reg.register_json_any(super::__CHECK_REQUEST_JSON_ANY);
         reg.register_json_any(super::__CHECK_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__WATCH_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__WATCH_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__COLLECT_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__COLLECT_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__ECHO_REQUEST_JSON_ANY);
         reg.register_json_any(super::__ECHO_RESPONSE_JSON_ANY);
     }
@@ -40,6 +44,14 @@ pub use self::__buffa::view::CheckResponseOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::CheckResponseView;
 #[doc(inline)]
+pub use self::__buffa::view::CollectRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CollectRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::CollectResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CollectResponseView;
+#[doc(inline)]
 pub use self::__buffa::view::EchoRequestOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EchoRequestView;
@@ -47,3 +59,11 @@ pub use self::__buffa::view::EchoRequestView;
 pub use self::__buffa::view::EchoResponseOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EchoResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::WatchRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::WatchRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::WatchResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::WatchResponseView;

@@ -9,10 +9,35 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+http3 = ["reallyme-server-kit/http3"]
+
 [dependencies]
 buffa = { workspace = true, features = ["json"] }
+# Exercise the JSON codec in an isolated test invocation so workspace
+# feature unification cannot change other services' accepted wire formats.
 connectrpc.workspace = true
 serde.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+buffa-types.workspace = true
+bytes.workspace = true
+connectrpc = { workspace = true, features = ["axum"] }
+futures-util.workspace = true
+h3.workspace = true
+h3-quinn.workspace = true
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["client"] }
+hyper-util.workspace = true
+quinn.workspace = true
+rcgen.workspace = true
+reallyme-server-kit = { workspace = true, features = ["connect", "mtls"] }
+rustls.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["net"] }
+tokio-rustls.workspace = true
+tower = { workspace = true, features = ["util"] }
 
 [lints]
 workspace = true

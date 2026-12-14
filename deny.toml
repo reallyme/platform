@@ -47,9 +47,6 @@ registries = []
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
-# Cargo omits versionless path dev-dependencies from published manifests.
-# The workspace dependency check limits this to Server Kit's private fixture.
-allow-wildcard-paths = true
 highlight = "all"
 workspace-default-features = "allow"
 external-default-features = "allow"

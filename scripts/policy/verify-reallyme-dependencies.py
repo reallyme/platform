@@ -22,19 +22,15 @@ TRANSPORT_FIXTURE = "platform-transport-conformance"
 TRANSPORT_PATH = "conformance/contracts/transport"
 
 
-def check_local_dependencies(member: str, kind: str, dependencies: dict) -> list[str]:
-    # cargo-deny groups private path and Git dependencies together. Keep
-    # the exception narrower than that switch, including target-specific
-    # declarations and dependencies inherited from the workspace.
+def check_local_dependencies(dependencies: dict) -> list[str]:
+    # A publishable crate must never depend on the private test harness,
+    # even through a renamed or target-specific development dependency.
     for name, dependency in dependencies.items():
+        package = dependency.get("package", name) if isinstance(dependency, dict) else name
+        if package == TRANSPORT_FIXTURE:
+            return ["transport conformance must remain isolated from workspace consumers"]
         if not isinstance(dependency, dict):
             continue
-        if dependency.get("package", name) == TRANSPORT_FIXTURE:
-            if (member == "kits/server" and kind == "dev-dependencies"
-                    and name == TRANSPORT_FIXTURE
-                    and dependency == {"path": "../../" + TRANSPORT_PATH}):
-                continue
-            return ["transport conformance must remain a local Server Kit dev-dependency"]
         if "path" in dependency or "git" in dependency:
             version = dependency.get("version")
             if not isinstance(version, str) or version.strip().lower() in ("", "*", "x"):
@@ -143,7 +139,7 @@ def main() -> int:
         print("workspace dependency policy could not read the manifest", file=sys.stderr)
         return 1
     failures = check_dependencies(dependencies) + check_lockfile(packages)
-    failures.extend(check_local_dependencies("workspace", "dependencies", dependencies))
+    failures.extend(check_local_dependencies(dependencies))
     try:
         for member in manifest["workspace"]["members"]:
             member_manifest = tomllib.loads((ROOT / member / "Cargo.toml").read_text())
@@ -153,7 +149,7 @@ def main() -> int:
             for table in tables:
                 for kind in ("dependencies", "dev-dependencies", "build-dependencies"):
                     declared = table.get(kind, {})
-                    failures.extend(check_local_dependencies(member, kind, declared))
+                    failures.extend(check_local_dependencies(declared))
                     failures.extend(check_member_crypto(declared))
     except (OSError, TypeError, KeyError, AttributeError, tomllib.TOMLDecodeError):
         failures.append("workspace dependency policy could not read a member manifest")

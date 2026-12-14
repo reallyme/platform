@@ -747,10 +747,6 @@ async fn completed_http2_preface_without_a_request_releases_connection_capacity(
 #[path = "mutual_tls_tests.rs"]
 mod mutual_tls;
 
-#[cfg(feature = "mtls")]
-#[path = "connect_streaming_tests.rs"]
-mod connect_streaming;
-
 #[cfg(feature = "http3")]
 #[path = "http3_tests.rs"]
 mod http3;

@@ -11,11 +11,6 @@ use axum::{
     routing::{get, post},
 };
 use bytes::{Buf, Bytes};
-use hyper::client::conn::http2;
-use hyper_util::rt::{TokioExecutor, TokioIo};
-use platform_transport_conformance::generated::rpc::{
-    TRANSPORT_CHECK_RPC_PATH as CHECK, TRANSPORT_ECHO_RPC_PATH as ECHO,
-};
 use quinn::{Endpoint, crypto::rustls::QuicClientConfig};
 use rustls::{ClientConfig, RootCertStore, pki_types::PrivateKeyDer};
 use tokio::{
@@ -24,7 +19,7 @@ use tokio::{
 };
 use tokio_rustls::TlsConnector;
 
-use super::{HttpServePolicy, connect_streaming, serve_http};
+use super::{HttpServePolicy, serve_http};
 use crate::{
     config::{
         BindAddress, BodyLimitConfig, CorsConfig, Http3ServerConfig, HttpServerConfig,
@@ -189,115 +184,6 @@ async fn read(stream: &mut Stream, expected: &[u8]) {
     assert_eq!(data, expected);
 }
 
-fn rpc(path: &str, media: &str) -> Request<()> {
-    Request::post(format!("https://localhost{path}"))
-        .header(header::CONTENT_TYPE, media)
-        .header("connect-protocol-version", "1")
-        .body(())
-        .unwrap()
-}
-
-async fn fallback(address: SocketAddr, connector: TlsConnector) {
-    let tcp = TcpStream::connect(address).await.unwrap();
-    let socket = connector
-        .connect("localhost".try_into().unwrap(), tcp)
-        .await
-        .unwrap();
-    assert_eq!(socket.get_ref().1.alpn_protocol(), Some(&b"h2"[..]));
-    let (mut sender, driver) = http2::handshake(TokioExecutor::new(), TokioIo::new(socket))
-        .await
-        .unwrap();
-    let request =
-        rpc(CHECK, "application/proto").map(|()| Body::from(connect_streaming::check_request()));
-    tokio::select! {
-        _ = driver => panic!("HTTP/2 driver stopped"),
-        () = async {
-            let response = sender.send_request(request).await.unwrap();
-            assert_eq!(response.status(), StatusCode::OK);
-            assert_eq!(response.headers()[header::ALT_SVC], format!("h3=\":{}\"; ma=300", address.port()));
-            // The HTTP/3 subscription still owns the only stream permit.
-            let extra = rpc(ECHO, "application/connect+proto")
-                .map(|()| Body::from(connect_streaming::echo_message(1)));
-            let busy = sender.send_request(extra).await.unwrap();
-            assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
-        } => {}
-    }
-}
-
-#[tokio::test]
-async fn mtls_connect_duplex_is_live_during_unary_and_tcp_fallback() {
-    let (sockets, address) = bind_pair().await;
-    let (tls, connector, leaf) = identities();
-    let spec = HttpServerSpec::new(config(address), Router::new())
-        .with_mutual_tls(tls)
-        .with_server_tls(public_tls().0);
-    let router = connect_streaming::router(address).layer(axum::middleware::from_fn(
-        move |request: Request<Body>, next: axum::middleware::Next| {
-            let leaf = leaf.clone();
-            async move {
-                assert_eq!(
-                    request
-                        .extensions()
-                        .get::<VerifiedClientCertificate>()
-                        .unwrap()
-                        .leaf(),
-                    &leaf
-                );
-                next.run(request).await
-            }
-        },
-    ));
-    let requests = client(
-        address,
-        connector.config().as_ref().clone(),
-        async move |mut sender| {
-            let echo = || rpc(ECHO, "application/connect+proto");
-            let mut stream = sender.send_request(echo()).await.unwrap();
-            let message = connect_streaming::echo_message(1);
-            stream.send_data(message.clone()).await.unwrap();
-            let response = stream.recv_response().await.unwrap();
-            assert_eq!(response.status(), StatusCode::OK);
-            read(&mut stream, &message).await;
-
-            let mut busy = sender.send_request(echo()).await.unwrap();
-            busy.finish().await.unwrap();
-            assert_eq!(
-                busy.recv_response().await.unwrap().status(),
-                StatusCode::SERVICE_UNAVAILABLE
-            );
-            let mut check = sender
-                .send_request(rpc(CHECK, "application/proto"))
-                .await
-                .unwrap();
-            check
-                .send_data(connect_streaming::check_request())
-                .await
-                .unwrap();
-            check.finish().await.unwrap();
-            assert_eq!(
-                check.recv_response().await.unwrap().status(),
-                StatusCode::OK
-            );
-            let mut reply = Vec::new();
-            while let Some(mut chunk) = check.recv_data().await.unwrap() {
-                reply.extend_from_slice(&chunk.copy_to_bytes(chunk.remaining()));
-            }
-            connect_streaming::assert_serving(&reply);
-            fallback(address, connector).await;
-            let message = connect_streaming::echo_message(2);
-            stream.send_data(message.clone()).await.unwrap();
-            read(&mut stream, &message).await;
-            stream.finish().await.unwrap();
-            let mut end = Vec::new();
-            while let Some(mut chunk) = stream.recv_data().await.unwrap() {
-                end.extend_from_slice(&chunk.copy_to_bytes(chunk.remaining()));
-            }
-            connect_streaming::assert_finished(&end);
-        },
-    );
-    run(sockets, spec, router, requests).await;
-}
-
 #[tokio::test]
 async fn server_tls_routes_http_and_isolates_invalid_streams() {
     let (sockets, address) = bind_pair().await;
@@ -430,6 +316,23 @@ async fn quic_connection_uses_same_capacity_as_tcp() {
         read(&mut stream, b"ok").await;
     });
     run(sockets, spec, router, requests).await;
+}
+
+#[test]
+fn mutual_tls_takes_precedence_in_both_builder_orders() {
+    let address = "127.0.0.1:8443".parse().unwrap();
+    let (mutual, _, _) = identities();
+    let (public, _) = public_tls();
+    let listener = || HttpServerSpec::new(config(address), Router::new());
+    for spec in [
+        listener()
+            .with_mutual_tls(mutual.clone())
+            .with_server_tls(public.clone()),
+        listener().with_server_tls(public).with_mutual_tls(mutual),
+    ] {
+        // A failed handshake alone could also indicate a changed server identity.
+        assert!(spec.tls.as_ref().is_some_and(|tls| tls.require_client));
+    }
 }
 
 #[tokio::test]

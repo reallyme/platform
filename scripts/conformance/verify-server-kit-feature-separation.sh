@@ -28,5 +28,5 @@ cargo check -p reallyme-mcp-kit --no-default-features --features worker
 
 # Run the JSON opt-in in isolation so Cargo cannot change the accepted wire
 # formats of the workspace's protobuf-only services through feature unification.
-cargo test --locked -p reallyme-server-kit --no-default-features \
-  --features mtls,connectrpc/json --lib native_mtls_multiplexes_connect_duplex_and_unary
+cargo test --locked -p platform-transport-conformance --no-default-features \
+  --features connectrpc/json --test connect
