@@ -34,6 +34,14 @@ mcp-oauth = ["http", "reallyme-app-kit/native-http", "reallyme-app-kit/mcp-contr
 metrics = ["dep:metrics", "dep:metrics-exporter-prometheus", "dep:metrics-util"]
 testing = ["http", "dep:bytes", "tower/util"]
 tonic-grpc = ["http", "dep:tonic", "dep:tonic-health", "dep:tonic-reflection"]
+webhook = [
+    "http",
+    "dep:bytes",
+    "dep:rustls",
+    "dep:tokio-rustls",
+    "hyper/client",
+    "tokio/net",
+]
 websocket = ["http", "axum/ws", "dep:bytes", "dep:futures-util", "dep:tungstenite"]
 
 [dependencies]
@@ -59,6 +67,7 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+tokio-rustls = { workspace = true, optional = true }
 tonic = { workspace = true, optional = true }
 tonic-health = { workspace = true, optional = true }
 tonic-reflection = { workspace = true, optional = true }
