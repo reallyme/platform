@@ -21,9 +21,9 @@
     "generate": "bash ../../../scripts/generation/generate-worker-mcp.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@bufbuild/protoc-gen-es": "2.17.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "typescript": "7.0.2"
   },
   "dependencies": {
