@@ -78,7 +78,7 @@ jobs:
           persist-credentials: false
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -87,7 +87,7 @@ jobs:
         run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked --force
 
       - name: Install OSV Scanner
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: osv-scanner@2.7.1
           fallback: none
@@ -209,12 +209,12 @@ jobs:
         run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-audit@0.23.0
 
       - name: Install cargo-machete
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-machete@0.10.1
 
