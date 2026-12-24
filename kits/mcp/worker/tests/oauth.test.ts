@@ -125,6 +125,30 @@ test('abandons an introspection stream that supplies no bytes', async () => {
   assert.equal(cancelled, true);
 });
 
+test('discards a late binding response even when cancellation stalls', async (context) => {
+  const deadline = new AbortController();
+  const timeout = context.mock.method(AbortSignal, 'timeout', () => deadline.signal);
+  const exchange = Promise.withResolvers<Response>();
+  const gate = createMcpOAuth(config, scope, () => exchange.promise);
+  assert.ok(gate);
+  const decision = gate.authorize(request());
+  assert.equal(timeout.mock.callCount(), 1);
+  assert.deepEqual(timeout.mock.calls[0]?.arguments, [4000]);
+  deadline.abort();
+  assert.deepEqual(await decision, { status: 'unavailable' });
+
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    cancel() {
+      cancelled = true;
+      return new Promise<void>(() => {});
+    },
+  });
+  exchange.resolve(new Response(stream, { headers: media }));
+  await exchange.promise;
+  assert.equal(cancelled, true);
+});
+
 test('bounds a stalled binding exchange and a stalled body', { timeout: 6500 }, async () => {
   const binding = createMcpOAuth(config, scope, async () => new Promise<Response>(() => {}));
   let cancelled = false;

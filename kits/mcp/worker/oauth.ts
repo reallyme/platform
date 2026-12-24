@@ -72,8 +72,8 @@ function discardBody(
 async function fetchBeforeDeadline(
   transport: McpOAuthTransport,
   request: Request,
+  signal: AbortSignal,
 ): Promise<Response | undefined> {
-  const signal = request.signal;
   if (signal.aborted) return undefined;
   const expired = Promise.withResolvers<undefined>();
   const expire = (): void => expired.resolve(undefined);
@@ -271,11 +271,14 @@ export function createMcpOAuth(
         clientSecret: config.clientSecret,
       });
       try {
+        // Request.signal follows the original signal through a weak reference.
+        // Observe the deadline directly even if the binding drops its Request.
+        const deadline = AbortSignal.timeout(introspectionTimeoutMs);
         const request = new Request(endpoint, {
           method: 'POST',
           // Authn is the credential destination even when it returns a redirect.
           redirect: 'manual',
-          signal: AbortSignal.timeout(introspectionTimeoutMs),
+          signal: deadline,
           headers: {
             'content-type': 'application/x-www-form-urlencoded',
             accept: 'application/json',
@@ -287,9 +290,9 @@ export function createMcpOAuth(
             client_secret: message.clientSecret,
           }),
         });
-        const response = await fetchBeforeDeadline(fetchIntrospection, request);
+        const response = await fetchBeforeDeadline(fetchIntrospection, request, deadline);
         if (response === undefined) return { status: 'unavailable' };
-        const result = await scopedResponse(response, request.signal);
+        const result = await scopedResponse(response, deadline);
         return result === undefined
           ? { status: 'unavailable' }
           : decide(result, config.resource, scope);
