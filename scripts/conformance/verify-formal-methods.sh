@@ -24,11 +24,13 @@ model_dir="conformance/formal-methods"
 path_policy="kits/server/src/http/layers/route_visibility/policy_path.rs"
 route_admission="kits/server/src/http/visibility/admission.rs"
 route_selection="kits/server/src/http/visibility/selection.rs"
+route_match_kind="kits/server/src/generated/native/sdk_http_visibility_selection.rs"
 proxy_trust="kits/server/src/http/layers/security/proxy_trust.rs"
 rate_limit_refill="kits/server/src/runtime/rate_limit/refill.rs"
 grpc_authorization="kits/server/src/grpc/authorize_call.rs"
 tenant_keyspace="kits/foundationdb/src/fdb/tenant/data_keyspace.rs"
 grpc_deadline="kits/server/src/grpc/deadline_wire.rs"
+grpc_deadline_reason="kits/server/src/generated/native/sdk_grpc_deadline_wire.rs"
 fdb_retry_budget="kits/foundationdb/src/fdb/tenant/transact_budget.rs"
 
 if [[ "$mode" != kani ]]; then
@@ -47,8 +49,10 @@ scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/$model_dir"
 if [[ "$mode" != tlc ]]; then
-  for source in "$path_policy" "$route_admission" "$route_selection" "$proxy_trust" \
-    "$rate_limit_refill" "$grpc_authorization" "$tenant_keyspace" "$grpc_deadline" "$fdb_retry_budget"; do
+  # Preserve the relative include! paths so proofs use the production enums.
+  for source in "$path_policy" "$route_admission" "$route_selection" "$route_match_kind" \
+    "$proxy_trust" "$rate_limit_refill" "$grpc_authorization" "$tenant_keyspace" \
+    "$grpc_deadline" "$grpc_deadline_reason" "$fdb_retry_budget"; do
     mkdir -p "$scratch/$(dirname "$source")"
     cp "$repo_root/$source" "$scratch/$source"
   done
