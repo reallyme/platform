@@ -76,12 +76,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 3edce0607c739b806d6c3167a2ef11a6213bcb15
+          ref: 6e5c5e39a0af654f96ecdbf169d1bffac9a6bdb5
           path: .release-readiness
           persist-credentials: false
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -90,7 +90,7 @@ jobs:
         run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked --force
 
       - name: Install OSV Scanner
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: osv-scanner@2.7.1
           fallback: none
@@ -219,12 +219,12 @@ jobs:
         run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-audit@0.23.0
 
       - name: Install cargo-machete
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-machete@0.10.1
 
@@ -240,7 +240,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 3edce0607c739b806d6c3167a2ef11a6213bcb15
+          ref: 6e5c5e39a0af654f96ecdbf169d1bffac9a6bdb5
           path: .release-readiness
           persist-credentials: false
 

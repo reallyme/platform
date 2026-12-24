@@ -19,7 +19,7 @@ cd "${repo_root}"
 # verify the compiler and descriptor reader against these exact distributions.
 RELEASE_READINESS_PUBLIC_REPO=true npm exec --yes --allow-git=root \
   --package=typescript@6.0.3 --package=@bufbuild/protobuf@2.17.0 \
-  --package=github:reallyme/release-readiness#3edce0607c739b806d6c3167a2ef11a6213bcb15 \
+  --package=github:reallyme/release-readiness#6e5c5e39a0af654f96ecdbf169d1bffac9a6bdb5 \
   -- reallyme-release-readiness
 cargo fmt --all -- --check
 if [[ "${contracts_are_generated}" != true ]]; then
