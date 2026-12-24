@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_tenant_name"
+  implementations: {
+    owner: "FoundationDbTenantName"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<Self, FoundationDbTenantNameError>"
+    }
+    operations: {
+      name: "as_bytes"
+      receiver: "&self"
+      result: "&[u8]"
+    }
+  }
+  constants: {
+    name: "MAX_FOUNDATIONDB_TENANT_NAME_LENGTH"
+    rust_type: "usize"
+    metadata: {
+      docs: "Maximum tenant-name length accepted by the Platform convention."
+      docs: ""
+      docs: "The deliberately conservative bound keeps tenant identifiers small enough"
+      docs: "for configuration, metrics, and operational tooling while leaving ample"
+      docs: "room for descriptive deployment-owned names."
+    }
+    number: 63
+  }
+  enums: {
+    name: "FoundationDbTenantNameError"
+    metadata: {
+      docs: "FoundationDB tenant-name validation error."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "Invalid"
+      metadata: {
+        docs: "The candidate violates the stable tenant-name convention."
+        error: "invalid foundationdb tenant name: {reason}"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "FoundationDbTenantNameErrorReason"
+        metadata: {docs: "Stable, non-sensitive validation reason."}
+      }
+    }
+  }
+  enums: {
+    name: "FoundationDbTenantNameErrorReason"
+    metadata: {
+      docs: "Stable FoundationDB tenant-name validation reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {
+        docs: "The candidate is empty."
+        error: "empty"
+      }
+    }
+    variants: {
+      name: "TooLong"
+      metadata: {
+        docs: "The candidate exceeds the supported bound."
+        error: "too long"
+      }
+    }
+    variants: {
+      name: "InvalidCharacter"
+      metadata: {
+        docs: "The candidate contains a character outside the allowlist."
+        error: "invalid character"
+      }
+    }
+    variants: {
+      name: "InvalidBoundary"
+      metadata: {
+        docs: "The candidate begins or ends with a hyphen."
+        error: "invalid boundary"
+      }
+    }
+  }
+  records: {
+    name: "FoundationDbTenantName"
+    metadata: {
+      docs: "Validated FoundationDB tenant name owned without heap allocation."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+      derives: "Hash"
+    }
+    fields: {
+      name: "bytes"
+      rust_type: "[u8; MAX_FOUNDATIONDB_TENANT_NAME_LENGTH]"
+    }
+    fields: {
+      name: "length"
+      rust_type: "u8"
+    }
+  }
+};

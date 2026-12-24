@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_lifecycle_shutdown"
+  traits: {
+    name: "AppTaskShutdown"
+    metadata: {
+      docs: "Host-neutral shutdown observation contract for app background work."
+      docs: ""
+      docs: "Native server hosts can back this with cancellation tokens. Worker hosts can"
+      docs: "back it with platform request/shutdown state. Apps must not assume a concrete"
+      docs: "runtime implementation."
+    }
+    bounds: "Send + Sync"
+    operations: {
+      name: "shutdown_signal"
+      metadata: {docs: "Returns a shutdown-aware future that resolves once cancellation is requested."}
+      receiver: "&self"
+      result: "Pin<Box<dyn Future<Output = ()> + Send + '_>>"
+    }
+    operations: {
+      name: "is_shutdown_requested"
+      metadata: {docs: "Returns whether the host has requested shutdown/cancellation."}
+      receiver: "&self"
+      result: "bool"
+    }
+  }
+};

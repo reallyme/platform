@@ -1,0 +1,83 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_worker_client"
+  records: {
+    name: "WorkerS3StorageClient"
+    metadata: {
+      docs: "S3-compatible client implemented with the Cloudflare Workers `fetch` runtime."
+      derives: "Clone"
+    }
+    fields: {
+      name: "config"
+      rust_type: "Arc<S3StorageConfig>"
+    }
+  }
+  implementations: {
+    owner: "WorkerS3StorageClient"
+    operations: {
+      name: "new"
+      metadata: {
+        docs: "Creates a Worker transport from already validated S3 configuration."
+        must_use: true
+      }
+      parameters: {
+        name: "config"
+        rust_type: "S3StorageConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "get_object"
+      metadata: {docs: "Loads one immutable object while enforcing a caller-selected response bound."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "relative_key"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "maximum_bytes"
+        rust_type: "usize"
+      }
+      result: "Result<Option<Zeroizing<Vec<u8>>>, S3StorageError>"
+    }
+    operations: {
+      name: "delete_object"
+      metadata: {docs: "Deletes one immutable object idempotently after coordinator authorization."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "relative_key"
+        rust_type: "&str"
+      }
+      result: "Result<bool, S3StorageError>"
+    }
+    operations: {
+      name: "put_object_if_absent"
+      metadata: {docs: "Inserts immutable ciphertext with a signed `If-None-Match: *` request."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "relative_key"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "content_type"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "body"
+        rust_type: "&[u8]"
+      }
+      result: "Result<bool, S3StorageError>"
+    }
+  }
+};

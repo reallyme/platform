@@ -24,16 +24,6 @@ pub mod config;
 pub mod contract;
 pub mod descriptor;
 pub mod error;
-#[cfg(feature = "http-contract")]
-#[allow(missing_docs)]
-mod generated;
-#[allow(missing_docs)]
-#[path = "generated/app/mod.rs"]
-mod generated_app;
-#[cfg(feature = "mcp-contract")]
-#[allow(missing_docs)]
-#[path = "generated/mcp/mod.rs"]
-mod generated_mcp;
 pub mod health;
 #[cfg(feature = "http-contract")]
 /// Generated wire models shared by native and edge HTTP adapters.

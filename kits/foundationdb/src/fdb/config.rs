@@ -22,16 +22,7 @@ const MAX_HEALTH_CHECK_TIMEOUT_MILLIS: u64 = 60_000;
 const MAX_CLUSTER_FILE_PATH_BYTES: usize = 4_096;
 const MAX_ENVIRONMENT_PREFIX_BYTES: usize = 128;
 
-/// Raw FoundationDB connector configuration input.
-#[derive(Clone, PartialEq, Eq)]
-pub struct FdbConfigInput {
-    /// Optional FoundationDB cluster-file path.
-    pub fdb_cluster_file: Option<String>,
-    /// FoundationDB C API compatibility version selected for the process.
-    pub fdb_api_version: i32,
-    /// Deadline for connector health and startup connectivity checks.
-    pub health_check_timeout_millis: u64,
-}
+include!("../generated/native/fdb_config_input.rs");
 
 impl Default for FdbConfigInput {
     fn default() -> Self {
@@ -60,17 +51,7 @@ impl std::fmt::Debug for FdbConfigInput {
     }
 }
 
-/// Validated FoundationDB connector configuration.
-///
-/// The cluster-file path is deliberately redacted from `Debug` output. Cluster
-/// files are not credentials, but their paths commonly disclose deployment
-/// topology and should not become routine log metadata.
-#[derive(Clone)]
-pub struct FdbConfig {
-    fdb_cluster_file: Option<String>,
-    fdb_api_version: i32,
-    health_check_timeout: Duration,
-}
+include!("../generated/native/sdk_fdb_config.rs");
 
 impl FdbConfig {
     /// Constructs validated connector configuration.

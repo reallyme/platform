@@ -15,9 +15,7 @@ const MAX_ACL_TAG_BYTES: usize = 64;
 const MAX_ACL_TAGS: usize = 32;
 const TAILSCALE_TAG_PREFIX: &str = "tag:";
 
-/// Validated, normalized Tailscale ACL tag.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct AclTag(String);
+include!("generated/native/sdk_acl_tags.rs");
 
 impl AclTag {
     /// Parses a tag token and normalizes the optional `tag:` prefix away.
@@ -39,12 +37,6 @@ impl AclTag {
     pub fn as_str(&self) -> &str {
         self.0.as_str()
     }
-}
-
-/// Validated ACL tag set.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AclTagSet {
-    tags: BTreeSet<AclTag>,
 }
 
 impl AclTagSet {
@@ -73,13 +65,6 @@ impl AclTagSet {
     }
 }
 
-/// Typed ACL tag validation error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("ACL tag validation failed")]
-pub struct AclTagError {
-    reason: AclTagErrorReason,
-}
-
 impl AclTagError {
     const fn new(reason: AclTagErrorReason) -> Self {
         Self { reason }
@@ -89,15 +74,6 @@ impl AclTagError {
     pub const fn reason(self) -> AclTagErrorReason {
         self.reason
     }
-}
-
-/// Low-cardinality ACL tag validation reason.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AclTagErrorReason {
-    /// A tag token was empty, too long, or contained unsupported characters.
-    InvalidTag,
-    /// The tag set exceeded the configured bound.
-    TooManyTags,
 }
 
 #[cfg(test)]

@@ -9,19 +9,7 @@ use reallyme_example_contract::{
 
 use crate::app::ExampleAppContext;
 
-/// In-memory adapter used when the server hosts this app and a caller in the
-/// same process binds to the example contract.
-#[derive(Debug, Clone)]
-pub struct InProcessExamplePort {
-    context: ExampleAppContext,
-}
-
-impl InProcessExamplePort {
-    /// Constructs an in-process example port adapter.
-    pub const fn new(context: ExampleAppContext) -> Self {
-        Self { context }
-    }
-}
+reallyme_example_contract::bind_example_api!(in_process_port);
 
 impl ExamplePort for InProcessExamplePort {
     fn hello(&self, request: HelloRequest) -> ExamplePortCall<'_, HelloResponse> {

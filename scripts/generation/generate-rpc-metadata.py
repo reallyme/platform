@@ -5,10 +5,11 @@
 """Emit host-neutral Rust RPC identities from Buf's file descriptor set."""
 
 import argparse
-import json
 from pathlib import Path
 import re
 import sys
+
+from buf_descriptors import read_descriptor_set
 
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 PACKAGE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z")
@@ -32,6 +33,7 @@ def render(descriptors: object, prefix: str) -> str:
     package = next(iter(packages))
     if not isinstance(package, str) or not PACKAGE.fullmatch(package):
         raise ValueError("invalid protobuf package")
+    bindings = []
     values = {f"{prefix}_PROTO_PACKAGE": package}
     for file in files:
         services = file.get("service", [])
@@ -58,6 +60,18 @@ def render(descriptors: object, prefix: str) -> str:
                 method_prefix = f"{service_prefix}_{constant_name(method_name)}_RPC"
                 if f"{method_prefix}_PATH" in values:
                     raise ValueError("colliding RPC method constant names")
+                if prefix == "EXAMPLE":
+                    bindings.append(f"""
+/// Backward-compatible Connect alias for the canonical RPC path.
+pub const {service_prefix}_{constant_name(method_name)}_CONNECT_RPC_PATH: &str = {method_prefix}_PATH;
+
+/// Canonical protobuf RPC method metadata.
+pub const {method_prefix}: ExampleRpcMethodPath = ExampleRpcMethodPath::new(
+    {service_key},
+    {method_prefix}_METHOD_NAME,
+    {method_prefix}_PATH,
+);
+""")
                 values[f"{method_prefix}_METHOD_NAME"] = method_name
                 values[f"{method_prefix}_PATH"] = f"/{package}.{name}/{method_name}"
     header = (
@@ -65,10 +79,53 @@ def render(descriptors: object, prefix: str) -> str:
         "// SPDX-License-Identifier: MIT OR Apache-2.0\n\n"
         "// @generated from protobuf descriptors. DO NOT EDIT.\n\n"
     )
-    return header + "\n".join(
-        f"/// Protobuf-derived RPC identity.\npub const {name}: &str = {json.dumps(value)};"
+    identities = header + "\n".join(
+        # Package, service and method names have already passed the ASCII identifier grammar.
+        f'/// Protobuf-derived RPC identity.\npub const {name}: &str = "{value}";'
         for name, value in values.items()
     ) + "\n"
+
+    if not bindings:
+        return identities
+    return identities + """
+/// Canonical RPC method path metadata.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExampleRpcMethodPath {
+    service_name: &'static str,
+    method_name: &'static str,
+    path: &'static str,
+}
+
+impl ExampleRpcMethodPath {
+    /// Constructs static RPC path metadata.
+    pub const fn new(
+        service_name: &'static str,
+        method_name: &'static str,
+        path: &'static str,
+    ) -> Self {
+        Self {
+            service_name,
+            method_name,
+            path,
+        }
+    }
+
+    /// Returns the fully qualified protobuf service name.
+    pub const fn service_name(self) -> &'static str {
+        self.service_name
+    }
+
+    /// Returns the protobuf method name.
+    pub const fn method_name(self) -> &'static str {
+        self.method_name
+    }
+
+    /// Returns the canonical Connect/gRPC method path.
+    pub const fn path(self) -> &'static str {
+        self.path
+    }
+}
+""" + "".join(bindings)
 
 
 def main() -> int:
@@ -77,7 +134,7 @@ def main() -> int:
     parser.add_argument("--package-prefix", required=True)
     args = parser.parse_args()
     try:
-        output = render(json.load(sys.stdin), args.package_prefix)
+        output = render(read_descriptor_set(sys.stdin.buffer), args.package_prefix)
         args.output.write_text(output)
     except (ValueError, OSError):
         print("RPC metadata generation failed: invalid descriptors or output", file=sys.stderr)

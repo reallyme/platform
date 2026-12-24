@@ -1,0 +1,60 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_spans"
+  functions: {
+    name: "background_task_span"
+    parameters: {
+      name: "task_name"
+      rust_type: "&TaskName"
+    }
+    result: "Span"
+  }
+  functions: {
+    name: "http_request_span"
+    parameters: {
+      name: "method"
+      rust_type: "&Method"
+    }
+    parameters: {
+      name: "route_template"
+      rust_type: "Option<&str>"
+    }
+    parameters: {
+      name: "request_id"
+      rust_type: "Option<RequestId>"
+    }
+    parameters: {
+      name: "trace_id"
+      rust_type: "Option<TraceId>"
+    }
+    result: "Span"
+  }
+  functions: {
+    name: "grpc_request_span"
+    parameters: {
+      name: "grpc_service"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "grpc_method"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "request_id"
+      rust_type: "Option<RequestId>"
+    }
+    parameters: {
+      name: "trace_id"
+      rust_type: "Option<TraceId>"
+    }
+    result: "Span"
+  }
+};

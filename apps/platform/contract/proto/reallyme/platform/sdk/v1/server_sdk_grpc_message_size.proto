@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_message_size"
+  constants: {
+    name: "DEFAULT_GRPC_DECODING_MESSAGE_SIZE_BYTES"
+    rust_type: "usize"
+    metadata: {docs: "Default maximum decoded inbound gRPC message size for app-owned services."}
+    number: 4194304
+  }
+  constants: {
+    name: "DEFAULT_GRPC_ENCODING_MESSAGE_SIZE_BYTES"
+    rust_type: "usize"
+    metadata: {docs: "Default maximum encoded outbound gRPC message size for app-owned services."}
+    number: 4194304
+  }
+};

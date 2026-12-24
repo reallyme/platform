@@ -16,31 +16,7 @@ pub use proxy::{
 };
 
 const MAX_HOST_AUTHORITY_BYTES: usize = 255;
-/// Default maximum number of HTTP headers accepted before app handlers run.
-pub const DEFAULT_HTTP_HEADER_COUNT_LIMIT_VALUE: usize = 100;
-/// Default aggregate HTTP header name/value byte budget.
-pub const DEFAULT_HTTP_HEADER_BYTES_LIMIT_VALUE: usize = 64 * 1024;
-/// Platform maximum HTTP header count.
-pub const MAX_HTTP_HEADER_COUNT_LIMIT_VALUE: usize = 256;
-/// Platform maximum aggregate HTTP header name/value byte budget.
-pub const MAX_HTTP_HEADER_BYTES_LIMIT_VALUE: usize = 256 * 1024;
 const MIN_HTTP_HEADER_BYTES_LIMIT_VALUE: usize = 1024;
-
-/// Validated HTTP security posture for a server process.
-///
-/// This config is intentionally generic and transport-focused. Product
-/// authentication, authorization, tenancy, and business abuse policy belong in
-/// app crates. Server-kit owns this layer because it protects every route
-/// before app behavior runs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpSecurityConfig {
-    security_headers: SecurityHeadersConfig,
-    host_authority_policy: HostAuthorityPolicy,
-    trusted_proxy_headers: TrustedProxyHeaders,
-    external_origin_policy: ExternalOriginPolicyConfig,
-    operational_route_access: OperationalRouteAccess,
-    header_limits: HttpHeaderLimitConfig,
-}
 
 impl HttpSecurityConfig {
     /// Constructs the safe default HTTP security posture.
@@ -121,12 +97,6 @@ impl Default for HttpSecurityConfig {
     }
 }
 
-/// HTTP security response-header policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SecurityHeadersConfig {
-    enabled: bool,
-}
-
 impl SecurityHeadersConfig {
     /// Enables standard API-safe security response headers.
     pub const fn secure_defaults() -> Self {
@@ -146,16 +116,6 @@ impl SecurityHeadersConfig {
     pub const fn enabled(self) -> bool {
         self.enabled
     }
-}
-
-/// Validated HTTP header admission limits.
-///
-/// The native server runtime applies these before app handlers run. This is a
-/// transport-level slowloris/header-bloat guard, not a product abuse policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HttpHeaderLimitConfig {
-    max_header_count: HttpHeaderCountLimit,
-    max_header_bytes: HttpHeaderBytesLimit,
 }
 
 impl HttpHeaderLimitConfig {
@@ -189,10 +149,6 @@ impl HttpHeaderLimitConfig {
     }
 }
 
-/// Validated maximum HTTP header count.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HttpHeaderCountLimit(usize);
-
 impl HttpHeaderCountLimit {
     /// Constructs a validated HTTP header-count limit.
     pub fn new(value: usize) -> Result<Self, ConfigError> {
@@ -216,10 +172,6 @@ impl HttpHeaderCountLimit {
         self.0
     }
 }
-
-/// Validated aggregate HTTP header byte limit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HttpHeaderBytesLimit(usize);
 
 impl HttpHeaderBytesLimit {
     /// Constructs a validated aggregate HTTP header byte limit.
@@ -249,21 +201,6 @@ impl HttpHeaderBytesLimit {
     pub const fn as_usize(self) -> usize {
         self.0
     }
-}
-
-/// Default validated HTTP header-count limit.
-pub const DEFAULT_HTTP_HEADER_COUNT_LIMIT: HttpHeaderCountLimit =
-    HttpHeaderCountLimit(DEFAULT_HTTP_HEADER_COUNT_LIMIT_VALUE);
-/// Default validated aggregate HTTP header byte limit.
-pub const DEFAULT_HTTP_HEADER_BYTES_LIMIT: HttpHeaderBytesLimit =
-    HttpHeaderBytesLimit(DEFAULT_HTTP_HEADER_BYTES_LIMIT_VALUE);
-
-/// Validated host or HTTP/2 `:authority` value.
-#[derive(Clone, PartialEq, Eq)]
-pub struct HostAuthority {
-    normalized: String,
-    host: String,
-    port: Option<NetworkPort>,
 }
 
 /// Borrowed, validated host-authority components.
@@ -368,18 +305,7 @@ impl fmt::Debug for HostAuthority {
     }
 }
 
-/// Host/authority allowlist policy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HostAuthorityPolicy {
-    /// Any syntactically valid host is allowed.
-    ///
-    /// This is the compatibility default because some deployments sit behind
-    /// gateways that rewrite host/authority. Public deployments should prefer
-    /// [`Self::allow_list`] once their ingress hostnames are known.
-    Any,
-    /// Only the configured authorities are allowed.
-    AllowList(Vec<HostAuthority>),
-}
+include!("../generated/native/sdk_config_security.rs");
 
 impl HostAuthorityPolicy {
     /// Allows any syntactically valid host.
@@ -416,18 +342,6 @@ impl HostAuthorityPolicy {
                 .any(|candidate| candidate.as_str() == authority.as_str()),
         }
     }
-}
-
-/// Exposure policy for runtime-owned operational HTTP routes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OperationalRouteAccess {
-    /// Operational routes are reachable only from loopback clients.
-    LocalOnly,
-    /// Operational routes are reachable from any client.
-    ///
-    /// This is useful behind trusted gateways that enforce their own access
-    /// control, but it should be an explicit deployment choice.
-    Public,
 }
 
 impl OperationalRouteAccess {

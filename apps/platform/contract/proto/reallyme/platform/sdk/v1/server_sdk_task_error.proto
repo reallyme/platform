@@ -1,0 +1,191 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_task_error"
+  implementations: {
+    owner: "TaskExecutionErrorKind"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "TaskExecutionError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "kind"
+        rust_type: "TaskExecutionErrorKind"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "kind"
+      constant: true
+      receiver: "self"
+      result: "TaskExecutionErrorKind"
+    }
+  }
+  implementations: {
+    owner: "TaskChannelError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "TaskChannelValidationErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "TaskChannelValidationErrorReason"
+    }
+  }
+  implementations: {
+    owner: "TaskSetError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "TaskSetValidationErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "TaskSetValidationErrorReason"
+    }
+  }
+  enums: {
+    name: "TaskExecutionErrorKind"
+    metadata: {
+      docs: "Low-cardinality failure kinds for long-lived background tasks."
+      docs: ""
+      docs: "Apps should map richer internal failures into one of these stable kinds"
+      docs: "before returning from a managed task. This keeps task reporting safe for"
+      docs: "logs, metrics, and shutdown surfaces without leaking implementation detail."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "DependencyUnavailable"
+      metadata: {docs: "A required dependency became unavailable."}
+    }
+    variants: {
+      name: "InvalidConfiguration"
+      metadata: {docs: "The task encountered invalid or unsupported runtime configuration."}
+    }
+    variants: {
+      name: "Internal"
+      metadata: {docs: "The task failed for an internal reason that should be investigated."}
+    }
+    variants: {
+      name: "TimedOut"
+      metadata: {docs: "A bounded operation did not complete before its deadline."}
+    }
+  }
+  enums: {
+    name: "TaskChannelValidationErrorReason"
+    metadata: {
+      docs: "Validation failures for bounded task-channel helpers."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The value must be greater than zero."}
+    }
+  }
+  enums: {
+    name: "TaskSetValidationErrorReason"
+    metadata: {
+      docs: "Validation failures for background-task set sizing."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The value must be greater than zero."}
+    }
+    variants: {
+      name: "MustBeLessThanOrEqualToMaximum"
+      metadata: {docs: "The value must be less than or equal to the configured maximum."}
+    }
+  }
+  records: {
+    name: "TaskExecutionError"
+    metadata: {
+      docs: "Typed background-task execution failure."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "background task failed"
+    }
+    fields: {
+      name: "kind"
+      rust_type: "TaskExecutionErrorKind"
+    }
+  }
+  records: {
+    name: "TaskChannelError"
+    metadata: {
+      docs: "Typed validation error for bounded task-channel helpers."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "invalid bounded task channel capacity"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "TaskChannelValidationErrorReason"
+    }
+  }
+  records: {
+    name: "TaskSetError"
+    metadata: {
+      docs: "Typed validation error for background-task set capacity."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "invalid background task set capacity"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "TaskSetValidationErrorReason"
+    }
+  }
+};

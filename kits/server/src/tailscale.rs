@@ -13,7 +13,6 @@ use reallyme_app_kit::{
     AppServiceEndpointResolver, AppServiceEndpointScheme, AppServiceEndpointUrl,
     AppServiceLocatedEndpoints, AppServiceLocator, TailscaleServiceLocator,
 };
-use serde::Deserialize;
 use thiserror::Error;
 
 #[cfg(all(feature = "http", feature = "metrics"))]
@@ -24,26 +23,9 @@ const MAX_DNS_LABEL_BYTES: usize = 63;
 const DEFAULT_SCHEME: AppServiceEndpointScheme = AppServiceEndpointScheme::Https;
 const DEFAULT_PORT: u16 = 443;
 
-/// Raw server-owned Tailscale Service resolver configuration.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TailscaleServiceResolverConfigDocument {
-    /// Required DNS suffix for the configured tailnet or Headscale domain.
-    #[serde(default)]
-    pub dns_suffix: Option<String>,
-    /// Default endpoint scheme used when a locator omits `scheme`.
-    #[serde(default)]
-    pub default_scheme: Option<String>,
-    /// Default endpoint port used when a locator omits `port`.
-    #[serde(default)]
-    pub default_port: Option<u16>,
-}
+include!("generated/documents/tailscale_service_resolver_config_document.rs");
 
-/// Resolver that maps a Tailscale Service locator to a stable MagicDNS URL.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TailscaleServiceResolver {
-    config: TailscaleServiceResolverConfig,
-}
+include!("generated/native/sdk_tailscale.rs");
 
 impl TailscaleServiceResolver {
     /// Builds a resolver from server JSONC.
@@ -101,12 +83,7 @@ impl AppServiceEndpointResolver for TailscaleServiceResolver {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct TailscaleServiceResolverConfig {
-    dns_suffix: String,
-    default_scheme: AppServiceEndpointScheme,
-    default_port: u16,
-}
+include!("generated/documents/tailscale_service_resolver_config.rs");
 
 impl TailscaleServiceResolverConfig {
     fn from_document(
@@ -239,13 +216,6 @@ fn record_resolve_metric(source: &'static str, outcome: &'static str) {
 #[cfg(not(all(feature = "http", feature = "metrics")))]
 fn record_resolve_metric(_source: &'static str, _outcome: &'static str) {}
 
-/// Typed Tailscale resolver configuration error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("Tailscale service resolver configuration failed")]
-pub struct TailscaleResolverConfigError {
-    reason: TailscaleResolverConfigErrorReason,
-}
-
 impl TailscaleResolverConfigError {
     const fn new(reason: TailscaleResolverConfigErrorReason) -> Self {
         Self { reason }
@@ -255,19 +225,6 @@ impl TailscaleResolverConfigError {
     pub const fn reason(self) -> TailscaleResolverConfigErrorReason {
         self.reason
     }
-}
-
-/// Low-cardinality Tailscale resolver configuration failure reason.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TailscaleResolverConfigErrorReason {
-    /// A suffix is required to keep service names inside the tailnet domain.
-    MissingDnsSuffix,
-    /// MagicDNS suffix was malformed.
-    InvalidDnsSuffix,
-    /// Default or locator scheme was unsupported.
-    InvalidScheme,
-    /// Default or locator port was invalid.
-    InvalidPort,
 }
 
 #[cfg(test)]

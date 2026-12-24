@@ -3,15 +3,11 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::error::{AppKitError, AppKitErrorReason, AppKitField};
 
 const MAX_APP_VERSION_BYTES: usize = 64;
 
-/// Validated app version string.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct AppVersion(String);
+include!("../generated/native/sdk_metadata_app_version.rs");
 
 impl AppVersion {
     /// Constructs a validated app version.
@@ -56,24 +52,7 @@ impl fmt::Debug for AppVersion {
     }
 }
 
-impl Serialize for AppVersion {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for AppVersion {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
+include!("../generated/native/app_version.rs");
 
 fn validate_semver(value: &str) -> Result<(), AppKitError> {
     if value.contains('+') {

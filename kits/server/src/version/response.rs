@@ -3,36 +3,17 @@
 
 use buffa_types::Value;
 use reallyme_app_kit::http_contract as wire;
-use serde::{Serialize, Serializer};
 
 use super::BuildInfo;
 
-/// Stable public `/version` response model.
-///
-/// This type exists so HTTP transport helpers can expose a deliberate response
-/// contract without relying on direct serialization of internal structs by
-/// convention alone.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VersionResponse {
-    server_name: String,
-    service_version: &'static str,
-    git_sha: Option<&'static str>,
-    build_timestamp: Option<&'static str>,
-    build_profile: Option<&'static str>,
-    rustc_version: Option<&'static str>,
-}
+include!("../generated/native/version_response.rs");
+
+include!("../generated/native/sdk_version_response.rs");
 
 impl VersionResponse {
     /// Constructs a version response from safe build metadata.
     pub fn from_build_info(build_info: &BuildInfo) -> Self {
-        Self {
-            server_name: build_info.server_name().to_owned(),
-            service_version: build_info.service_version(),
-            git_sha: build_info.git_sha(),
-            build_timestamp: build_info.build_timestamp(),
-            build_profile: build_info.build_profile(),
-            rustc_version: build_info.rustc_version(),
-        }
+        build_info.0.clone()
     }
 
     /// Returns the safe build metadata server name.
@@ -66,26 +47,9 @@ impl VersionResponse {
     }
 }
 
-impl Serialize for VersionResponse {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        // Existing clients distinguish an explicit null from an absent property.
-        let nullable = |value: Option<&str>| value.map_or_else(Value::null, Value::from);
-        wire::VersionResponse {
-            server_name: Some(self.server_name.clone()),
-            service_version: Some(self.service_version.to_owned()),
-            git_sha: nullable(self.git_sha).into(),
-            build_timestamp: nullable(self.build_timestamp).into(),
-            build_profile: nullable(self.build_profile).into(),
-            rustc_version: nullable(self.rustc_version).into(),
-            ..Default::default()
-        }
-        .serialize(serializer)
-    }
-}
-
 impl From<BuildInfo> for VersionResponse {
     fn from(build_info: BuildInfo) -> Self {
-        Self::from_build_info(&build_info)
+        build_info.0
     }
 }
 

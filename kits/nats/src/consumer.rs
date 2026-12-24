@@ -43,26 +43,7 @@ mod context_backend;
 pub use context_backend::ContextConsumerBackend;
 use context_backend::ContextDeliveryAcker;
 
-/// Supported JetStream acknowledgment dispositions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum JetStreamAckDisposition {
-    /// Positively acknowledge successful handling.
-    Ack,
-    /// Negative-acknowledge for later retry.
-    Nak,
-    /// Terminate further redelivery attempts.
-    Term,
-    /// Extend the broker's acknowledgment deadline while work continues.
-    Progress,
-}
-
-/// Reusable JetStream delivery metadata extracted from the server ack subject.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct JetStreamDeliveryInfo {
-    stream_sequence: Option<u64>,
-    consumer_sequence: Option<u64>,
-    pending: Option<u64>,
-}
+include!("generated/native/sdk_consumer.rs");
 
 impl JetStreamDeliveryInfo {
     /// Constructs delivery metadata.
@@ -77,30 +58,6 @@ impl JetStreamDeliveryInfo {
             pending,
         }
     }
-
-    /// Returns the JetStream stream sequence when available.
-    pub const fn stream_sequence(&self) -> Option<u64> {
-        self.stream_sequence
-    }
-
-    /// Returns the JetStream consumer sequence when available.
-    pub const fn consumer_sequence(&self) -> Option<u64> {
-        self.consumer_sequence
-    }
-
-    /// Returns the remaining pending message count when available.
-    pub const fn pending(&self) -> Option<u64> {
-        self.pending
-    }
-}
-
-/// Generic consumed JetStream delivery with ack/nak/term helpers.
-pub struct JetStreamDelivery {
-    subject: String,
-    payload: Bytes,
-    headers: Option<async_nats::HeaderMap>,
-    info: JetStreamDeliveryInfo,
-    acker: JetStreamDeliveryAcker,
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -162,42 +119,28 @@ impl JetStreamDelivery {
         self.headers.as_ref()
     }
 
-    /// Returns parsed JetStream delivery metadata.
-    pub const fn info(&self) -> JetStreamDeliveryInfo {
-        self.info
-    }
-
-    /// Sends an explicit positive acknowledgment.
-    pub async fn ack(&self) -> Result<(), JetStreamError> {
+    async fn ack_impl(&self) -> Result<(), JetStreamError> {
         self.acknowledge(JetStreamAckDisposition::Ack, None).await
     }
 
-    /// Sends a positive acknowledgment and waits for server confirmation.
-    pub async fn ack_confirmed(&self) -> Result<(), JetStreamError> {
+    async fn ack_confirmed_impl(&self) -> Result<(), JetStreamError> {
         self.acknowledge_confirmed().await
     }
 
-    /// Sends a negative acknowledgment without an explicit delay override.
-    pub async fn nak(&self) -> Result<(), JetStreamError> {
+    async fn nak_impl(&self) -> Result<(), JetStreamError> {
         self.acknowledge(JetStreamAckDisposition::Nak, None).await
     }
 
-    /// Sends a negative acknowledgment with an explicit redelivery delay.
-    pub async fn nak_with_delay(&self, delay: Duration) -> Result<(), JetStreamError> {
+    async fn nak_with_delay_impl(&self, delay: Duration) -> Result<(), JetStreamError> {
         self.acknowledge(JetStreamAckDisposition::Nak, Some(delay))
             .await
     }
 
-    /// Terminates further redelivery attempts.
-    pub async fn term(&self) -> Result<(), JetStreamError> {
+    async fn term_impl(&self) -> Result<(), JetStreamError> {
         self.acknowledge(JetStreamAckDisposition::Term, None).await
     }
 
-    /// Extends the broker acknowledgment deadline for a long-running handler.
-    ///
-    /// Callers must send progress before each `ack_wait` interval elapses;
-    /// this operation does not acknowledge or terminate the delivery.
-    pub async fn in_progress(&self) -> Result<(), JetStreamError> {
+    async fn in_progress_impl(&self) -> Result<(), JetStreamError> {
         self.acknowledge(JetStreamAckDisposition::Progress, None)
             .await
     }
@@ -275,24 +218,6 @@ impl JetStreamDelivery {
     }
 }
 
-/// Backend abstraction used by the shared JetStream pull-consumer.
-#[allow(async_fn_in_trait)]
-pub trait JetStreamConsumerBackend: Send + Sync {
-    /// Validates that the backend can reach the configured stream and consumer.
-    async fn validate_startup(
-        &self,
-        config: &JetStreamConsumerConfig,
-    ) -> Result<(), JetStreamError>;
-
-    /// Pulls up to `max_messages` deliveries.
-    async fn pull(
-        &self,
-        config: &JetStreamConsumerConfig,
-        max_messages: usize,
-        expires: Duration,
-    ) -> Result<JetStreamDeliveryStream, JetStreamError>;
-}
-
 impl<T> JetStreamConsumerBackend for std::sync::Arc<T>
 where
     T: JetStreamConsumerBackend,
@@ -314,21 +239,8 @@ where
     }
 }
 
-/// Stream of JetStream deliveries produced by a bounded pull request.
-pub type JetStreamDeliveryStream = BoxStream<'static, Result<JetStreamDelivery, JetStreamError>>;
-
-/// Shared JetStream pull-consumer with reusable message helpers.
-pub struct JetStreamPullConsumer<B = ContextConsumerBackend>
-where
-    B: JetStreamConsumerBackend,
-{
-    config: JetStreamConsumerConfig,
-    backend: B,
-}
-
 impl JetStreamPullConsumer<ContextConsumerBackend> {
-    /// Connects a consumer-backed JetStream context using the provided config.
-    pub async fn connect(config: JetStreamConsumerConfig) -> Result<Self, JetStreamError> {
+    async fn connect_impl(config: JetStreamConsumerConfig) -> Result<Self, JetStreamError> {
         if !config.enabled() {
             return Err(JetStreamError::Disabled);
         }
@@ -363,11 +275,7 @@ impl JetStreamPullConsumer<ContextConsumerBackend> {
         Ok(Self::from_client(client, config))
     }
 
-    /// Constructs a consumer from an existing NATS client and validated config.
-    ///
-    /// `ack_timeout` is used both by the JetStream context and the explicit per-delivery
-    /// ack timeout so stalled broker responses are fenced twice in the same timeout budget.
-    pub fn from_client(client: async_nats::Client, config: JetStreamConsumerConfig) -> Self {
+    fn from_client_impl(client: async_nats::Client, config: JetStreamConsumerConfig) -> Self {
         let context = create_context(client, config.operation_timeout(), config.ack_timeout());
         Self {
             config,
@@ -380,18 +288,11 @@ impl<B> JetStreamPullConsumer<B>
 where
     B: JetStreamConsumerBackend,
 {
-    /// Constructs a consumer from a validated config and a backend implementation.
-    pub fn new_with_backend(config: JetStreamConsumerConfig, backend: B) -> Self {
+    fn new_with_backend_impl(config: JetStreamConsumerConfig, backend: B) -> Self {
         Self { config, backend }
     }
 
-    /// Returns the validated config.
-    pub const fn config(&self) -> &JetStreamConsumerConfig {
-        &self.config
-    }
-
-    /// Validates startup access to the configured stream and consumer.
-    pub async fn validate_startup(&self) -> Result<(), JetStreamError> {
+    async fn validate_startup_impl(&self) -> Result<(), JetStreamError> {
         if !self.config.enabled() {
             return Err(JetStreamError::Disabled);
         }
@@ -425,8 +326,7 @@ where
         result
     }
 
-    /// Pulls a bounded batch of deliveries.
-    pub async fn pull(
+    async fn pull_impl(
         &self,
         max_messages: usize,
         expires: Duration,

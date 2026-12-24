@@ -60,8 +60,9 @@ fn decode_guarded_response<V: ViewLifetimeParametric>(
         .map_err(crate::guarded::response_view_error)
 }
 
-/// Make a unary call whose returned view cannot export or clone a wire owner.
-pub async fn call_unary<T, Req, V>(
+include!("../guarded/generated/sdk_guarded_client_call.rs");
+
+async fn call_unary_impl<T, Req, V>(
     transport: &T,
     config: &ClientConfig,
     spec: Spec,
@@ -87,8 +88,7 @@ where
     .await
 }
 
-/// Make a server-streaming call with guarded per-message ownership.
-pub async fn call_server_stream<T, Req, V>(
+async fn call_server_stream_impl<T, Req, V>(
     transport: &T,
     config: &ClientConfig,
     spec: Spec,
@@ -120,21 +120,17 @@ where
     V: ViewReborrow + ZeroizeOnDrop,
     V::Owned: ZeroizeOnDrop,
 {
-    /// Borrow the decoded view for at most the response owner's lifetime.
-    #[must_use]
-    pub fn view(&self) -> &V::Reborrowed<'_> {
+    fn view_impl(&self) -> &V::Reborrowed<'_> {
         self.body.view()
     }
 
-    /// Consume the response and explicitly handle guarded message conversion.
-    pub fn into_owned(self) -> Result<V::Owned, ConnectError> {
+    fn into_owned_impl(self) -> Result<V::Owned, ConnectError> {
         self.body
             .to_owned_message()
             .map_err(crate::guarded::response_decode_error)
     }
 
-    /// Convert the body while preserving both response metadata maps.
-    pub fn into_owned_parts(
+    fn into_owned_parts_impl(
         self,
     ) -> Result<(http::HeaderMap, V::Owned, http::HeaderMap), ConnectError> {
         let body = self

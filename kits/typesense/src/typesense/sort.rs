@@ -3,22 +3,13 @@
 
 //! Sort models for Typesense requests.
 
-use serde::{Deserialize, Serialize};
-
 use crate::typesense::{
     SearchFieldName, TypesenseError, TypesenseRequestReason, error::TypesenseResult,
 };
 
 const MAX_SORT_ORDERS: usize = 4;
 
-/// Sort direction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SortDirection {
-    /// Ascending order.
-    Asc,
-    /// Descending order.
-    Desc,
-}
+include!("../generated/native/sdk_typesense_sort.rs");
 
 impl SortDirection {
     /// Returns the Typesense wire value.
@@ -31,13 +22,8 @@ impl SortDirection {
     }
 }
 
-/// Sortable field name.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SortField(SearchFieldName);
-
 impl SortField {
-    /// Parses a sortable field name.
-    pub fn parse(raw: impl Into<String>) -> TypesenseResult<Self> {
+    fn parse_impl(raw: impl Into<String>) -> TypesenseResult<Self> {
         SearchFieldName::parse(raw).map(Self)
     }
 
@@ -52,14 +38,6 @@ impl SortField {
     pub fn as_str(&self) -> &str {
         self.0.as_str()
     }
-}
-
-/// One sort clause.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SortOrder {
-    field: SortField,
-    direction: SortDirection,
-    query_value: String,
 }
 
 impl SortOrder {
@@ -84,17 +62,7 @@ impl SortOrder {
     }
 }
 
-/// Bounded list of sort orders.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SortBy {
-    orders: Vec<SortOrder>,
-    query_value: String,
-}
-
 impl SortBy {
-    /// Maximum number of sort orders supported by Typesense.
-    pub const MAX_ORDERS: usize = MAX_SORT_ORDERS;
-
     /// Creates a non-empty bounded sort clause.
     pub fn new(orders: Vec<SortOrder>) -> TypesenseResult<Self> {
         if orders.is_empty() {
@@ -119,12 +87,6 @@ impl SortBy {
             orders,
             query_value,
         })
-    }
-
-    /// Returns the validated orders in this sort expression.
-    #[must_use]
-    pub fn orders(&self) -> &[SortOrder] {
-        &self.orders
     }
 
     /// Returns the Typesense `sort_by` parameter value.

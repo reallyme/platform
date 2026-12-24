@@ -3,15 +3,7 @@
 
 use thiserror::Error;
 
-/// Default maximum size of a stateless MCP request, including its envelope.
-pub const DEFAULT_MAX_REQUEST_BYTES: u32 = 32 * 1024;
-
-/// Deployments with larger generated request shapes may raise the limit up to this value.
-pub const MAX_REQUEST_BYTES: u32 = 2 * 1024 * 1024;
-
-/// Validated per-endpoint byte budget.
-#[derive(Clone, Copy)]
-pub struct McpRequestLimit(u32);
+include!("generated/native/sdk_limits.rs");
 
 impl McpRequestLimit {
     /// # Errors
@@ -35,16 +27,4 @@ impl Default for McpRequestLimit {
     fn default() -> Self {
         Self(DEFAULT_MAX_REQUEST_BYTES)
     }
-}
-
-/// A rejected MCP request size configuration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("Invalid MCP request size limit ({0:?})")]
-pub struct McpLimitError(pub McpLimitErrorReason);
-
-/// Finite reasons for rejecting a request size limit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum McpLimitErrorReason {
-    /// The budget is zero or exceeds the supported maximum.
-    OutsideSupportedRange,
 }

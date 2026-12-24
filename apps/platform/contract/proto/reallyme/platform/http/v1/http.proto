@@ -8,27 +8,44 @@ package reallyme.platform.http.v1;
 import "google/protobuf/struct.proto";
 
 // The lowercase enum values are the published JSON spellings.
+// Identifies which health surface produced the response.
 enum HealthKind {
   HEALTH_KIND_UNSPECIFIED = 0;
+  // Process liveness probe.
   liveness = 1;
+  // Traffic-readiness probe.
   readiness = 2;
 }
 
+// Stable service health status used across transport mappings.
 enum HealthStatus {
   HEALTH_STATUS_UNSPECIFIED = 0;
+  // The service should be treated as serving traffic.
   serving = 1;
+  // The service should be treated as not serving traffic.
   not_serving = 2;
   ok = 3;
 }
 
+// Liveness state reported by the process.
+//
+// The foundational server kit keeps liveness intentionally simple: if the
+// process is still able to respond, it is live. Liveness must not depend on
+// downstream services or external systems because it answers whether the
+// process itself should be restarted.
 enum LivenessState {
   LIVENESS_STATE_UNSPECIFIED = 0;
+  // The process is live.
   live = 1;
 }
 
+// Typed readiness state used to decide whether a service should receive new
+// traffic.
 enum ReadinessState {
   READINESS_STATE_UNSPECIFIED = 0;
+  // The service is ready to receive traffic.
   ready = 1;
+  // The service should not receive traffic.
   not_ready = 2;
 }
 
@@ -53,24 +70,42 @@ message VersionResponse {
   google.protobuf.Value rustc_version = 6 [json_name = "rustc_version"];
 }
 
+// Stable error codes exposed by infrastructure endpoints.
 enum HttpErrorCode {
   HTTP_ERROR_CODE_UNSPECIFIED = 0;
+  // The request payload or parameters are invalid.
   bad_request = 1;
+  // Authentication is required or invalid.
   unauthorized = 2;
+  // The caller is authenticated but not permitted.
   forbidden = 3;
+  // The requested resource does not exist.
   not_found = 4;
+  // The HTTP method is not allowed for this route.
   method_not_allowed = 5;
+  // The request conflicts with current resource state.
   conflict = 6;
+  // The request requires a body length.
   length_required = 7;
+  // The request body exceeds the configured limit.
   payload_too_large = 8;
+  // The request target exceeds the supported length.
   uri_too_long = 9;
+  // The request headers exceed configured limits.
   request_header_fields_too_large = 10;
+  // The request exceeded the configured timeout.
   request_timeout = 11;
+  // The request exceeded a configured rate limit.
   too_many_requests = 12;
+  // The server is temporarily unable to accept more in-flight work.
   service_unavailable = 13;
+  // The caller sent an unsupported content type.
   unsupported_media_type = 14;
+  // The request content could not be processed.
   unprocessable_entity = 15;
+  // The requested protocol upgrade is unsupported.
   upgrade_required = 16;
+  // An unexpected server-side failure occurred.
   internal_server_error = 17;
 }
 

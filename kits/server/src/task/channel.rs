@@ -7,13 +7,7 @@ use super::error::{TaskChannelError, TaskChannelValidationErrorReason};
 #[cfg(feature = "metrics")]
 use crate::observability::{RuntimeQueueLabel, record_runtime_queue_saturation};
 
-/// Validated capacity for bounded background-task channels.
-///
-/// Service code should prefer explicit bounded channels for coordination with
-/// long-lived tasks so queue growth remains reviewable and memory usage stays
-/// bounded under backpressure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TaskChannelCapacity(usize);
+include!("../generated/native/sdk_task_channel.rs");
 
 impl TaskChannelCapacity {
     /// Constructs a validated bounded-channel capacity.

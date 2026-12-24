@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_message_id"
+  enums: {
+    name: "MessageIdErrorReason"
+    metadata: {
+      docs: "Safe failure reasons for deterministic message-id generation."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InputTooLarge"
+      metadata: {
+        docs: "The transcript exceeds SHA-256's supported input length."
+        error: "message-id transcript is too large"
+      }
+    }
+    variants: {
+      name: "HashFailed"
+      metadata: {
+        docs: "The hashing backend could not complete the transcript."
+        error: "message-id hashing failed"
+      }
+    }
+  }
+  functions: {
+    name: "deterministic_message_id_for_payload"
+    metadata: {
+      docs: "Returns a deterministic message id derived from a subject and full payload."
+      docs: "Returns a typed error when the transcript cannot be hashed within SHA-256's limit."
+    }
+    parameters: {
+      name: "subject"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "payload"
+      rust_type: "&[u8]"
+    }
+    result: "Result<String, MessageIdErrorReason>"
+  }
+  functions: {
+    name: "deterministic_message_id_from_parts"
+    metadata: {
+      docs: "Returns a deterministic message id derived from a subject and ordered parts."
+      docs: "Returns a typed error when the transcript cannot be hashed within SHA-256's limit."
+    }
+    parameters: {
+      name: "subject"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "parts"
+      rust_type: "&[&[u8]]"
+    }
+    result: "Result<String, MessageIdErrorReason>"
+  }
+  functions: {
+    name: "deterministic_message_id"
+    metadata: {
+      docs: "Returns a deterministic message id derived from arbitrary ordered text parts."
+      docs: "Returns a typed error when the transcript cannot be hashed within SHA-256's limit."
+    }
+    parameters: {
+      name: "subject"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "parts"
+      rust_type: "&[&str]"
+    }
+    result: "Result<String, MessageIdErrorReason>"
+  }
+};

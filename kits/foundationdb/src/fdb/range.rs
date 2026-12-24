@@ -6,6 +6,8 @@
 use crate::fdb::error::{FdbError, FdbQueryErrorReason, FdbResult};
 use bytes::{Bytes, BytesMut};
 
+include!("../generated/native/sdk_fdb_range.rs");
+
 /// Computes the exclusive range end for a prefix scan.
 ///
 /// This legacy API returns an owned `Vec<u8>` for existing call sites and older

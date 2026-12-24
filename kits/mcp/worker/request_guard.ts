@@ -1,40 +1,26 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { create, fromJson, fromJsonString, toJson, toJsonString } from '@bufbuild/protobuf';
+import { ValueSchema } from '@bufbuild/protobuf/wkt';
+import { deserializeMessage } from '@modelcontextprotocol/sdk/shared/stdio.js';
 import {
   type CallToolResult,
   CallToolResultSchema,
   JSONRPC_VERSION,
-  type JSONRPCErrorResponse,
   JSONRPCMessageSchema,
-  type JSONRPCResultResponse,
 } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
 import { readBody } from './read_body.ts';
-import { RequestValidation } from './src/generated/reallyme/platform/mcp/v1/request_validation_pb.ts';
+import {
+  RequestValidation,
+  type WorkerRpcResponse,
+  WorkerRpcResponseSchema,
+} from './src/generated/reallyme/platform/mcp/v1/request_validation_pb.ts';
+import type { McpWorkerOptions } from './src/generated/worker_api.ts';
 
 const DEFAULT_BODY_READ_TIMEOUT_MS = 30_000;
 const MAXIMUM_BODY_READ_TIMEOUT_MS = 60_000;
-
-/** The generated binding from the Platform MCP request guard. */
-export interface McpWorkerGuard {
-  readonly inspectMcpRequest: (
-    bytes: Uint8Array,
-    limit: number,
-    stateful: boolean,
-    version?: string,
-  ) => number;
-  readonly mcpDefaultRequestBytes: () => number;
-  readonly mcpMaximumRequestBytes: () => number;
-}
-
-export interface McpWorkerOptions {
-  readonly guard: McpWorkerGuard;
-  readonly maxRequestBytes?: number;
-  /** Whole-body read deadline from 1 to 60,000 ms. Defaults to 30,000 ms. */
-  readonly bodyReadTimeoutMs?: number;
-  /** Exact serialized HTTP(S) browser origins. Absent Origin headers may proceed. */
-  readonly allowedOrigins?: readonly string[];
-}
 
 export type Profile = 'stateless' | 'stateful';
 
@@ -53,16 +39,25 @@ const rejection = {
   internal: [500, -32603, 'Internal error'],
 } satisfies Record<string, readonly [number, number, string]>;
 
-export function reject(reason: keyof typeof rejection, profile: Profile): Response {
-  const [status, code, message] = rejection[reason];
-  const body: JSONRPCErrorResponse = { jsonrpc: JSONRPC_VERSION, error: { code, message } };
-  const headers = new Headers({ 'cache-control': 'no-store' });
-  if (reason === 'method')
-    headers.set('allow', profile === 'stateless' ? 'POST' : 'GET, POST, DELETE');
-  return Response.json(body, { status, headers });
+function rpcResponse(body: WorkerRpcResponse, status = 200, allow?: string): Response {
+  const headers = new Headers({ 'cache-control': 'no-store', 'content-type': 'application/json' });
+  if (allow !== undefined) headers.set('allow', allow);
+  return new Response(toJsonString(WorkerRpcResponseSchema, body), { status, headers });
 }
 
-export type CheckedRequest =
+export function reject(reason: keyof typeof rejection, profile: Profile): Response {
+  const [status, code, message] = rejection[reason];
+  const body = create(WorkerRpcResponseSchema, {
+    jsonrpc: JSONRPC_VERSION,
+    outcome: { case: 'error', value: { code, message } },
+  });
+  if (reason === 'method') {
+    return rpcResponse(body, status, profile === 'stateless' ? 'POST' : 'GET, POST, DELETE');
+  }
+  return rpcResponse(body, status);
+}
+
+type CheckedRequest =
   | Readonly<{ status: 'accepted'; request: Request; message?: unknown }>
   | Readonly<{ status: 'invalid_arguments'; name: string; id: string | number }>
   | Readonly<{ status: 'rejected'; response: Response }>;
@@ -158,22 +153,31 @@ function inspectBody(
       return { status: 'rejected', response: reject('internal', profile) };
   }
 
-  const message: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   if (result === RequestValidation.INVALID_TOOL_ARGUMENTS) {
-    // Match the SDK envelope while keeping invalid arguments out of operation handlers.
-    const frame = JSONRPCMessageSchema.safeParse(message);
-    if (
-      !frame.success ||
-      !('method' in frame.data) ||
-      frame.data.method !== 'tools/call' ||
-      !('id' in frame.data) ||
-      typeof frame.data.params?.name !== 'string'
-    ) {
+    // Only the rejected arguments can contain duplicate keys at this point.
+    // ProtoJSON would reject the entire frame before recovering its safe ID.
+    // Use the MCP SDK's schema-validated envelope decoder, then discard the
+    // arguments without forwarding them to the operation or the transport.
+    try {
+      const frame = deserializeMessage(text);
+      if (
+        'method' in frame &&
+        frame.method === 'tools/call' &&
+        'id' in frame &&
+        typeof frame.params?.name === 'string'
+      ) {
+        return { status: 'invalid_arguments', id: frame.id, name: frame.params.name };
+      }
+    } catch {
       return { status: 'rejected', response: reject('request', profile) };
     }
-    return { status: 'invalid_arguments', id: frame.data.id, name: frame.data.params.name };
+    return { status: 'rejected', response: reject('request', profile) };
   }
 
+  // Preserve the complete validated frame, including extension fields,
+  // without maintaining a local list of protocol members.
+  const message = toJson(ValueSchema, fromJsonString(ValueSchema, text));
   if (!JSONRPCMessageSchema.safeParse(message).success) {
     return { status: 'rejected', response: reject('request', profile) };
   }
@@ -244,19 +248,25 @@ export function withoutCaching(response: Response): Response {
 }
 
 export function invalidArgumentsResponse(id: string | number, result?: CallToolResult): Response {
-  const headers = { 'cache-control': 'no-store' };
+  const identifier = fromJson(ValueSchema, id);
   if (result !== undefined) {
     const validated = CallToolResultSchema.safeParse(result);
     if (!validated.success || validated.data.isError !== true) {
       return reject('internal', 'stateless');
     }
-    const body: JSONRPCResultResponse = { jsonrpc: JSONRPC_VERSION, id, result: validated.data };
-    return Response.json(body, { headers });
+    const payload = z.json().safeParse(validated.data);
+    if (!payload.success) return reject('internal', 'stateless');
+    const body = create(WorkerRpcResponseSchema, {
+      jsonrpc: JSONRPC_VERSION,
+      id: identifier,
+      outcome: { case: 'result', value: fromJson(ValueSchema, payload.data) },
+    });
+    return rpcResponse(body);
   }
-  const body: JSONRPCErrorResponse = {
+  const body = create(WorkerRpcResponseSchema, {
     jsonrpc: JSONRPC_VERSION,
-    id,
-    error: { code: -32602, message: 'Invalid parameters' },
-  };
-  return Response.json(body, { headers });
+    id: identifier,
+    outcome: { case: 'error', value: { code: -32602, message: 'Invalid parameters' } },
+  });
+  return rpcResponse(body);
 }

@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_shutdown"
+  implementations: {
+    owner: "CloseGracePeriod"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "as_duration"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  implementations: {
+    owner: "WebSocketShutdownConfig"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "close_grace_period"
+        rust_type: "CloseGracePeriod"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "safe_defaults"
+      result: "Self"
+    }
+    operations: {
+      name: "close_grace_period"
+      constant: true
+      receiver: "self"
+      result: "CloseGracePeriod"
+    }
+  }
+  records: {
+    name: "CloseGracePeriod"
+    metadata: {
+      docs: "Validated grace period for a WebSocket close handshake."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Duration"}
+  }
+  records: {
+    name: "WebSocketShutdownConfig"
+    metadata: {
+      docs: "Validated shutdown behavior for WebSocket connections."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "close_grace_period"
+      rust_type: "CloseGracePeriod"
+    }
+  }
+  constants: {
+    name: "DEFAULT_CLOSE_GRACE_PERIOD"
+    rust_type: "Duration"
+    metadata: {docs: "Conservative default grace period for close handshakes."}
+    duration_seconds: 5
+  }
+  constants: {
+    name: "MINIMUM_CLOSE_GRACE_PERIOD"
+    rust_type: "Duration"
+    metadata: {
+      docs: "Minimum close grace period allowed by the platform."
+      docs: ""
+      docs: "Extremely short close periods make graceful shutdown behave like an abort"
+      docs: "under normal scheduler jitter."
+    }
+    duration_seconds: 1
+  }
+  constants: {
+    name: "MAXIMUM_CLOSE_GRACE_PERIOD"
+    rust_type: "Duration"
+    metadata: {
+      docs: "Maximum close grace period allowed by the platform."
+      docs: ""
+      docs: "This bounds how long shutdown can wait on a non-cooperative peer before the"
+      docs: "socket is dropped."
+    }
+    duration_seconds: 30
+  }
+};

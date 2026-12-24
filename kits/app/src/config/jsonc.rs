@@ -8,58 +8,17 @@ use zeroize::Zeroizing;
 mod unique_keys;
 use unique_keys::validate_unique_object_keys;
 
-/// JSONC app config parse error.
-#[derive(Debug, Error, Clone, PartialEq, Eq)]
-#[error("app JSONC config failed parsing")]
-pub struct AppConfigParseError {
-    reason: AppConfigParseErrorReason,
-}
+include!("../generated/native/sdk_config_jsonc.rs");
 
 impl AppConfigParseError {
     /// Constructs a parse error.
     pub const fn new(reason: AppConfigParseErrorReason) -> Self {
         Self { reason }
     }
-
-    /// Returns the typed parse failure reason.
-    pub const fn reason(self) -> AppConfigParseErrorReason {
-        self.reason
-    }
-}
-
-/// Low-cardinality JSONC parse failure reason.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppConfigParseErrorReason {
-    /// A block comment was opened but never closed.
-    UnclosedComment,
-    /// The JSONC input exceeded the parse size limit.
-    TooLong,
-    /// The comment-stripped input was not valid JSON for the target type.
-    InvalidJson,
 }
 
 /// Maximum accepted JSONC input size in bytes.
 const MAX_APP_JSONC_BYTES: usize = 1_048_576;
-
-/// Parses a host-provided JSONC app config string into a typed config document.
-///
-/// This helper never reads files and never includes raw config text in errors.
-/// Hosts are responsible for obtaining the string from a file, env/secret
-/// manager, or platform config object.
-pub fn parse_jsonc_config<T>(value: &str) -> Result<T, AppConfigParseError>
-where
-    T: DeserializeOwned,
-{
-    if value.len() > MAX_APP_JSONC_BYTES {
-        return Err(AppConfigParseError::new(AppConfigParseErrorReason::TooLong));
-    }
-
-    let stripped = Zeroizing::new(strip_jsonc_comments(value)?);
-    validate_unique_object_keys(stripped.as_str())
-        .map_err(|_| AppConfigParseError::new(AppConfigParseErrorReason::InvalidJson))?;
-    serde_json::from_str(stripped.as_str())
-        .map_err(|_| AppConfigParseError::new(AppConfigParseErrorReason::InvalidJson))
-}
 
 /// Removes JSONC comments from caller-supplied text.
 pub fn strip_jsonc_comments(value: &str) -> Result<String, AppConfigParseError> {
@@ -78,7 +37,7 @@ pub fn strip_jsonc_comments(value: &str) -> Result<String, AppConfigParseError> 
             AppConfigParseErrorReason::InvalidJson,
         ));
     }
-    let mut output = String::with_capacity(value.len());
+    let mut output = Zeroizing::new(String::with_capacity(value.len()));
     let mut chars = value.chars().peekable();
     let mut in_string = false;
     let mut escaped = false;
@@ -142,7 +101,7 @@ pub fn strip_jsonc_comments(value: &str) -> Result<String, AppConfigParseError> 
         }
     }
 
-    Ok(output)
+    Ok(std::mem::take(&mut *output))
 }
 
 #[cfg(test)]

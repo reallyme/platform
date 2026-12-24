@@ -1,4 +1,4 @@
-export type BodyRead =
+type BodyRead =
   | Readonly<{
       status: 'read';
       length: number;
@@ -12,3 +12,4 @@ export declare function readBody(
   timeoutMs: number,
   signal: AbortSignal,
 ): Promise<BodyRead>;
+export {};

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt;
 
 use serde::Deserializer;
@@ -33,36 +33,23 @@ pub(crate) enum Inspection<'a> {
 // Invalid arguments never leave the inspector through this path.
 pub(crate) struct ToolCallIdentity<'a> {
     #[cfg_attr(not(feature = "native"), allow(dead_code))]
-    pub(crate) id: &'a RawValue,
+    id: &'a RawValue,
     #[cfg_attr(not(feature = "native"), allow(dead_code))]
-    pub(crate) name: &'a RawValue,
+    name: &'a RawValue,
 }
 
-struct Members<'a>(BTreeMap<String, &'a RawValue>);
-
-impl<'a> Members<'a> {
-    fn read(json: &'a [u8]) -> Result<Self, InspectionError> {
-        serde_json::from_slice(json)
-            .map(Self)
-            .map_err(|_| InspectionError::InvalidEnvelope)
+#[cfg(feature = "native")]
+impl ToolCallIdentity<'_> {
+    pub(crate) fn request_id(&self) -> Option<rmcp::model::RequestId> {
+        request_id(self.id)
     }
 
-    fn get(&self, name: &str) -> Option<&'a RawValue> {
-        self.0.get(name).copied()
+    pub(crate) fn tool_name(&self) -> Option<Zeroizing<String>> {
+        string_value(self.name)
     }
 }
 
-impl Drop for Members<'_> {
-    fn drop(&mut self) {
-        for (mut name, _) in std::mem::take(&mut self.0) {
-            name.zeroize();
-        }
-    }
-}
-
-fn string_value(value: &RawValue) -> Option<Zeroizing<String>> {
-    serde_json::from_str(value.get()).ok().map(Zeroizing::new)
-}
+include!("generated/native/inspection_codec.rs");
 
 pub(crate) fn inspect<'a>(
     bytes: &'a [u8],
@@ -101,7 +88,7 @@ pub(crate) fn inspect<'a>(
     {
         return Err(InspectionError::InvalidEnvelope);
     }
-    let envelope = Members::read(bytes)?;
+    let envelope = RpcEnvelope::read(bytes)?;
     inspect_envelope(
         envelope,
         state.duplicate_argument.get(),
@@ -112,22 +99,22 @@ pub(crate) fn inspect<'a>(
 }
 
 fn inspect_envelope<'a>(
-    envelope: Members<'a>,
+    envelope: RpcEnvelope<'a>,
     duplicate_argument: bool,
     profile: McpRequestProfile,
     version_header: Option<&str>,
     supported_version: fn(&str) -> bool,
 ) -> Result<Inspection<'a>, InspectionError> {
-    let id = envelope.get("id");
-    let jsonrpc = envelope.get("jsonrpc").and_then(string_value);
+    let id = envelope.id;
+    let jsonrpc = envelope.jsonrpc.and_then(string_value);
     if !jsonrpc.is_some_and(|version| *version == "2.0") || id.is_some_and(|id| !valid_id(id)) {
         return Err(InspectionError::InvalidEnvelope);
     }
 
-    let params = envelope.get("params");
-    let result = envelope.get("result");
-    let error = envelope.get("error");
-    let Some(method) = envelope.get("method") else {
+    let params = envelope.params;
+    let result = envelope.result;
+    let error = envelope.error;
+    let Some(method) = envelope.method else {
         // A stateful transport may accept replies to server-initiated requests.
         let reply = id.is_some() && (result.is_some() ^ error.is_some());
         return if profile == McpRequestProfile::Stateful
@@ -167,12 +154,12 @@ fn inspect_tool_call<'a>(
     let (Some(id), Some(params)) = (id, params) else {
         return Err(InspectionError::InvalidEnvelope);
     };
-    let tool = Members::read(params.get().as_bytes())?;
-    let name = tool.get("name").ok_or(InspectionError::InvalidEnvelope)?;
+    let tool = ToolParameters::read(params.get().as_bytes())?;
+    let name = tool.name.ok_or(InspectionError::InvalidEnvelope)?;
     if !string_value(name).is_some_and(|name| !name.is_empty()) {
         return Err(InspectionError::InvalidEnvelope);
     }
-    if duplicate_argument || tool.get("arguments").is_some_and(|value| !is_object(value)) {
+    if duplicate_argument || tool.arguments.is_some_and(|value| !is_object(value)) {
         return Ok(Inspection::InvalidToolArguments(ToolCallIdentity {
             id,
             name,
@@ -190,8 +177,8 @@ fn check_version(
     let Some(header) = header else { return Ok(()) };
     let valid = if method == "initialize" {
         params
-            .and_then(|params| Members::read(params.get().as_bytes()).ok())
-            .and_then(|params| params.get("protocolVersion"))
+            .and_then(|params| InitializeParameters::read(params.get().as_bytes()).ok())
+            .and_then(|params| params.protocol_version)
             .and_then(string_value)
             .is_some_and(|version| *version == header)
     } else {

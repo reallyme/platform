@@ -1,11 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
-const defaults = Object.freeze({
-  lifetimeMs: 600_000,
-  idleMs: 120_000,
-  stallMs: 30_000,
-});
-const maximumMs = 86_400_000;
+import { defaults, maximumMs } from './src/generated/worker_api.js';
 export function streamLimits(configured = defaults) {
   const { lifetimeMs, idleMs, stallMs } = configured;
   const valid = (ms) => Number.isSafeInteger(ms) && ms > 0 && ms <= maximumMs;

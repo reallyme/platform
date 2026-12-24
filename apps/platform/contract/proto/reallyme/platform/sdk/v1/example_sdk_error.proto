@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_error"
+  enums: {
+    name: "ExampleContractErrorKind"
+    metadata: {
+      docs: "Low-cardinality example contract error kind."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HelloDisabled"
+      metadata: {docs: "The hello operation is disabled by application policy."}
+    }
+    variants: {
+      name: "MetricConfigurationInvalid"
+      metadata: {docs: "The application metric declarations are invalid."}
+    }
+    variants: {
+      name: "Unconfigured"
+      metadata: {docs: "The host-neutral port has not been configured."}
+    }
+    variants: {
+      name: "PermissionDenied"
+      metadata: {docs: "The request is forbidden for policy or configuration reasons."}
+    }
+    variants: {
+      name: "Unavailable"
+      metadata: {docs: "The example app is unavailable."}
+    }
+    variants: {
+      name: "DeadlineExceeded"
+      metadata: {docs: "The requested operation exceeded its deadline."}
+    }
+  }
+  enums: {
+    name: "ExampleContractError"
+    metadata: {
+      docs: "Typed example contract error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HelloDisabled"
+      metadata: {
+        docs: "The hello operation is disabled by application policy."
+        error: "example hello is disabled"
+      }
+    }
+    variants: {
+      name: "MetricConfigurationInvalid"
+      metadata: {
+        docs: "The application metric declarations are invalid."
+        error: "example metric configuration is invalid"
+      }
+    }
+    variants: {
+      name: "Unconfigured"
+      metadata: {
+        docs: "The host-neutral port has not been configured."
+        error: "example contract port is unconfigured"
+      }
+    }
+    variants: {
+      name: "PermissionDenied"
+      metadata: {
+        docs: "The request is forbidden for policy or configuration reasons."
+        error: "example contract request forbidden"
+      }
+    }
+    variants: {
+      name: "Unavailable"
+      metadata: {
+        docs: "The example app is unavailable."
+        error: "example contract target unavailable"
+      }
+    }
+    variants: {
+      name: "DeadlineExceeded"
+      metadata: {
+        docs: "The requested operation exceeded its deadline."
+        error: "example contract deadline exceeded"
+      }
+    }
+  }
+  implementations: {
+    owner: "ExampleContractError"
+    operations: {
+      name: "reason"
+      metadata: {docs: "Returns the protobuf reason retained across host and transport mappings."}
+      constant: true
+      receiver: "self"
+      result: "FailureReason"
+    }
+    operations: {
+      name: "kind"
+      metadata: {docs: "Returns the low-cardinality error kind."}
+      constant: true
+      receiver: "self"
+      result: "ExampleContractErrorKind"
+    }
+  }
+};

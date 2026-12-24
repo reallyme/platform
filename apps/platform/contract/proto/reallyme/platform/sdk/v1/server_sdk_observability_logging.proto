@@ -1,0 +1,323 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_logging"
+  implementations: {
+    owner: "ErrorKind"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  functions: {
+    name: "log_service_starting"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "build_info"
+      rust_type: "&BuildInfo"
+    }
+  }
+  functions: {
+    name: "log_observability_startup_summary"
+    parameters: {
+      name: "summary"
+      rust_type: "&ObservabilityStartupSummary"
+    }
+  }
+  functions: {
+    name: "log_runtime_app_enabled"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "app_name"
+      rust_type: "&AppName"
+    }
+  }
+  functions: {
+    name: "log_runtime_app_startup_order"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "app_name"
+      rust_type: "&AppName"
+    }
+    parameters: {
+      name: "startup_order"
+      rust_type: "usize"
+    }
+  }
+  functions: {
+    name: "log_runtime_startup_check_started"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "check_name"
+      rust_type: "&TaskName"
+    }
+  }
+  functions: {
+    name: "log_runtime_startup_check_completed"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "check_name"
+      rust_type: "&TaskName"
+    }
+  }
+  functions: {
+    name: "log_runtime_startup_check_failed"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "check_name"
+      rust_type: "&TaskName"
+    }
+    parameters: {
+      name: "kind"
+      rust_type: "TaskExecutionErrorKind"
+    }
+  }
+  functions: {
+    name: "log_runtime_critical_task_started"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "task_name"
+      rust_type: "&TaskName"
+    }
+  }
+  functions: {
+    name: "log_runtime_critical_task_ready"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "task_name"
+      rust_type: "&TaskName"
+    }
+  }
+  functions: {
+    name: "log_runtime_critical_task_failed"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "task_name"
+      rust_type: "&TaskName"
+    }
+    parameters: {
+      name: "stage"
+      rust_type: "RuntimeCriticalTaskFailureStage"
+    }
+    parameters: {
+      name: "reason"
+      rust_type: "RuntimeCriticalTaskFailureReason"
+    }
+  }
+  functions: {
+    name: "log_runtime_app_cleanup_started"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "app_name"
+      rust_type: "&AppName"
+    }
+    parameters: {
+      name: "hook_name"
+      rust_type: "&TaskName"
+    }
+  }
+  functions: {
+    name: "log_runtime_app_cleanup_completed"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "app_name"
+      rust_type: "&AppName"
+    }
+    parameters: {
+      name: "hook_name"
+      rust_type: "&TaskName"
+    }
+  }
+  functions: {
+    name: "log_runtime_app_cleanup_failed"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "app_name"
+      rust_type: "&AppName"
+    }
+    parameters: {
+      name: "hook_name"
+      rust_type: "&TaskName"
+    }
+    parameters: {
+      name: "kind"
+      rust_type: "TaskExecutionErrorKind"
+    }
+  }
+  functions: {
+    name: "log_no_runtime_apps_enabled"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+  }
+  functions: {
+    name: "log_http_listener_started"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "bind_address"
+      rust_type: "BindAddress"
+    }
+  }
+  functions: {
+    name: "log_grpc_listener_started"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "task_name"
+      rust_type: "&TaskName"
+    }
+    parameters: {
+      name: "bind_address"
+      rust_type: "BindAddress"
+    }
+  }
+  functions: {
+    name: "log_service_ready"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+  }
+  functions: {
+    name: "log_runtime_phase_transition"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "phase"
+      rust_type: "ServerRuntimePhase"
+    }
+  }
+  functions: {
+    name: "log_shutdown_requested"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "reason"
+      rust_type: "ShutdownReason"
+    }
+  }
+  functions: {
+    name: "log_shutdown_completed"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "reason"
+      rust_type: "ShutdownReason"
+    }
+  }
+  functions: {
+    name: "log_error"
+    parameters: {
+      name: "kind"
+      rust_type: "ErrorKind"
+    }
+    parameters: {
+      name: "message"
+      rust_type: "&'static str"
+    }
+    parameters: {
+      name: "request_id"
+      rust_type: "Option<RequestId>"
+    }
+    parameters: {
+      name: "trace_id"
+      rust_type: "Option<TraceId>"
+    }
+  }
+  enums: {
+    name: "ErrorKind"
+    metadata: {
+      docs: "Low-cardinality infrastructure error kind used in structured logs."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Configuration"
+      metadata: {docs: "Configuration or startup validation failure."}
+    }
+    variants: {
+      name: "Transport"
+      metadata: {docs: "Transport-layer failure."}
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {docs: "Timeout or deadline exhaustion."}
+    }
+    variants: {
+      name: "Authentication"
+      metadata: {docs: "Authentication failure."}
+    }
+    variants: {
+      name: "Authorization"
+      metadata: {docs: "Authorization failure."}
+    }
+    variants: {
+      name: "DependencyUnavailable"
+      metadata: {docs: "Downstream dependency failure."}
+    }
+    variants: {
+      name: "Internal"
+      metadata: {docs: "Internal infrastructure failure."}
+    }
+  }
+};

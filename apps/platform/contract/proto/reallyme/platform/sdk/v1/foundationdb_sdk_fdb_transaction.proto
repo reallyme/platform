@@ -1,0 +1,216 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_transaction"
+  records: {
+    name: "ReadTxnPolicy"
+    metadata: {
+      docs: "Typed read-optimized transaction behavior."
+      docs: ""
+      docs: "Reads usually benefit from smaller deadlines and lower retry pressure."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "retry_limit"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "time_out"
+      rust_type: "Duration"
+    }
+  }
+  records: {
+    name: "WriteTxnPolicy"
+    metadata: {
+      docs: "Typed mutation-optimized transaction behavior."
+      docs: ""
+      docs: "Write paths should keep the higher timeout and retries needed for fan-out"
+      docs: "and conflict chains on contended keys."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "retry_limit"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "time_out"
+      rust_type: "Duration"
+    }
+  }
+  enums: {
+    name: "TenantTransactionPolicy"
+    metadata: {
+      docs: "Bounded transaction policy accepted by tenant operations."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Read"
+      metadata: {docs: "Read with a validated retry and timeout budget."}
+      fields: {rust_type: "ReadTxnPolicy"}
+    }
+    variants: {
+      name: "Write"
+      metadata: {docs: "Mutation with a validated retry and timeout budget."}
+      fields: {rust_type: "WriteTxnPolicy"}
+    }
+  }
+  implementations: {
+    owner: "ReadTxnPolicy"
+    operations: {
+      name: "try_new"
+      parameters: {
+        name: "retry_limit"
+        rust_type: "u32"
+      }
+      parameters: {
+        name: "time_out"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, TransactionPolicyError>"
+    }
+    operations: {
+      name: "default"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "retry_limit"
+      constant: true
+      receiver: "&self"
+      result: "u32"
+    }
+    operations: {
+      name: "time_out"
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+    }
+    operations: {
+      name: "to_transact_option"
+      constant: true
+      receiver: "self"
+      result: "foundationdb::TransactOption"
+    }
+  }
+  implementations: {
+    owner: "WriteTxnPolicy"
+    operations: {
+      name: "try_new"
+      parameters: {
+        name: "retry_limit"
+        rust_type: "u32"
+      }
+      parameters: {
+        name: "time_out"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, TransactionPolicyError>"
+    }
+    operations: {
+      name: "default"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "retry_limit"
+      constant: true
+      receiver: "&self"
+      result: "u32"
+    }
+    operations: {
+      name: "time_out"
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+    }
+    operations: {
+      name: "to_transact_option"
+      constant: true
+      receiver: "self"
+      result: "foundationdb::TransactOption"
+    }
+  }
+  functions: {
+    name: "idempotent_read_option"
+    result: "foundationdb::TransactOption"
+  }
+  functions: {
+    name: "mutation_option"
+    result: "foundationdb::TransactOption"
+  }
+  enums: {
+    name: "TransactionPolicyError"
+    metadata: {
+      docs: "Transaction policy construction that failed validation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "InvalidRetryLimit"
+      metadata: {
+        docs: "Retry budget must be within safe operating range."
+        error: "retry limit must be between {min} and {max}"
+      }
+      fields: {
+        name: "min"
+        rust_type: "u32"
+        metadata: {docs: "The minimum allowed retry attempts."}
+      }
+      fields: {
+        name: "max"
+        rust_type: "u32"
+        metadata: {docs: "The maximum allowed retry attempts."}
+      }
+      fields: {
+        name: "value"
+        rust_type: "u32"
+        metadata: {docs: "Caller-provided value."}
+      }
+    }
+    variants: {
+      name: "InvalidTimeout"
+      metadata: {
+        docs: "Timeout must be in the configured policy window."
+        error: "transaction timeout must be between {min_ms}ms and {max_ms}ms"
+      }
+      fields: {
+        name: "min_ms"
+        rust_type: "u64"
+        metadata: {docs: "Minimum timeout in milliseconds."}
+      }
+      fields: {
+        name: "max_ms"
+        rust_type: "u64"
+        metadata: {docs: "Maximum timeout in milliseconds."}
+      }
+      fields: {
+        name: "value_ms"
+        rust_type: "u64"
+        metadata: {docs: "Caller-provided timeout in milliseconds."}
+      }
+    }
+  }
+};

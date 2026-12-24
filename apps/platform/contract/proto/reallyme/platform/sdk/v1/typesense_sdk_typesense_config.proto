@@ -1,0 +1,633 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_config"
+  records: {
+    name: "TypesenseEndpoint"
+    metadata: {
+      docs: "Validated Typesense HTTP endpoint."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "TypesenseConfig"
+    metadata: {docs: "Connection and request defaults for Typesense."}
+    fields: {
+      name: "endpoints"
+      rust_type: "Vec<TypesenseEndpoint>"
+      metadata: {docs: "Candidate Typesense endpoints in preferred order (nearest first)."}
+    }
+    fields: {
+      name: "endpoint_selection"
+      rust_type: "TypesenseEndpointSelection"
+      metadata: {docs: "Endpoint selection and failover policy."}
+    }
+    fields: {
+      name: "api_key"
+      rust_type: "SecretString"
+      metadata: {docs: "API key used for the connector. This value must not be logged."}
+    }
+    fields: {
+      name: "request_timeout"
+      rust_type: "Duration"
+      metadata: {docs: "Base request timeout for search and mutation traffic."}
+    }
+    fields: {
+      name: "import_request_timeout"
+      rust_type: "Option<Duration>"
+      metadata: {docs: "Optional timeout override for bulk import requests."}
+    }
+    fields: {
+      name: "max_retries"
+      rust_type: "u8"
+      metadata: {docs: "Maximum number of retries for transient failures."}
+    }
+    fields: {
+      name: "retry_initial_delay"
+      rust_type: "Duration"
+      metadata: {docs: "Initial backoff duration before the first retry."}
+    }
+    fields: {
+      name: "retry_max_delay"
+      rust_type: "Duration"
+      metadata: {docs: "Maximum backoff duration for exponential backoff."}
+    }
+    fields: {
+      name: "retry_jitter_percent"
+      rust_type: "u8"
+      metadata: {docs: "Jitter percentage applied on top of exponential backoff."}
+    }
+    fields: {
+      name: "pool_idle_timeout"
+      rust_type: "Option<Duration>"
+      metadata: {docs: "How long idle connections remain in the pool."}
+    }
+    fields: {
+      name: "tcp_keepalive"
+      rust_type: "Option<Duration>"
+      metadata: {docs: "TCP keepalive interval."}
+    }
+    fields: {
+      name: "http2_prior_knowledge"
+      rust_type: "bool"
+      metadata: {docs: "Whether to use HTTP/2 prior knowledge for endpoint negotiation."}
+    }
+    fields: {
+      name: "http2_adaptive_window"
+      rust_type: "bool"
+      metadata: {docs: "Whether to enable HTTP/2 adaptive flow control."}
+    }
+    fields: {
+      name: "http2_keep_alive_interval"
+      rust_type: "Option<Duration>"
+      metadata: {docs: "HTTP/2 keep-alive interval."}
+    }
+    fields: {
+      name: "use_gzip"
+      rust_type: "bool"
+      metadata: {docs: "Whether to enable gzip request/response compression."}
+    }
+  }
+  implementations: {
+    owner: "TypesenseEndpoint"
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses and normalizes a Typesense endpoint."}
+      parameters: {
+        name: "raw"
+        rust_type: "impl Into<String>"
+      }
+      result: "Result<Self, TypesenseConfigError>"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the normalized endpoint string."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+      borrow_field: "0"
+    }
+  }
+  implementations: {
+    owner: "TypesenseConfig"
+    operations: {
+      name: "new"
+      metadata: {
+        docs: "Creates a config from already-validated parts."
+        docs: ""
+        docs: "The first endpoint in the list is treated as the preferred primary."
+      }
+      parameters: {
+        name: "endpoint"
+        rust_type: "TypesenseEndpoint"
+      }
+      parameters: {
+        name: "api_key"
+        rust_type: "SecretString"
+      }
+      parameters: {
+        name: "request_timeout"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, TypesenseConfigError>"
+    }
+    operations: {
+      name: "new_with_endpoints"
+      metadata: {docs: "Creates a config from validated endpoints and request policy."}
+      parameters: {
+        name: "endpoints"
+        rust_type: "Vec<TypesenseEndpoint>"
+      }
+      parameters: {
+        name: "api_key"
+        rust_type: "SecretString"
+      }
+      parameters: {
+        name: "request_timeout"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, TypesenseConfigError>"
+    }
+    operations: {
+      name: "with_endpoint_selection"
+      metadata: {
+        docs: "Sets the endpoint selection strategy."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "endpoint_selection"
+        rust_type: "TypesenseEndpointSelection"
+      }
+      result: "Self"
+      set_field: "endpoint_selection"
+    }
+    operations: {
+      name: "with_endpoints"
+      metadata: {
+        docs: "Replaces the endpoint list with validated candidates."
+        docs: ""
+        docs: "The connector rejects an empty or excessive list before opening sockets."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "endpoints"
+        rust_type: "Vec<TypesenseEndpoint>"
+      }
+      result: "Self"
+      set_field: "endpoints"
+    }
+    operations: {
+      name: "with_import_request_timeout"
+      metadata: {
+        docs: "Sets the import-request timeout."
+        docs: ""
+        docs: "An invalid duration is rejected when the config is validated."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "import_request_timeout"
+        rust_type: "Option<Duration>"
+      }
+      result: "Self"
+      set_field: "import_request_timeout"
+    }
+    operations: {
+      name: "with_max_retries"
+      metadata: {
+        docs: "Sets the maximum number of retries for transient upstream and transport faults."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "max_retries"
+        rust_type: "u8"
+      }
+      result: "Self"
+      set_field: "max_retries"
+    }
+    operations: {
+      name: "with_retry_initial_delay"
+      metadata: {
+        docs: "Sets the initial backoff delay used in retry calculations."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "retry_initial_delay"
+        rust_type: "Duration"
+      }
+      result: "Self"
+      set_field: "retry_initial_delay"
+    }
+    operations: {
+      name: "with_retry_max_delay"
+      metadata: {
+        docs: "Sets the upper bound for retry backoff delays."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "retry_max_delay"
+        rust_type: "Duration"
+      }
+      result: "Self"
+      set_field: "retry_max_delay"
+    }
+    operations: {
+      name: "with_retry_jitter_percent"
+      metadata: {
+        docs: "Sets the jitter percentage for retry delays."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "retry_jitter_percent"
+        rust_type: "u8"
+      }
+      result: "Self"
+      set_field: "retry_jitter_percent"
+    }
+    operations: {
+      name: "with_pool_idle_timeout"
+      metadata: {
+        docs: "Sets the pool idle timeout."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "pool_idle_timeout"
+        rust_type: "Option<Duration>"
+      }
+      result: "Self"
+      set_field: "pool_idle_timeout"
+    }
+    operations: {
+      name: "with_tcp_keepalive"
+      metadata: {
+        docs: "Sets the TCP keepalive interval."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "tcp_keepalive"
+        rust_type: "Option<Duration>"
+      }
+      result: "Self"
+      set_field: "tcp_keepalive"
+    }
+    operations: {
+      name: "with_http2_prior_knowledge"
+      metadata: {
+        docs: "Enables HTTP/2 prior knowledge."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "http2_prior_knowledge"
+        rust_type: "bool"
+      }
+      result: "Self"
+      set_field: "http2_prior_knowledge"
+    }
+    operations: {
+      name: "with_http2_adaptive_window"
+      metadata: {
+        docs: "Enables HTTP/2 adaptive windowing."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "http2_adaptive_window"
+        rust_type: "bool"
+      }
+      result: "Self"
+      set_field: "http2_adaptive_window"
+    }
+    operations: {
+      name: "with_http2_keep_alive_interval"
+      metadata: {
+        docs: "Sets the HTTP/2 keep-alive interval."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "http2_keep_alive_interval"
+        rust_type: "Option<Duration>"
+      }
+      result: "Self"
+      set_field: "http2_keep_alive_interval"
+    }
+    operations: {
+      name: "with_gzip"
+      metadata: {
+        docs: "Enables gzip transport compression."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "use_gzip"
+        rust_type: "bool"
+      }
+      result: "Self"
+      set_field: "use_gzip"
+    }
+    operations: {
+      name: "endpoint_selection"
+      metadata: {
+        docs: "Returns the configured endpoint selection strategy."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "TypesenseEndpointSelection"
+      copy_field: "endpoint_selection"
+    }
+    operations: {
+      name: "endpoints"
+      metadata: {
+        docs: "Returns all configured endpoints."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&[TypesenseEndpoint]"
+      borrow_field: "endpoints"
+    }
+    operations: {
+      name: "api_key"
+      metadata: {
+        docs: "Returns the API key secret wrapper."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "&SecretString"
+      borrow_field: "api_key"
+    }
+    operations: {
+      name: "request_timeout"
+      metadata: {
+        docs: "Returns the configured request timeout used for search and mutation calls."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "request_timeout"
+    }
+    operations: {
+      name: "import_request_timeout"
+      metadata: {
+        docs: "Returns the configured import timeout override."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "Option<Duration>"
+      copy_field: "import_request_timeout"
+    }
+    operations: {
+      name: "max_retries"
+      metadata: {
+        docs: "Returns the configured maximum retries."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "u8"
+      copy_field: "max_retries"
+    }
+    operations: {
+      name: "retry_initial_delay"
+      metadata: {
+        docs: "Returns the configured initial retry backoff."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "retry_initial_delay"
+    }
+    operations: {
+      name: "retry_max_delay"
+      metadata: {
+        docs: "Returns the configured maximum retry backoff."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "retry_max_delay"
+    }
+    operations: {
+      name: "retry_jitter_percent"
+      metadata: {
+        docs: "Returns the configured jitter percentage for retries."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "u8"
+      copy_field: "retry_jitter_percent"
+    }
+    operations: {
+      name: "pool_idle_timeout"
+      metadata: {
+        docs: "Returns the configured pool idle timeout."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "Option<Duration>"
+      copy_field: "pool_idle_timeout"
+    }
+    operations: {
+      name: "tcp_keepalive"
+      metadata: {
+        docs: "Returns the configured TCP keepalive interval."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "Option<Duration>"
+      copy_field: "tcp_keepalive"
+    }
+    operations: {
+      name: "http2_prior_knowledge"
+      metadata: {
+        docs: "Returns whether HTTP/2 prior knowledge is enabled."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "bool"
+      copy_field: "http2_prior_knowledge"
+    }
+    operations: {
+      name: "http2_adaptive_window"
+      metadata: {
+        docs: "Returns whether HTTP/2 adaptive windowing is enabled."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "bool"
+      copy_field: "http2_adaptive_window"
+    }
+    operations: {
+      name: "http2_keep_alive_interval"
+      metadata: {
+        docs: "Returns the configured HTTP/2 keep-alive interval."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "Option<Duration>"
+      copy_field: "http2_keep_alive_interval"
+    }
+    operations: {
+      name: "use_gzip"
+      metadata: {
+        docs: "Returns whether gzip is enabled."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "bool"
+      copy_field: "use_gzip"
+    }
+    operations: {
+      name: "validate"
+      metadata: {docs: "Verifies all resource limits after fluent configuration changes."}
+      receiver: "&self"
+      result: "Result<(), TypesenseConfigError>"
+    }
+  }
+  enums: {
+    name: "TypesenseConfigError"
+    metadata: {
+      docs: "Configuration parsing error."
+      derives: "Debug"
+      derives: "Error"
+    }
+    variants: {
+      name: "Invalid"
+      metadata: {
+        docs: "A config value failed validation."
+        error: "invalid typesense configuration"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "TypesenseConfigErrorReason"
+        metadata: {docs: "Stable machine-readable reason."}
+      }
+    }
+  }
+  enums: {
+    name: "TypesenseConfigErrorReason"
+    metadata: {
+      docs: "Stable reason for configuration validation failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "EmptyEndpoint"
+      metadata: {docs: "The endpoint was empty."}
+    }
+    variants: {
+      name: "UnsupportedEndpointScheme"
+      metadata: {docs: "The endpoint did not use an HTTP scheme."}
+    }
+    variants: {
+      name: "PlaintextEndpointNotLoopback"
+      metadata: {docs: "Plaintext HTTP is limited to local development endpoints."}
+    }
+    variants: {
+      name: "MalformedEndpoint"
+      metadata: {docs: "The endpoint failed URL parsing."}
+    }
+    variants: {
+      name: "EndpointContainsUserInfo"
+      metadata: {docs: "The endpoint included embedded credentials in a userinfo segment."}
+    }
+    variants: {
+      name: "EndpointContainsPath"
+      metadata: {docs: "The endpoint included a path component."}
+    }
+    variants: {
+      name: "EmptyEndpointList"
+      metadata: {docs: "The endpoint list was empty."}
+    }
+    variants: {
+      name: "EmptyApiKey"
+      metadata: {docs: "The API key was empty."}
+    }
+    variants: {
+      name: "ZeroRequestTimeout"
+      metadata: {docs: "The request timeout was zero."}
+    }
+    variants: {
+      name: "InvalidEndpointCount"
+      metadata: {docs: "The endpoint list exceeded the bounded failover policy."}
+    }
+    variants: {
+      name: "InvalidRequestDeadline"
+      metadata: {docs: "A request or import deadline was zero or excessive."}
+    }
+    variants: {
+      name: "InvalidRetryPolicy"
+      metadata: {docs: "Retry count, delays, or jitter were outside the bounded policy."}
+    }
+    variants: {
+      name: "InvalidConnectionTiming"
+      metadata: {docs: "A connection pooling or keepalive interval was outside the bounded policy."}
+    }
+  }
+  enums: {
+    name: "TypesenseEndpointSelection"
+    metadata: {
+      docs: "Endpoint selection and failover behavior."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "NearestNode"
+      metadata: {docs: "Use the configured primary endpoint as-is."}
+    }
+    variants: {
+      name: "RoundRobin"
+      metadata: {docs: "Rotate the primary candidate per request."}
+    }
+    variants: {
+      name: "Failover"
+      metadata: {docs: "Retry sequentially across endpoints on retry."}
+    }
+  }
+};

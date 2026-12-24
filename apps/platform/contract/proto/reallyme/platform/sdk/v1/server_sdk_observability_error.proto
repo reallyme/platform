@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_error"
+  enums: {
+    name: "ObservabilityError"
+    metadata: {
+      docs: "Observability bootstrap failures."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidTracingFilter"
+      metadata: {
+        docs: "The configured tracing directive string could not be parsed."
+        error: "invalid tracing filter configuration"
+      }
+    }
+    variants: {
+      name: "TracingAlreadyInitialized"
+      metadata: {
+        docs: "Global tracing has already been installed for this process."
+        error: "tracing subscriber has already been initialized"
+      }
+    }
+    variants: {
+      name: "MetricsRecorderAlreadyInstalled"
+      metadata: {
+        docs: "Global metrics recording has already been installed for this process."
+        error: "prometheus recorder has already been installed"
+      }
+    }
+  }
+  enums: {
+    name: "MetricLabelError"
+    metadata: {
+      docs: "Metric-label validation failures."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "EmptyRouteTemplate"
+      metadata: {
+        docs: "The route template label was empty."
+        error: "route template label cannot be empty"
+      }
+    }
+    variants: {
+      name: "RouteTemplateMustStartWithSlash"
+      metadata: {
+        docs: "The route template label did not use an absolute route-template shape."
+        error: "route template label must begin with '/'"
+      }
+    }
+    variants: {
+      name: "RouteTemplateMustNotContainQueryString"
+      metadata: {
+        docs: "The route template label contained a query string marker."
+        error: "route template label must not contain a query string"
+      }
+    }
+    variants: {
+      name: "RouteTemplateMustNotContainUrlScheme"
+      metadata: {
+        docs: "The route template label contained a full URL scheme marker."
+        error: "route template label must not contain a URL scheme"
+      }
+    }
+    variants: {
+      name: "RouteTemplateMustNotContainWhitespace"
+      metadata: {
+        docs: "The route template label contained whitespace."
+        error: "route template label must not contain whitespace"
+      }
+    }
+  }
+};

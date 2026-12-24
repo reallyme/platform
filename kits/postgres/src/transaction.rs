@@ -8,23 +8,7 @@ use tokio_postgres::{IsolationLevel, Transaction};
 use crate::connector::PostgresPooledConnection;
 use crate::error::{PostgresError, PostgresQueryErrorReason, PostgresResult};
 
-/// PostgreSQL transaction isolation selected by application semantics.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PostgresIsolationLevel {
-    /// PostgreSQL's default isolation, suitable for independent writes.
-    ReadCommitted,
-    /// A stable transaction snapshot, with serialization still enforced by the app.
-    RepeatableRead,
-    /// PostgreSQL serialization with explicit retry required on conflicts.
-    Serializable,
-}
-
-/// Explicit policy used when beginning a PostgreSQL transaction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PostgresTransactionPolicy {
-    isolation_level: PostgresIsolationLevel,
-    read_only: bool,
-}
+include!("generated/native/sdk_transaction.rs");
 
 impl PostgresTransactionPolicy {
     /// Creates an explicit transaction policy.
@@ -45,14 +29,6 @@ impl PostgresTransactionPolicy {
         self.read_only
     }
 }
-
-/// Stable application-owned advisory lock identifier for schema migrations.
-///
-/// Each application must use a distinct, version-stable value. PostgreSQL
-/// holds this lock only for the surrounding transaction, preventing two app
-/// instances from racing the same idempotent schema migration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PostgresMigrationLockId(i64);
 
 impl PostgresMigrationLockId {
     /// Creates a migration lock identifier.

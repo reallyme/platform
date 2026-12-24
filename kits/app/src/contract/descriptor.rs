@@ -3,17 +3,9 @@
 
 use super::AppContractName;
 
-/// Host-neutral descriptor for an app-owned contract crate.
-///
-/// App contracts are the stable boundary for DTOs, generated protobuf/Connect
-/// types, route traits, and downstream-port traits. The descriptor is metadata
-/// only; app-kit does not generate code, bind listeners, or implement RPCs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppContractDescriptor {
-    name: AppContractName,
-    proto_package: &'static str,
-    services: &'static [AppContractService],
-}
+include!("../generated/native/app_contract_descriptor.rs");
+
+include!("../generated/native/sdk_contract_descriptor.rs");
 
 impl AppContractDescriptor {
     /// Constructs a contract descriptor from static contract metadata.
@@ -45,11 +37,7 @@ impl AppContractDescriptor {
     }
 }
 
-/// Static descriptor for one protobuf/Connect service declared by an app.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AppContractService {
-    service_name: &'static str,
-}
+include!("../generated/native/app_contract_service.rs");
 
 impl AppContractService {
     /// Constructs a service descriptor from its fully-qualified protobuf name.

@@ -1,0 +1,87 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_testing_error"
+  enums: {
+    name: "TestHttpErrorReason"
+    metadata: {
+      docs: "Safe errors from the in-process HTTP test transport."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidLimits"
+      metadata: {
+        docs: "A configured bound is invalid."
+        error: "invalid HTTP test limits"
+      }
+    }
+    variants: {
+      name: "InvalidRequest"
+      metadata: {
+        docs: "The request URI, headers or body could not be constructed."
+        error: "invalid HTTP test request"
+      }
+    }
+    variants: {
+      name: "BodyTooLarge"
+      metadata: {
+        docs: "A request or response body exceeded its explicit byte budget."
+        error: "HTTP test body limit exceeded"
+      }
+    }
+    variants: {
+      name: "FrameLimitExceeded"
+      metadata: {
+        docs: "Too many frames were returned without completing the response."
+        error: "HTTP test response frame limit exceeded"
+      }
+    }
+    variants: {
+      name: "AllocationFailed"
+      metadata: {
+        docs: "A bounded allocation could not be reserved."
+        error: "HTTP test allocation failed"
+      }
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {
+        docs: "Dispatch or response streaming exceeded the deadline."
+        error: "HTTP test deadline exceeded"
+      }
+    }
+    variants: {
+      name: "ReadFailed"
+      metadata: {
+        docs: "The response stream failed."
+        error: "HTTP test response read failed"
+      }
+    }
+    variants: {
+      name: "InvalidJson"
+      metadata: {
+        docs: "JSON encoding or decoding failed."
+        error: "HTTP test JSON conversion failed"
+      }
+    }
+    variants: {
+      name: "InvalidUtf8"
+      metadata: {
+        docs: "A response is not UTF-8 text."
+        error: "HTTP test response is not UTF-8"
+      }
+    }
+  }
+};

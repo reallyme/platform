@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_authz_permission"
+  implementations: {
+    owner: "PermissionName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "NamedPermission"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "permission_name"
+        rust_type: "PermissionName"
+      }
+      result: "Self"
+    }
+  }
+  records: {
+    name: "PermissionName"
+    metadata: {
+      docs: "Strongly typed permission name."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+  traits: {
+    name: "Permission"
+    metadata: {
+      docs: "Permission descriptor trait."
+      docs: ""
+      docs: "Service or domain crates should define their own permission enums or"
+      docs: "newtypes and implement this trait rather than passing raw strings through"
+      docs: "authorization boundaries."
+    }
+    bounds: "Send + Sync"
+    operations: {
+      name: "permission_name"
+      metadata: {docs: "Returns the stable permission name."}
+      receiver: "&self"
+      result: "&PermissionName"
+    }
+  }
+  records: {
+    name: "NamedPermission"
+    metadata: {
+      docs: "Simple named permission helper for callers that do not need a richer type."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "permission_name"
+      rust_type: "PermissionName"
+    }
+  }
+};

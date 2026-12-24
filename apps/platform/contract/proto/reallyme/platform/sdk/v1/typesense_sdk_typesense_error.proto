@@ -1,0 +1,276 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_error"
+  aliases: {
+    name: "TypesenseResult"
+    metadata: {docs: "Result alias for Typesense operations."}
+    generics: "<T>"
+    rust_type: "Result<T, TypesenseError>"
+  }
+  enums: {
+    name: "TypesenseError"
+    metadata: {
+      docs: "Main Typesense error type."
+      derives: "Debug"
+      derives: "Error"
+    }
+    variants: {
+      name: "InvalidRequest"
+      metadata: {
+        docs: "The caller supplied invalid request parameters."
+        error: "invalid typesense request"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "TypesenseRequestReason"
+        metadata: {docs: "Stable machine-readable reason."}
+      }
+    }
+    variants: {
+      name: "Upstream"
+      metadata: {
+        docs: "Typesense returned an unsuccessful HTTP status."
+        error: "typesense upstream returned an error"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "TypesenseUpstreamReason"
+        metadata: {docs: "Stable machine-readable reason."}
+      }
+      fields: {
+        name: "status"
+        rust_type: "StatusCode"
+        metadata: {docs: "HTTP status returned by Typesense."}
+      }
+    }
+    variants: {
+      name: "Transport"
+      metadata: {
+        docs: "The request could not be completed or decoded."
+        error: "typesense transport failure"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "TypesenseTransportReason"
+        metadata: {docs: "Stable machine-readable reason."}
+      }
+    }
+  }
+  enums: {
+    name: "TypesenseErrorCategory"
+    metadata: {
+      docs: "Broad failure category for a Typesense operation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidRequest"
+      metadata: {docs: "Caller-controlled request validation failure."}
+    }
+    variants: {
+      name: "Upstream"
+      metadata: {docs: "Typesense responded but rejected or failed the request."}
+    }
+    variants: {
+      name: "Transport"
+      metadata: {docs: "Network, timeout, or response decoding failure."}
+    }
+  }
+  enums: {
+    name: "TypesenseRequestReason"
+    metadata: {
+      docs: "Stable reason for invalid request failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "EmptyQuery"
+      metadata: {docs: "A search query was empty or became empty after normalization."}
+    }
+    variants: {
+      name: "QueryTooShort"
+      metadata: {docs: "A search query was shorter than the accepted minimum."}
+    }
+    variants: {
+      name: "QueryTooLong"
+      metadata: {docs: "A search query exceeded the accepted maximum."}
+    }
+    variants: {
+      name: "QueryContainsInvalidCharacters"
+      metadata: {docs: "A search query contained unsupported characters."}
+    }
+    variants: {
+      name: "EmptyQueryFields"
+      metadata: {docs: "A search request did not name any query fields."}
+    }
+    variants: {
+      name: "TooManyQueryFields"
+      metadata: {docs: "A search request named too many query fields."}
+    }
+    variants: {
+      name: "InvalidQueryWeights"
+      metadata: {docs: "Query field weights did not match the validated query fields."}
+    }
+    variants: {
+      name: "InvalidSearchFieldName"
+      metadata: {docs: "A search, sort, or filter field name was invalid."}
+    }
+    variants: {
+      name: "ZeroPageSize"
+      metadata: {docs: "A page size of zero was requested."}
+    }
+    variants: {
+      name: "PageSizeTooLarge"
+      metadata: {docs: "A page size exceeded the configured maximum."}
+    }
+    variants: {
+      name: "EmptyCollectionFields"
+      metadata: {docs: "A collection schema did not contain any fields."}
+    }
+    variants: {
+      name: "InvalidVectorDimensions"
+      metadata: {docs: "A vector field used an unsupported kind or dimension count."}
+    }
+    variants: {
+      name: "EmptySortOrders"
+      metadata: {docs: "A sort clause did not contain any sort orders."}
+    }
+    variants: {
+      name: "TooManySortOrders"
+      metadata: {docs: "A sort clause exceeded the supported number of sort orders."}
+    }
+    variants: {
+      name: "ZeroPageNumber"
+      metadata: {docs: "A page number of zero was requested."}
+    }
+    variants: {
+      name: "InvalidCollectionName"
+      metadata: {docs: "A collection name was empty or syntactically invalid."}
+    }
+    variants: {
+      name: "InvalidDocumentId"
+      metadata: {docs: "A document id was empty or syntactically invalid."}
+    }
+    variants: {
+      name: "InvalidFilterValue"
+      metadata: {docs: "A filter value could not be represented safely."}
+    }
+    variants: {
+      name: "EmptyMultiSearch"
+      metadata: {docs: "A multi-search request did not contain any searches."}
+    }
+    variants: {
+      name: "TooManyMultiSearches"
+      metadata: {docs: "A multi-search request exceeded the bounded search count."}
+    }
+    variants: {
+      name: "EmptyImportBatch"
+      metadata: {docs: "An import batch did not contain any documents."}
+    }
+    variants: {
+      name: "ImportBatchTooLarge"
+      metadata: {docs: "An import batch exceeded the supported document count."}
+    }
+  }
+  enums: {
+    name: "TypesenseUpstreamReason"
+    metadata: {
+      docs: "Stable reason for upstream HTTP status failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "AuthorizationFailed"
+      metadata: {docs: "The configured API key is missing required authorization."}
+    }
+    variants: {
+      name: "CollectionUnavailable"
+      metadata: {docs: "The requested collection was not available."}
+    }
+    variants: {
+      name: "DocumentNotFound"
+      metadata: {docs: "A requested document was not found in the collection."}
+    }
+    variants: {
+      name: "Conflict"
+      metadata: {docs: "Typesense returned a conflict for the requested mutation."}
+    }
+    variants: {
+      name: "RateLimited"
+      metadata: {docs: "Typesense rate limited the caller."}
+    }
+    variants: {
+      name: "ServiceUnavailable"
+      metadata: {docs: "Typesense returned a transient server status."}
+    }
+    variants: {
+      name: "UnexpectedStatus"
+      metadata: {docs: "Typesense returned an unmapped unsuccessful status."}
+    }
+  }
+  enums: {
+    name: "TypesenseTransportReason"
+    metadata: {
+      docs: "Stable reason for network and decoding failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "RequestFailed"
+      metadata: {docs: "The HTTP request could not be sent or completed."}
+    }
+    variants: {
+      name: "InvalidResponseBody"
+      metadata: {docs: "The response body was not valid for the expected shape."}
+    }
+    variants: {
+      name: "RequestSerializationFailed"
+      metadata: {docs: "A request document could not be serialized safely."}
+    }
+  }
+  implementations: {
+    owner: "TypesenseError"
+    operations: {
+      name: "category"
+      metadata: {
+        docs: "Returns the broad failure category for logging and metrics."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "TypesenseErrorCategory"
+    }
+  }
+  functions: {
+    name: "map_status"
+    metadata: {
+      docs: "Maps a non-success Typesense status into a typed error."
+      must_use: true
+    }
+    parameters: {
+      name: "status"
+      rust_type: "StatusCode"
+    }
+    result: "TypesenseError"
+  }
+};

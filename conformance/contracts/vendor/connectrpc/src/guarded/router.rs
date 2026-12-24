@@ -14,8 +14,7 @@ use bytes::Bytes;
 use std::future::Future;
 use std::sync::Arc;
 
-/// Unary router adapter retaining a private wiping request owner across await.
-pub struct GuardedViewHandler<F>(Arc<F>);
+include!("generated/sdk_guarded_router.rs");
 
 impl<F, Fut, V> ViewHandler<V> for GuardedViewHandler<F>
 where
@@ -61,8 +60,7 @@ where
     }
 }
 
-/// Adapt a generated unary handler without granting standard owned-view APIs.
-pub fn view_handler_fn<F, Fut, V>(f: F) -> GuardedViewHandler<F>
+fn view_handler_fn_impl<F, Fut, V>(f: F) -> GuardedViewHandler<F>
 where
     F: Fn(RequestContext, GuardedOwnedView<V>, CodecFormat) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static,
@@ -70,9 +68,6 @@ where
 {
     GuardedViewHandler(Arc::new(f))
 }
-
-/// Server-streaming router adapter with the same request ownership policy.
-pub struct GuardedStreamingHandler<F>(Arc<F>);
 
 impl<F, Fut, V, M, B> ViewStreamingHandler<V, M> for GuardedStreamingHandler<F>
 where
@@ -120,8 +115,7 @@ where
     }
 }
 
-/// Adapt generated server-streaming handlers to wiping request owners.
-pub fn view_streaming_handler_fn<F, Fut, V, M, B>(f: F) -> GuardedStreamingHandler<F>
+fn view_streaming_handler_fn_impl<F, Fut, V, M, B>(f: F) -> GuardedStreamingHandler<F>
 where
     F: Fn(RequestContext, GuardedOwnedView<V>) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static,

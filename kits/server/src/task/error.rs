@@ -3,22 +3,7 @@
 
 use thiserror::Error;
 
-/// Low-cardinality failure kinds for long-lived background tasks.
-///
-/// Apps should map richer internal failures into one of these stable kinds
-/// before returning from a managed task. This keeps task reporting safe for
-/// logs, metrics, and shutdown surfaces without leaking implementation detail.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TaskExecutionErrorKind {
-    /// A required dependency became unavailable.
-    DependencyUnavailable,
-    /// The task encountered invalid or unsupported runtime configuration.
-    InvalidConfiguration,
-    /// The task failed for an internal reason that should be investigated.
-    Internal,
-    /// A bounded operation did not complete before its deadline.
-    TimedOut,
-}
+include!("../generated/native/sdk_task_error.rs");
 
 impl TaskExecutionErrorKind {
     /// Returns the stable structured-log value for this failure kind.
@@ -30,13 +15,6 @@ impl TaskExecutionErrorKind {
             Self::TimedOut => "timed_out",
         }
     }
-}
-
-/// Typed background-task execution failure.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("background task failed")]
-pub struct TaskExecutionError {
-    kind: TaskExecutionErrorKind,
 }
 
 impl TaskExecutionError {
@@ -51,20 +29,6 @@ impl TaskExecutionError {
     }
 }
 
-/// Validation failures for bounded task-channel helpers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TaskChannelValidationErrorReason {
-    /// The value must be greater than zero.
-    MustBeGreaterThanZero,
-}
-
-/// Typed validation error for bounded task-channel helpers.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid bounded task channel capacity")]
-pub struct TaskChannelError {
-    reason: TaskChannelValidationErrorReason,
-}
-
 impl TaskChannelError {
     /// Creates a typed channel-capacity validation failure.
     pub const fn new(reason: TaskChannelValidationErrorReason) -> Self {
@@ -75,22 +39,6 @@ impl TaskChannelError {
     pub const fn reason(self) -> TaskChannelValidationErrorReason {
         self.reason
     }
-}
-
-/// Validation failures for background-task set sizing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TaskSetValidationErrorReason {
-    /// The value must be greater than zero.
-    MustBeGreaterThanZero,
-    /// The value must be less than or equal to the configured maximum.
-    MustBeLessThanOrEqualToMaximum,
-}
-
-/// Typed validation error for background-task set capacity.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid background task set capacity")]
-pub struct TaskSetError {
-    reason: TaskSetValidationErrorReason,
 }
 
 impl TaskSetError {

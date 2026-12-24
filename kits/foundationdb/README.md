@@ -2,6 +2,9 @@
 
 FoundationDB connections, tenant handles, transactions, and operator commands.
 Requires the FoundationDB 7.3 C client; CI uses 7.3.77 with API version `730`.
+On macOS the bindings search `/usr/local/lib`. For other locations, set
+`FDB_CLIENT_LIB_PATH` to the library directory (such as `/opt/homebrew/lib`) before building.
+
 FoundationDB 7.3 and foundationdb-rs label tenant support experimental. Test
 upgrades, restores, and rollback procedures before using tenants in production.
 

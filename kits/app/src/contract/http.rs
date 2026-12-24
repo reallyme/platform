@@ -1,24 +1,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Standard posture for HTTP DTOs derived from app contracts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppHttpDtoConvention {
-    /// HTTP DTOs are compatibility/adaptation DTOs mapped from canonical
-    /// proto-shaped requests/responses.
-    CompatibilityAdapter,
-}
+include!("../generated/native/app_http_dto_convention.rs");
 
-/// Host-neutral descriptor for an app-owned HTTP compatibility route.
-///
-/// API gateway and app adapters can use this descriptor to document which HTTP
-/// paths expose a contract capability without treating HTTP/JSON as the
-/// canonical internal model.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AppHttpRouteContract {
-    route_template: &'static str,
-    convention: AppHttpDtoConvention,
-}
+include!("../generated/native/app_http_route_contract.rs");
+
+include!("../generated/native/sdk_contract_http.rs");
 
 impl AppHttpRouteContract {
     /// Constructs a static HTTP route contract descriptor.

@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_connection_handler_timeout"
+  implementations: {
+    owner: "WebSocketHandlerTimeoutError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "WebSocketHandlerTimeoutErrorReason"
+    }
+  }
+  implementations: {
+    owner: "WebSocketConnectionRuntime"
+    operations: {
+      name: "with_handler_timeout"
+      receiver: "self"
+      parameters: {
+        name: "timeout"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, WebSocketHandlerTimeoutError>"
+    }
+    operations: {
+      name: "handler_timeout"
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+    }
+  }
+  enums: {
+    name: "WebSocketHandlerTimeoutErrorReason"
+    metadata: {
+      docs: "Typed reason a WebSocket handler execution deadline is invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Zero"
+      metadata: {docs: "A zero duration cannot bound handler execution."}
+    }
+    variants: {
+      name: "ExceedsMaximum"
+      metadata: {docs: "A long handler deadline defeats the connection lifetime bound."}
+    }
+  }
+  records: {
+    name: "WebSocketHandlerTimeoutError"
+    metadata: {
+      docs: "Validation error for a WebSocket handler execution deadline."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "invalid websocket handler timeout: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "WebSocketHandlerTimeoutErrorReason"
+    }
+  }
+};

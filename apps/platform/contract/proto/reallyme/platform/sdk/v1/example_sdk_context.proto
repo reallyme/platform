@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_context"
+  aliases: {
+    name: "ExampleAppState"
+    metadata: {docs: "Host-neutral example app state."}
+    rust_type: "StandardAppState<ExampleAppConfig>"
+  }
+  aliases: {
+    name: "ExampleAppCore"
+    metadata: {docs: "Host-neutral example app core."}
+    rust_type: "StandardAppCore<ExampleAppState>"
+  }
+  aliases: {
+    name: "ExampleAppContext"
+    metadata: {docs: "Shared app context used by all example app transport adapters."}
+    rust_type: "StandardAppContext<ExampleAppCore, ExamplePorts>"
+  }
+  functions: {
+    name: "new_context"
+    metadata: {docs: "Constructs app context from validated app config and typed ports."}
+    parameters: {
+      name: "config"
+      rust_type: "ExampleAppConfig"
+    }
+    parameters: {
+      name: "ports"
+      rust_type: "ExamplePorts"
+    }
+    result: "ExampleAppContext"
+  }
+  functions: {
+    name: "context_from_config_document"
+    metadata: {docs: "Constructs context from a validated standard app JSONC config document."}
+    parameters: {
+      name: "document"
+      rust_type: "&ExampleAppConfigDocument"
+    }
+    parameters: {
+      name: "ports"
+      rust_type: "ExamplePorts"
+    }
+    result: "ExampleAppContext"
+  }
+};

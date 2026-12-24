@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/mcp_router.proto",
+  "root": "kits/mcp/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/mcp/src/headers.rs",
+      "declaration": "impl McpEndpointPolicy { #[must_use] pub fn with_invalid_tool_arguments(mut self, handler: impl Fn(&Parts, &str) -> Option<CallToolResult> + Send + Sync + 'static) -> Self {} }",
+      "guard": "#[cfg(feature = \"native\")]",
+      "probe": "use ::axum::http::request::Parts;\nuse ::rmcp::model::CallToolResult;\nfn verify(receiver: McpEndpointPolicy, handler: impl Fn(&Parts, &str) -> Option<CallToolResult> + Send + Sync + 'static) -> McpEndpointPolicy { McpEndpointPolicy::with_invalid_tool_arguments(receiver, handler) }\n"
+    },
+    {
+      "source": "kits/mcp/src/router.rs",
+      "declaration": "pub fn stateless_mcp_router<H>(path: &AppHttpMountPath, policy: McpEndpointPolicy, handler: H) -> Router where H: ServerHandler + Clone + Send + Sync + 'static, {}",
+      "guard": "#[cfg(feature = \"native\")]",
+      "probe": "use ::axum::Router;\nuse ::rmcp::ServerHandler;\nfn verify<H>(path: &AppHttpMountPath, policy: McpEndpointPolicy, handler: H) -> Router where H: ServerHandler + Clone + Send + Sync + 'static, { stateless_mcp_router(path, policy, handler) }\n"
+    },
+    {
+      "source": "kits/mcp/src/router.rs",
+      "declaration": "pub fn stateful_mcp_router<H, M>(path: &AppHttpMountPath, policy: McpEndpointPolicy, handler: H, sessions: Arc<M>, config: StreamableHttpServerConfig) -> Router where H: ServerHandler + Clone + Send + Sync + 'static, M: SessionManager, {}",
+      "guard": "#[cfg(feature = \"native\")]",
+      "probe": "use ::std::sync::Arc;\nuse ::axum::Router;\nuse ::rmcp::ServerHandler;\nuse ::rmcp::transport::streamable_http_server::StreamableHttpServerConfig;\nuse ::rmcp::transport::streamable_http_server::session::SessionManager;\nfn verify<H, M>(path: &AppHttpMountPath, policy: McpEndpointPolicy, handler: H, sessions: Arc<M>, config: StreamableHttpServerConfig) -> Router where H: ServerHandler + Clone + Send + Sync + 'static, M: SessionManager, { stateful_mcp_router(path, policy, handler, sessions, config) }\n"
+    }
+  ]
+}

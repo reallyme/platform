@@ -9,13 +9,7 @@ use super::error::{AuthnError, PrincipalIdValidationErrorReason};
 
 const MAXIMUM_PRINCIPAL_ID_LENGTH: usize = 128;
 
-/// Strongly typed principal identifier.
-///
-/// Principal IDs are intentionally not raw `String` values in public APIs.
-/// This keeps authentication/authorization boundaries explicit and avoids
-/// accidental mixing with unrelated string identifiers.
-#[derive(Clone, PartialEq, Eq, Hash, ZeroizeOnDrop)]
-pub struct PrincipalId(String);
+include!("../generated/native/sdk_authn_principal.rs");
 
 impl PrincipalId {
     /// Constructs a validated principal identifier.
@@ -58,23 +52,6 @@ impl fmt::Debug for PrincipalId {
     }
 }
 
-/// Generic authenticated principal kinds supported by the infrastructure
-/// layer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PrincipalKind {
-    /// End-user principal.
-    User,
-    /// Service or workload principal.
-    Service,
-}
-
-/// Authenticated principal resolved by a successful authenticator.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AuthenticatedPrincipal {
-    principal_id: PrincipalId,
-    kind: PrincipalKind,
-}
-
 // The identifier wipes on field drop. The principal kind only records the caller category.
 impl ZeroizeOnDrop for AuthenticatedPrincipal {}
 
@@ -93,15 +70,6 @@ impl AuthenticatedPrincipal {
     pub const fn kind(&self) -> PrincipalKind {
         self.kind
     }
-}
-
-/// Explicit caller identity used at transport or service boundaries.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Principal {
-    /// Explicit anonymous caller.
-    Anonymous,
-    /// Authenticated caller.
-    Authenticated(AuthenticatedPrincipal),
 }
 
 impl ZeroizeOnDrop for Principal {}

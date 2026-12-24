@@ -33,25 +33,26 @@ class LocalDependencyTests(unittest.TestCase):
 
 
 class ReallyMeDependencyTests(unittest.TestCase):
-    def dependencies(self, requirement="0.5.3"):
+    def dependencies(self, requirement="0.6.1"):
         return {"reallyme-crypto": {
             "version": requirement, "default-features": False,
             "features": sorted(MODULE.CRYPTO_FEATURES),
         }}
 
     def test_compatible_patches_are_allowed_without_adding_unused_libraries(self):
-        for requirement in ["0.5.3", "^0.5.3", "0.5.12", "^0.5.99"]:
+        for requirement in ["0.6.1", "^0.6.1", "0.6.12", "^0.6.99"]:
             self.assertFalse(MODULE.check_dependencies(self.dependencies(requirement)))
 
     def test_exact_old_and_cross_series_ranges_are_rejected(self):
-        for requirement in ["=0.5.3", "0.5.2", "0.6.0", "*", ">=0.5.3", "0.5", "0.4.7"]:
+        for requirement in ["=0.6.1", "0.6.0", "0.7.0", "*", ">=0.6.1", "0.6", "0.5.7"]:
             self.assertTrue(MODULE.check_dependencies(self.dependencies(requirement)))
 
     def test_optional_library_floors_apply_when_declared(self):
         for name, valid, invalid in [
-            ("reallyme-codec", "0.4.7", "0.4.6"),
-            ("reallyme-cose", "0.5.2", "0.5.1"),
-            ("reallyme-jose", "0.8.2", "0.8.1"),
+            ("reallyme-codec", "^0.5.2", "^0.5.1"),
+            ("reallyme-codec-proto", "^0.5.2", "^0.5.1"),
+            ("reallyme-cose", "0.6.1", "0.6.0"),
+            ("reallyme-jose", "0.10.1", "0.10.0"),
         ]:
             dependencies = self.dependencies()
             dependencies[name] = {"version": valid, "default-features": False}
@@ -61,20 +62,20 @@ class ReallyMeDependencyTests(unittest.TestCase):
 
     def test_indirect_components_cannot_regress_below_the_requested_floor(self):
         valid = [
-            {"name": "reallyme-codec-pem", "version": "0.4.7+build.1"},
-            {"name": "reallyme-cose-proto", "version": "0.5.2"},
-            {"name": "reallyme-crypto-core", "version": "0.5.3"},
-            {"name": "reallyme-jose", "version": "0.8.2"},
+            {"name": "reallyme-codec-pem", "version": "0.5.2+build.1"},
+            {"name": "reallyme-cose-proto", "version": "0.6.1"},
+            {"name": "reallyme-crypto-core", "version": "0.6.1"},
+            {"name": "reallyme-jose", "version": "0.10.1"},
         ]
         self.assertFalse(MODULE.check_lockfile(valid))
         for name, version in [
-            ("reallyme-codec-pem", "0.4.6"),
-            ("reallyme-codec-pem", "0.5.0"),
-            ("reallyme-codec-pem", "0.4.8-rc.1"),
-            ("reallyme-codec-pem", "0.4.7+invalid..metadata"),
-            ("reallyme-cose-proto", "0.5.1"),
-            ("reallyme-crypto-core", "0.5.2"),
-            ("reallyme-jose", "0.8.1"),
+            ("reallyme-codec-pem", "0.5.1"),
+            ("reallyme-codec-pem", "0.6.0"),
+            ("reallyme-codec-pem", "0.5.3-rc.1"),
+            ("reallyme-codec-pem", "0.5.2+invalid..metadata"),
+            ("reallyme-cose-proto", "0.6.0"),
+            ("reallyme-crypto-core", "0.6.0"),
+            ("reallyme-jose", "0.10.0"),
         ]:
             with self.subTest(name=name, version=version):
                 self.assertTrue(MODULE.check_lockfile([{"name": name, "version": version}]))
@@ -102,17 +103,17 @@ class ReallyMeDependencyTests(unittest.TestCase):
         self.assertFalse(MODULE.check_member_crypto({"reallyme-crypto": dependency}))
         for field, value in [
             ("features", ["slh-dsa"]), ("features", ["dispatch"]),
-            ("version", "0.5.3"), ("default-features", True), ("workspace", False),
+            ("version", "0.6.1"), ("default-features", True), ("workspace", False),
         ]:
             changed = dict(dependency, **{field: value})
             self.assertTrue(MODULE.check_member_crypto({"reallyme-crypto": changed}))
         self.assertTrue(MODULE.check_member_crypto({
-            "crypto": {"package": "reallyme-crypto", "version": "0.5.3"}
+            "crypto": {"package": "reallyme-crypto", "version": "0.6.1"}
         }))
-        split = {"reallyme-crypto-slh-dsa": {"version": "0.5.3"}}
+        split = {"reallyme-crypto-slh-dsa": {"version": "0.6.1"}}
         self.assertTrue(MODULE.check_member_crypto(split))
         self.assertTrue(MODULE.check_dependencies(self.dependencies() | split))
-        alias = {"crypto": {"package": "reallyme-crypto", "version": "0.5.3"}}
+        alias = {"crypto": {"package": "reallyme-crypto", "version": "0.6.1"}}
         self.assertTrue(MODULE.check_dependencies(self.dependencies() | alias))
 
 

@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_authz_decision"
+  implementations: {
+    owner: "AuthorizationDenied"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "AuthorizationDenyReason"
+    }
+  }
+  implementations: {
+    owner: "AuthorizationDecision"
+    operations: {
+      name: "require_allow"
+      constant: true
+      receiver: "self"
+      result: "Result<(), AuthorizationDenied>"
+    }
+  }
+  enums: {
+    name: "AuthorizationDenyReason"
+    metadata: {
+      docs: "Generic authorization denial reasons."
+      docs: ""
+      docs: "This enum remains intentionally infrastructure-oriented. Product-specific"
+      docs: "permissions, roles, and policy explanations belong in domain or service"
+      docs: "crates, not in the shared server kit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "AnonymousNotAllowed"
+      metadata: {docs: "Anonymous callers are not permitted for this authorization boundary."}
+    }
+    variants: {
+      name: "InsufficientPermissions"
+      metadata: {docs: "The principal lacks the required permission or scope."}
+    }
+    variants: {
+      name: "PolicyDenied"
+      metadata: {docs: "A generic policy evaluation denied the action."}
+    }
+  }
+  records: {
+    name: "AuthorizationDenied"
+    metadata: {
+      docs: "Typed result of enforcing a denied authorization decision."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "thiserror::Error"
+      error: "authorization denied"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "AuthorizationDenyReason"
+    }
+  }
+  enums: {
+    name: "AuthorizationDecision"
+    metadata: {
+      must_use_reason: "authorization decisions must be enforced or explicitly discarded"
+      docs: "Authorization outcome."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Allow"
+      metadata: {docs: "The action is permitted."}
+    }
+    variants: {
+      name: "Deny"
+      metadata: {docs: "The action is denied for the provided reason."}
+      fields: {rust_type: "AuthorizationDenyReason"}
+    }
+  }
+};

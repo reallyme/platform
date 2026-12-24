@@ -12,10 +12,14 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_READINESS_CI_CARGO_LOCK_SHA256: ${{ vars.RELEASE_READINESS_CI_CARGO_LOCK_SHA256 }}
+
 jobs:
   policy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Allow cold generator builds and the complete native and Wasm feature matrix.
+    timeout-minutes: 180
     outputs:
       verified_sha: ${{ steps.verified.outputs.sha }}
     steps:
@@ -28,7 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: 3edce0607c739b806d6c3167a2ef11a6213bcb15
           path: .release-readiness
           persist-credentials: false
 
@@ -61,6 +65,12 @@ jobs:
 
       - name: Install pinned Worker build tool
         run: cargo install wasm-bindgen-cli --version '=0.2.130' --locked
+
+      - name: Prepare isolated generators and offline compiler inputs
+        run: |
+          npm ci --prefix .release-readiness --ignore-scripts --no-audit --no-fund
+          cargo fetch --locked
+          bash .release-readiness/.github/actions/prepare-readiness/prepare.sh
 
       - name: Run release readiness checks
         env:

@@ -70,6 +70,8 @@ impl TenantTransactionOperationClass {
     }
 }
 
+include!("../generated/native/sdk_fdb_tenant.rs");
+
 /// FoundationDbTenantName-scoped FoundationDB handle.
 ///
 /// Construct via [`crate::FdbContext::open_tenant`]. Transactions opened from this

@@ -1,0 +1,87 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_metrics_names"
+  implementations: {
+    owner: "MetricName"
+    operations: {
+      name: "as_str"
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  enums: {
+    name: "MetricName"
+    metadata: {
+      docs: "Stable observability metric names used by the server kit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HttpRequestCount"
+      metadata: {docs: "Total completed HTTP requests."}
+    }
+    variants: {
+      name: "HttpRequestDurationSeconds"
+      metadata: {docs: "HTTP request duration in seconds."}
+    }
+    variants: {
+      name: "HttpErrorCount"
+      metadata: {docs: "Total HTTP requests treated as errors."}
+    }
+    variants: {
+      name: "HttpRejectedCount"
+      metadata: {docs: "Total HTTP requests rejected before handler execution."}
+    }
+    variants: {
+      name: "HttpRateLimitDecisionCount"
+      metadata: {docs: "Total HTTP per-tier rate-limit decisions."}
+    }
+    variants: {
+      name: "RuntimeQueueSaturationCount"
+      metadata: {docs: "Total bounded runtime queue saturation events."}
+    }
+    variants: {
+      name: "RuntimeAppStartupFailureCount"
+      metadata: {docs: "Total runtime app startup-check failures."}
+    }
+    variants: {
+      name: "RuntimeAppCleanupFailureCount"
+      metadata: {docs: "Total runtime app cleanup failures or timeouts."}
+    }
+    variants: {
+      name: "StartupInfo"
+      metadata: {docs: "Static startup/build information gauge."}
+    }
+    variants: {
+      name: "ReadinessState"
+      metadata: {docs: "Current readiness state gauge."}
+    }
+    variants: {
+      name: "RuntimePhase"
+      metadata: {docs: "Current runtime lifecycle phase gauge."}
+    }
+    variants: {
+      name: "ServiceDiscoveryResolveCount"
+      metadata: {docs: "Total service discovery resolution attempts."}
+    }
+    variants: {
+      name: "RateLimitBucketsLive"
+      metadata: {docs: "Live in-memory rate-limit buckets by listener."}
+    }
+    variants: {
+      name: "RateLimitMutexPoisoned"
+      metadata: {docs: "Total rate-limit registry mutex poison recoveries."}
+    }
+  }
+};

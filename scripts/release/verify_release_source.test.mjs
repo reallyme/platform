@@ -39,7 +39,8 @@ function releaseSourceRunner({ dirty = false, releaseSha }) {
     }
     if (command === "cargo" && arguments_[0] === "metadata") {
       return JSON.stringify({
-        packages: packages().map((pkg) => ({ ...pkg, publish: ["crates-io"] })),
+        target_directory: "/workspace/target",
+        packages: packages().map((pkg) => ({ ...pkg, publish: ["crates-io"], dependencies: [] })),
       });
     }
     throw new Error("unexpected fixture command");

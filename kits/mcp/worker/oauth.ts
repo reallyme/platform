@@ -14,6 +14,14 @@ import {
   TokenIntrospectionSchema,
 } from './src/generated/reallyme/platform/mcp/v1/oauth_pb.ts';
 
+import {
+  type Decision,
+  type McpOAuthGate,
+  type McpOAuthTransport,
+  mcpResourceMetadataPath,
+  type Rejection,
+} from './src/generated/worker_api.ts';
+
 const maximumTokenBytes = 4096;
 const maximumResponseBytes = 8192;
 const maximumClientSecretBytes = 512;
@@ -30,19 +38,6 @@ const configuration = z.strictObject({
   clientId: slug,
   clientSecret: z.string().min(1).max(maximumClientSecretBytes),
 });
-
-type Subject = z.infer<typeof subject>;
-type Rejection = 'unauthenticated' | 'insufficient_scope' | 'origin_rejected' | 'unavailable';
-type Decision = Readonly<{ status: 'granted'; subject: Subject }> | Readonly<{ status: Rejection }>;
-
-export const mcpResourceMetadataPath = '/.well-known/oauth-protected-resource/mcp';
-export type McpOAuthTransport = (request: Request) => Promise<Response>;
-
-export interface McpOAuthGate {
-  metadata(request: Request): Response;
-  authorize(request: Request): Promise<Decision>;
-  reject(status: Rejection): Response;
-}
 
 function resourceUrl(raw: string, path: string): URL | undefined {
   const url = new URL(raw);

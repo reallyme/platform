@@ -3,21 +3,12 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::error::{AppKitError, AppKitField};
 use crate::name_validator::{NameValidation, validate_name};
 
 const MAX_PERMISSION_NAME_BYTES: usize = 128;
 
-/// Validated host-neutral app permission name.
-///
-/// App-kit intentionally does not define product permissions. App crates and
-/// domain crates own concrete permission catalogs; this type only gives those
-/// catalogs a stable, low-cardinality, non-stringly representation that can be
-/// shared by host adapters.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct AppPermissionName(String);
+include!("../generated/native/sdk_auth_permission.rs");
 
 impl AppPermissionName {
     /// Constructs a validated app permission name.
@@ -47,38 +38,7 @@ impl fmt::Debug for AppPermissionName {
     }
 }
 
-impl Serialize for AppPermissionName {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for AppPermissionName {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
-
-/// Host-neutral app permission.
-///
-/// This is a generic wrapper, not an authorization policy. Concrete policy
-/// decisions stay in app crates or domain crates so app-kit can remain reusable
-/// across server and Worker hosts.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppPermission",
-    try_from = "crate::app_contract::AppPermission"
-)]
-pub struct AppPermission {
-    name: AppPermissionName,
-}
+include!("../generated/native/app_permission_name.rs");
 
 impl AppPermission {
     /// Constructs a permission from a validated permission name.

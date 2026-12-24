@@ -24,3 +24,6 @@ pub mod connect;
 #[allow(missing_docs)]
 #[path = "generated/buffa/mod.rs"]
 pub mod proto;
+
+// The host types referenced by these signatures resolve in the implementing app.
+include!("generated/native/sdk_app_bindings.rs");

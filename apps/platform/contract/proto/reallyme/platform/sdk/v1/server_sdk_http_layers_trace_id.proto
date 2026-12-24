@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_layers_trace_id"
+  functions: {
+    name: "trace_id_layer"
+    result: "TraceIdLayer"
+  }
+  records: {
+    name: "TraceIdLayer"
+    metadata: {
+      docs: "Layer that validates or replaces the trace ID."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Default"
+    }
+  }
+};

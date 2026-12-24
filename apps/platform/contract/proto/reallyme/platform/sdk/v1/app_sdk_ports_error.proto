@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_ports_error"
+  implementations: {
+    owner: "AppPortError"
+    operations: {
+      name: "as_metric_label"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  enums: {
+    name: "AppPortError"
+    metadata: {
+      docs: "Generic host-neutral app port error."
+      docs: ""
+      docs: "Provider-specific failures belong to the app or adapter that owns the"
+      docs: "provider. This boundary exposes only stable, low-cardinality classes."
+      non_exhaustive: true
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Unconfigured"
+      metadata: {
+        docs: "The port was intentionally left unconfigured."
+        error: "app port is unconfigured"
+      }
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {
+        docs: "The port operation timed out before completion."
+        error: "app port operation timed out"
+      }
+    }
+    variants: {
+      name: "Unavailable"
+      metadata: {
+        docs: "The remote downstream port was unavailable."
+        error: "app downstream port unavailable"
+      }
+    }
+    variants: {
+      name: "ProtocolViolation"
+      metadata: {
+        docs: "The downstream response violated the expected contract."
+        error: "app port protocol violation"
+      }
+    }
+    variants: {
+      name: "NotImplemented"
+      metadata: {
+        docs: "The requested downstream operation is not implemented."
+        error: "app port operation not implemented"
+      }
+    }
+  }
+  aliases: {
+    name: "AppPortErrorKind"
+    metadata: {
+      docs: "Backward-compatible alias for call sites that were binding a separate error-kind"
+      docs: "type. Prefer [`AppPortError`] with [`AppPortError::as_metric_label()`]."
+    }
+    rust_type: "AppPortError"
+  }
+};

@@ -3,7 +3,7 @@
 
 const MAX_BODY_FRAMES = 65_536;
 
-export type BodyRead =
+type BodyRead =
   | Readonly<{ status: 'read'; length: number }>
   | Readonly<{ status: 'size' | 'frames' | 'timeout' | 'cancelled' | 'json' }>;
 

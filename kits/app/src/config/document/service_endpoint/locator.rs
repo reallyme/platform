@@ -9,12 +9,7 @@ use super::{
     MAX_LOCATOR_TAGS,
 };
 
-/// Validated service locator.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AppServiceLocator {
-    /// Tailscale service locator.
-    Tailscale(TailscaleServiceLocator),
-}
+include!("../../../generated/native/sdk_config_document_service_endpoint_locator.rs");
 
 impl AppServiceLocator {
     /// Builds a validated service locator from a raw config document.
@@ -46,13 +41,6 @@ impl AppServiceLocator {
     }
 }
 
-/// Supported service-locator providers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppServiceLocatorProvider {
-    /// Tailscale Services MagicDNS.
-    Tailscale,
-}
-
 impl AppServiceLocatorProvider {
     /// Returns the stable provider token.
     pub const fn as_str(self) -> &'static str {
@@ -60,15 +48,6 @@ impl AppServiceLocatorProvider {
             Self::Tailscale => "tailscale_service",
         }
     }
-}
-
-/// Tailscale Service locator selector.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TailscaleServiceLocator {
-    service: String,
-    tags: Vec<String>,
-    port: Option<u16>,
-    scheme: Option<AppServiceEndpointScheme>,
 }
 
 impl TailscaleServiceLocator {
@@ -120,13 +99,6 @@ impl TailscaleServiceLocator {
     pub const fn scheme(&self) -> Option<AppServiceEndpointScheme> {
         self.scheme
     }
-}
-
-/// Supported URL schemes for Tailscale Service endpoints.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppServiceEndpointScheme {
-    /// HTTPS over the tailnet.
-    Https,
 }
 
 impl AppServiceEndpointScheme {

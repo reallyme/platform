@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_keys_error"
+  enums: {
+    name: "KeyLabelError"
+    metadata: {
+      docs: "Stable key-label validation failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {
+        docs: "Key labels must contain at least one byte."
+        error: "key label is empty"
+      }
+    }
+    variants: {
+      name: "TooLong"
+      metadata: {
+        docs: "Key labels exceeded the bounded length policy."
+        error: "key label is too long"
+      }
+    }
+    variants: {
+      name: "InvalidByte"
+      metadata: {
+        docs: "Key labels contained a byte outside the allowlist."
+        error: "key label contains an invalid byte"
+      }
+    }
+  }
+};

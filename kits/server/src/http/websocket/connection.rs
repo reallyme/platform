@@ -58,6 +58,8 @@ pub use model::{
 };
 use protocol_close::websocket_protocol_close_reason;
 
+include!("../../generated/native/sdk_http_websocket_connection.rs");
+
 /// Runtime-owned infrastructure configuration for one managed WebSocket
 /// connection.
 ///

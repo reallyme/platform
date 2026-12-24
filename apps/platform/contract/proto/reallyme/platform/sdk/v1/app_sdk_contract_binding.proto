@@ -1,0 +1,141 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_contract_binding"
+  implementations: {
+    owner: "AppDependencyBindingKey"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "source_app"
+        rust_type: "AppName"
+      }
+      parameters: {
+        name: "port_name"
+        rust_type: "AppPortName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "parse"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<Self, AppKitError>"
+    }
+    operations: {
+      name: "source_app"
+      constant: true
+      receiver: "&self"
+      result: "&AppName"
+    }
+    operations: {
+      name: "port_name"
+      constant: true
+      receiver: "&self"
+      result: "&AppPortName"
+    }
+  }
+  implementations: {
+    owner: "AppDependencyBinding"
+    operations: {
+      name: "in_process"
+      constant: true
+      parameters: {
+        name: "key"
+        rust_type: "AppDependencyBindingKey"
+      }
+      parameters: {
+        name: "target_app"
+        rust_type: "AppName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "remote_connect"
+      constant: true
+      parameters: {
+        name: "key"
+        rust_type: "AppDependencyBindingKey"
+      }
+      parameters: {
+        name: "base_url"
+        rust_type: "AppDownstreamBaseUrl"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "key"
+      constant: true
+      receiver: "&self"
+      result: "&AppDependencyBindingKey"
+    }
+    operations: {
+      name: "target"
+      constant: true
+      receiver: "&self"
+      result: "&AppDependencyBindingTarget"
+    }
+    operations: {
+      name: "mode"
+      constant: true
+      receiver: "&self"
+      result: "AppDependencyBindingMode"
+    }
+  }
+  enums: {
+    name: "AppDependencyBindingTarget"
+    metadata: {
+      docs: "Validated target for a dependency binding."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InProcess"
+      metadata: {docs: "In-process target app."}
+      fields: {
+        name: "target_app"
+        rust_type: "AppName"
+        metadata: {docs: "Enabled app that implements the downstream port in the same process."}
+      }
+    }
+    variants: {
+      name: "RemoteConnect"
+      metadata: {docs: "Remote Connect endpoint."}
+      fields: {
+        name: "base_url"
+        rust_type: "AppDownstreamBaseUrl"
+        metadata: {docs: "Base URL for the remote Connect endpoint."}
+      }
+    }
+  }
+  records: {
+    name: "AppDependencyBinding"
+    metadata: {
+      docs: "Validated host-level app dependency binding."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "key"
+      rust_type: "AppDependencyBindingKey"
+    }
+    fields: {
+      name: "target"
+      rust_type: "AppDependencyBindingTarget"
+    }
+  }
+};

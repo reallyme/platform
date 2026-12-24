@@ -33,7 +33,7 @@ pub(super) enum OutboundWebSocketEvent {
 /// Each route should clone one limiter into all accepted connections so active
 /// connection count is bounded across that route. The permit is held for the
 /// full connection runtime and dropped automatically when the connection ends.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct WebSocketConnectionLimiter {
     semaphore: Arc<Semaphore>,
     source_counts: Arc<Mutex<HashMap<WebSocketSource, usize>>>,
@@ -41,7 +41,7 @@ pub struct WebSocketConnectionLimiter {
 
 const MAX_CONNECTIONS_PER_SOURCE: usize = 64;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum WebSocketSource {
     Ip(IpAddr),
 }
@@ -61,6 +61,16 @@ impl WebSocketSource {
             },
             None => None,
         }
+    }
+}
+
+impl fmt::Debug for WebSocketConnectionLimiter {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Formatting must never acquire the admission lock or enumerate client networks.
+        formatter
+            .debug_struct("WebSocketConnectionLimiter")
+            .field("available_permits", &self.semaphore.available_permits())
+            .finish_non_exhaustive()
     }
 }
 
@@ -114,11 +124,16 @@ impl WebSocketConnectionLimiter {
 }
 
 /// Permit held while one WebSocket connection is active.
-#[derive(Debug)]
 pub struct WebSocketConnectionPermit {
     _global_permit: OwnedSemaphorePermit,
     source_counts: Arc<Mutex<HashMap<WebSocketSource, usize>>>,
     source: Option<WebSocketSource>,
+}
+
+impl fmt::Debug for WebSocketConnectionPermit {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("WebSocketConnectionPermit([REDACTED])")
+    }
 }
 
 impl WebSocketConnectionPermit {
@@ -141,10 +156,6 @@ impl Drop for WebSocketConnectionPermit {
     }
 }
 
-/// Typed identifier for one accepted WebSocket connection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ConnectionId(Uuid);
-
 impl ConnectionId {
     /// Creates a fresh connection identifier.
     pub fn generate() -> Self {
@@ -163,13 +174,10 @@ impl fmt::Display for ConnectionId {
     }
 }
 
-/// Stable connection context attached to one WebSocket session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WebSocketConnectionContext {
-    connection_id: ConnectionId,
-    request_id: Option<RequestId>,
-    trace_id: Option<TraceId>,
-    source_ip: Option<IpAddr>,
+impl fmt::Debug for WebSocketConnectionContext {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("WebSocketConnectionContext([REDACTED])")
+    }
 }
 
 impl WebSocketConnectionContext {
@@ -210,17 +218,7 @@ impl WebSocketConnectionContext {
     }
 }
 
-/// Application-level inbound WebSocket message delivered to a service handler.
-///
-/// Ping, pong, and close control frames are handled by the infrastructure
-/// runtime and are not surfaced to service handlers.
-#[derive(Clone, PartialEq, Eq)]
-pub enum WebSocketApplicationMessage {
-    /// UTF-8 text payload.
-    Text(Utf8Bytes),
-    /// Binary payload.
-    Binary(Bytes),
-}
+include!("../../../generated/native/sdk_http_websocket_connection_model.rs");
 
 impl fmt::Debug for WebSocketApplicationMessage {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -248,15 +246,6 @@ impl WebSocketApplicationMessage {
             Self::Binary(binary) => WebSocketApplicationMessageOwned::Binary(binary.to_vec()),
         }
     }
-}
-
-/// Owned representation for handlers that need concrete, detached payload buffers.
-#[derive(Clone, PartialEq, Eq)]
-pub enum WebSocketApplicationMessageOwned {
-    /// UTF-8 text payload.
-    Text(String),
-    /// Binary payload.
-    Binary(Vec<u8>),
 }
 
 impl fmt::Debug for WebSocketApplicationMessageOwned {
@@ -294,28 +283,6 @@ impl WebSocketApplicationMessageOwned {
     }
 }
 
-/// Handler-directed control flow after processing one inbound message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WebSocketHandlerAction {
-    /// Keep the connection open.
-    Continue,
-    /// Close the connection with the provided close reason.
-    Close(WebSocketCloseReason),
-}
-
-/// Final low-cardinality outcome of a WebSocket connection runtime.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WebSocketConnectionOutcome {
-    /// The peer closed the socket.
-    PeerClosed,
-    /// The server closed the socket intentionally.
-    ServerClosed(WebSocketCloseReason),
-    /// The handler failed internally and the socket was closed safely.
-    HandlerError,
-    /// The transport failed unexpectedly.
-    TransportError,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ApplicationMessageOutcome {
     Continue,
@@ -350,9 +317,5 @@ pub trait WebSocketConnectionHooks: Send + Sync + 'static {
     fn on_close(&self, _context: WebSocketConnectionContext, _outcome: WebSocketConnectionOutcome) {
     }
 }
-
-/// No-op lifecycle hooks for callers that do not need notifications.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct NoopWebSocketConnectionHooks;
 
 impl WebSocketConnectionHooks for NoopWebSocketConnectionHooks {}

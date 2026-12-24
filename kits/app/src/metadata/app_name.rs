@@ -3,16 +3,12 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::error::{AppKitError, AppKitField};
 use crate::name_validator::{NameValidation, validate_name};
 
 const MAX_APP_NAME_BYTES: usize = 63;
 
-/// Validated logical app name.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct AppName(String);
+include!("../generated/native/sdk_metadata_app_name.rs");
 
 impl AppName {
     /// Constructs a validated app name.
@@ -35,24 +31,7 @@ impl fmt::Debug for AppName {
     }
 }
 
-impl Serialize for AppName {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for AppName {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
+include!("../generated/native/app_name.rs");
 
 pub(crate) fn validate_dns_label(value: &str, field: AppKitField) -> Result<(), AppKitError> {
     let rules = NameValidation::new(b"-", b"-", MAX_APP_NAME_BYTES, false);

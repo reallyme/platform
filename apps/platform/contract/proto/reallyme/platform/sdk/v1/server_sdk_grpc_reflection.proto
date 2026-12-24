@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_reflection"
+  implementations: {
+    owner: "ReflectionServiceBuilder"
+    operations: {
+      name: "register_encoded_file_descriptor_set"
+      receiver: "self"
+      parameters: {
+        name: "descriptor"
+        rust_type: "&'static [u8]"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "GrpcReflectionMode"
+    operations: {
+      name: "enabled_for"
+      receiver: "self"
+      parameters: {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+      }
+      result: "Result<bool, GrpcReflectionError>"
+    }
+  }
+  functions: {
+    name: "reflection_builder"
+    parameters: {
+      name: "mode"
+      rust_type: "GrpcReflectionMode"
+    }
+    parameters: {
+      name: "service_environment"
+      rust_type: "ServiceEnvironment"
+    }
+    result: "Result<Option<ReflectionServiceBuilder>, GrpcReflectionError>"
+  }
+  enums: {
+    name: "GrpcReflectionMode"
+    metadata: {
+      docs: "gRPC reflection exposure mode."
+      docs: ""
+      docs: "Reflection is useful during local development, but it exposes service and"
+      docs: "message metadata that can materially help an attacker enumerate an API"
+      docs: "surface. Server-kit therefore rejects reflection in staging and production"
+      docs: "even if a caller asks for it explicitly."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Default"
+    }
+    variants: {
+      name: "Disabled"
+      metadata: {
+        docs: "Reflection is disabled."
+        default_variant: true
+      }
+    }
+    variants: {
+      name: "DevelopmentOnly"
+      metadata: {docs: "Reflection is only allowed in local/development environments."}
+    }
+  }
+};

@@ -5,8 +5,8 @@ client library. Contract and Worker checks also require Node 26, pnpm 12.25.1,
 Buf 1.76.0, Python 3.11 or newer, Ripgrep, jq, and these Cargo tools:
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.5' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.5' --locked
 cargo install connectrpc-codegen --version '=0.9.0' --locked
 cargo install wasm-bindgen-cli --version '=0.2.130' --locked
 rustup target add wasm32-unknown-unknown

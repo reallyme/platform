@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_policy"
+  records: {
+    name: "GrpcPolicy"
+    metadata: {
+      docs: "Native gRPC policy bundle enforced before app handlers run."
+      derives: "Clone"
+    }
+    fields: {
+      name: "listener_name"
+      rust_type: "Arc<str>"
+    }
+    fields: {
+      name: "max_timeout"
+      rust_type: "Option<GrpcTimeout>"
+    }
+    fields: {
+      name: "deadline_required"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "method_policies"
+      rust_type: "Arc<Vec<GrpcMethodPolicy>>"
+    }
+    fields: {
+      name: "rate_limit_registry"
+      rust_type: "Arc<RateLimitRegistry>"
+    }
+    fields: {
+      name: "trusted_proxy_headers"
+      rust_type: "TrustedProxyHeaders"
+    }
+    fields: {
+      name: "admission"
+      rust_type: "GrpcAdmission"
+    }
+  }
+};

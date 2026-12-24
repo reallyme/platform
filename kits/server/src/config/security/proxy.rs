@@ -8,16 +8,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use super::invalid_host_authority;
 use crate::config::{ConfigError, ConfigValidationErrorReason};
 
-/// Trusted external-origin normalization posture for proxy-fronted deployments.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ExternalOriginPolicyConfig {
-    header_family: TrustedProxyHeaderFamily,
-    trusted_forwarded_host: bool,
-    trusted_forwarded_proto: bool,
-    require_https_external_scheme: bool,
-    strict_forwarded_header_consistency: bool,
-    strip_raw_proxy_headers: bool,
-}
+include!("../../generated/documents/external_origin_policy_config.rs");
+
+include!("../../generated/native/sdk_config_security_proxy.rs");
 
 impl ExternalOriginPolicyConfig {
     /// Returns the fail-closed metadata posture.
@@ -87,30 +80,6 @@ impl ExternalOriginPolicyConfig {
     }
 }
 
-/// Header family that an ingress must overwrite before forwarding requests.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrustedProxyHeaderFamily {
-    /// Standardized `Forwarded` header.
-    Forwarded,
-    /// `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`, and port.
-    XForwarded,
-}
-
-/// Backward-compatible alias for trusted proxy metadata normalization posture.
-pub type TrustedProxyRequestMetadataConfig = ExternalOriginPolicyConfig;
-
-/// Trusted proxy header handling policy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TrustedProxyHeaders {
-    /// Strip forwarded/proxy identity headers before app handlers observe the request.
-    IgnoreAll,
-    /// Trust forwarded/proxy identity headers only for configured peer ranges.
-    ///
-    /// This should only be used when the server process is reachable solely
-    /// through a trusted ingress that overwrites these headers.
-    TrustConfiguredProxies(Vec<TrustedProxyRange>),
-}
-
 impl TrustedProxyHeaders {
     /// Returns the fail-closed default.
     pub const fn ignore_all() -> Self {
@@ -137,13 +106,6 @@ impl TrustedProxyHeaders {
             }
         }
     }
-}
-
-/// Validated trusted proxy IP address or CIDR range.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TrustedProxyRange {
-    network: IpAddr,
-    prefix_len: u8,
 }
 
 impl TrustedProxyRange {

@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_dto"
+  implementations: {
+    owner: "HelloResponse"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a hello response."}
+      constant: true
+      parameters: {
+        name: "body"
+        rust_type: "&'static str"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "body"
+      metadata: {docs: "Returns the response body."}
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+      copy_field: "body"
+    }
+  }
+};

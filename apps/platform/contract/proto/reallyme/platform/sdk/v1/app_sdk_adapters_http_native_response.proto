@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_native_response"
+  implementations: {
+    owner: "BoundedHttpsResponse"
+    operations: {
+      name: "status_code"
+      constant: true
+      receiver: "&self"
+      result: "u16"
+    }
+    operations: {
+      name: "content_type"
+      receiver: "&self"
+      result: "Option<&[u8]>"
+    }
+    operations: {
+      name: "captured_header"
+      receiver: "&self"
+      result: "Option<&[u8]>"
+    }
+    operations: {
+      name: "body"
+      receiver: "&self"
+      result: "&[u8]"
+    }
+  }
+};

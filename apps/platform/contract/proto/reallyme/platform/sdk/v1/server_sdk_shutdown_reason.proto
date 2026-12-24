@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_shutdown_reason"
+  enums: {
+    name: "ShutdownReason"
+    metadata: {
+      docs: "Identifies which operating system signal initiated termination."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "CtrlC"
+      metadata: {docs: "Shutdown was initiated by `CTRL+C`."}
+    }
+    variants: {
+      name: "Sigterm"
+      metadata: {docs: "Shutdown was initiated by `SIGTERM`."}
+    }
+    variants: {
+      name: "Drop"
+      metadata: {docs: "Shutdown was initiated because a background task owner was dropped."}
+    }
+    variants: {
+      name: "Unknown"
+      metadata: {docs: "Shutdown was initiated, but the specific reason could not be determined."}
+    }
+  }
+};

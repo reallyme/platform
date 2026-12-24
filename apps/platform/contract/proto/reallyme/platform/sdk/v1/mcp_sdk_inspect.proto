@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "mcp/sdk_inspect"
+  functions: {
+    name: "inspect_mcp_request"
+    parameters: {
+      name: "body"
+      rust_type: "&[u8]"
+    }
+    parameters: {
+      name: "limit"
+      rust_type: "McpRequestLimit"
+    }
+    parameters: {
+      name: "profile"
+      rust_type: "McpRequestProfile"
+    }
+    parameters: {
+      name: "version_header"
+      rust_type: "Option<&str>"
+    }
+    result: "RequestValidation"
+  }
+  enums: {
+    name: "McpRequestProfile"
+    metadata: {
+      docs: "Session profile used by both MCP adapters."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Stateless"
+      metadata: {docs: "Independent JSON requests without server-initiated exchanges."}
+    }
+    variants: {
+      name: "Stateful"
+      metadata: {docs: "Legacy session lifecycle, including replies to server requests."}
+    }
+  }
+};

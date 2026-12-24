@@ -5,8 +5,11 @@
 // @generated from file reallyme/platform/mcp/v1/request_validation.proto (package reallyme.platform.mcp.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile } from '@bufbuild/protobuf/codegenv2';
-import { enumDesc, fileDesc } from '@bufbuild/protobuf/codegenv2';
+import type { GenEnum, GenFile, GenMessage } from '@bufbuild/protobuf/codegenv2';
+import { enumDesc, fileDesc, messageDesc } from '@bufbuild/protobuf/codegenv2';
+import type { Value } from '@bufbuild/protobuf/wkt';
+import { file_google_protobuf_struct } from '@bufbuild/protobuf/wkt';
+import type { JsonObject, Message } from '@bufbuild/protobuf';
 
 /**
  * Describes the file reallyme/platform/mcp/v1/request_validation.proto.
@@ -14,8 +17,200 @@ import { enumDesc, fileDesc } from '@bufbuild/protobuf/codegenv2';
 export const file_reallyme_platform_mcp_v1_request_validation: GenFile =
   /*@__PURE__*/
   fileDesc(
-    'CjFyZWFsbHltZS9wbGF0Zm9ybS9tY3AvdjEvcmVxdWVzdF92YWxpZGF0aW9uLnByb3RvEhhyZWFsbHltZS5wbGF0Zm9ybS5tY3AudjEqqQIKEVJlcXVlc3RWYWxpZGF0aW9uEiIKHlJFUVVFU1RfVkFMSURBVElPTl9VTlNQRUNJRklFRBAAEh8KG1JFUVVFU1RfVkFMSURBVElPTl9BQ0NFUFRFRBABEiUKIVJFUVVFU1RfVkFMSURBVElPTl9NQUxGT1JNRURfSlNPThACEiYKIlJFUVVFU1RfVkFMSURBVElPTl9JTlZBTElEX1JFUVVFU1QQAxItCilSRVFVRVNUX1ZBTElEQVRJT05fSU5WQUxJRF9UT09MX0FSR1VNRU5UUxAEEiAKHFJFUVVFU1RfVkFMSURBVElPTl9UT09fTEFSR0UQBRIvCitSRVFVRVNUX1ZBTElEQVRJT05fSU5WQUxJRF9QUk9UT0NPTF9WRVJTSU9OEAZiBnByb3RvMw',
+    'CjFyZWFsbHltZS9wbGF0Zm9ybS9tY3AvdjEvcmVxdWVzdF92YWxpZGF0aW9uLnByb3RvEhhyZWFsbHltZS5wbGF0Zm9ybS5tY3AudjEioAEKE1dvcmtlclJlcXVlc3RQb2xpY3kSHgoRbWF4X3JlcXVlc3RfYnl0ZXMYASABKA1IAIgBARIhChRib2R5X3JlYWRfdGltZW91dF9tcxgCIAEoDUgBiAEBEhcKD2FsbG93ZWRfb3JpZ2lucxgDIAMoCUIUChJfbWF4X3JlcXVlc3RfYnl0ZXNCFwoVX2JvZHlfcmVhZF90aW1lb3V0X21zIrgBChFXb3JrZXJScGNSZXNwb25zZRIPCgdqc29ucnBjGAEgASgJEiIKAmlkGAIgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlEjkKBWVycm9yGAMgASgLMigucmVhbGx5bWUucGxhdGZvcm0ubWNwLnYxLldvcmtlclJwY0Vycm9ySAASKAoGcmVzdWx0GAQgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlSABCCQoHb3V0Y29tZSIvCg5Xb3JrZXJScGNFcnJvchIMCgRjb2RlGAEgASgFEg8KB21lc3NhZ2UYAiABKAkiygEKC1JwY0VudmVsb3BlEg8KB2pzb25ycGMYASABKAkSIgoCaWQYAiABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWUSDgoGbWV0aG9kGAMgASgJEicKBnBhcmFtcxgEIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSJgoGcmVzdWx0GAUgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlEiUKBWVycm9yGAYgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlIkoKDlRvb2xQYXJhbWV0ZXJzEgwKBG5hbWUYASABKAkSKgoJYXJndW1lbnRzGAIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdCIwChRJbml0aWFsaXplUGFyYW1ldGVycxIYChBwcm90b2NvbF92ZXJzaW9uGAEgASgJKqkCChFSZXF1ZXN0VmFsaWRhdGlvbhIiCh5SRVFVRVNUX1ZBTElEQVRJT05fVU5TUEVDSUZJRUQQABIfChtSRVFVRVNUX1ZBTElEQVRJT05fQUNDRVBURUQQARIlCiFSRVFVRVNUX1ZBTElEQVRJT05fTUFMRk9STUVEX0pTT04QAhImCiJSRVFVRVNUX1ZBTElEQVRJT05fSU5WQUxJRF9SRVFVRVNUEAMSLQopUkVRVUVTVF9WQUxJREFUSU9OX0lOVkFMSURfVE9PTF9BUkdVTUVOVFMQBBIgChxSRVFVRVNUX1ZBTElEQVRJT05fVE9PX0xBUkdFEAUSLworUkVRVUVTVF9WQUxJREFUSU9OX0lOVkFMSURfUFJPVE9DT0xfVkVSU0lPThAGYgZwcm90bzM',
+    [file_google_protobuf_struct],
   );
+
+/**
+ * Runtime-bound guards provide the native implementation separately. Only the
+ * configurable request policy crosses the generated SDK boundary.
+ *
+ * @generated from message reallyme.platform.mcp.v1.WorkerRequestPolicy
+ */
+export type WorkerRequestPolicy = Message<'reallyme.platform.mcp.v1.WorkerRequestPolicy'> & {
+  /**
+   * @generated from field: optional uint32 max_request_bytes = 1;
+   */
+  maxRequestBytes?: number | undefined;
+
+  /**
+   * Whole-body deadline in the range 1 to 60000 ms, defaulting to 30000 ms.
+   *
+   * @generated from field: optional uint32 body_read_timeout_ms = 2;
+   */
+  bodyReadTimeoutMs?: number | undefined;
+
+  /**
+   * Exact HTTP(S) browser origins. Requests without Origin may proceed.
+   *
+   * @generated from field: repeated string allowed_origins = 3;
+   */
+  allowedOrigins: string[];
+};
+
+/**
+ * Describes the message reallyme.platform.mcp.v1.WorkerRequestPolicy.
+ * Use `create(WorkerRequestPolicySchema)` to create a new message.
+ */
+export const WorkerRequestPolicySchema: GenMessage<WorkerRequestPolicy> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_mcp_v1_request_validation, 0);
+
+/**
+ * Worker responses retain the protocol's string-or-number identifier and
+ * exactly one outcome. The MCP SDK validates dynamic tool results separately.
+ *
+ * @generated from message reallyme.platform.mcp.v1.WorkerRpcResponse
+ */
+export type WorkerRpcResponse = Message<'reallyme.platform.mcp.v1.WorkerRpcResponse'> & {
+  /**
+   * @generated from field: string jsonrpc = 1;
+   */
+  jsonrpc: string;
+
+  /**
+   * @generated from field: google.protobuf.Value id = 2;
+   */
+  id?: Value | undefined;
+
+  /**
+   * @generated from oneof reallyme.platform.mcp.v1.WorkerRpcResponse.outcome
+   */
+  outcome:
+    | {
+        /**
+         * @generated from field: reallyme.platform.mcp.v1.WorkerRpcError error = 3;
+         */
+        value: WorkerRpcError;
+        case: 'error';
+      }
+    | {
+        /**
+         * @generated from field: google.protobuf.Value result = 4;
+         */
+        value: Value;
+        case: 'result';
+      }
+    | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message reallyme.platform.mcp.v1.WorkerRpcResponse.
+ * Use `create(WorkerRpcResponseSchema)` to create a new message.
+ */
+export const WorkerRpcResponseSchema: GenMessage<WorkerRpcResponse> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_mcp_v1_request_validation, 1);
+
+/**
+ * @generated from message reallyme.platform.mcp.v1.WorkerRpcError
+ */
+export type WorkerRpcError = Message<'reallyme.platform.mcp.v1.WorkerRpcError'> & {
+  /**
+   * @generated from field: int32 code = 1;
+   */
+  code: number;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+};
+
+/**
+ * Describes the message reallyme.platform.mcp.v1.WorkerRpcError.
+ * Use `create(WorkerRpcErrorSchema)` to create a new message.
+ */
+export const WorkerRpcErrorSchema: GenMessage<WorkerRpcError> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_mcp_v1_request_validation, 2);
+
+/**
+ * The inspector projects only routing fields and keeps their original JSON
+ * tokens. Explicit null must remain distinguishable from a missing member.
+ *
+ * @generated from message reallyme.platform.mcp.v1.RpcEnvelope
+ */
+export type RpcEnvelope = Message<'reallyme.platform.mcp.v1.RpcEnvelope'> & {
+  /**
+   * @generated from field: string jsonrpc = 1;
+   */
+  jsonrpc: string;
+
+  /**
+   * @generated from field: google.protobuf.Value id = 2;
+   */
+  id?: Value | undefined;
+
+  /**
+   * @generated from field: string method = 3;
+   */
+  method: string;
+
+  /**
+   * @generated from field: google.protobuf.Struct params = 4;
+   */
+  params?: JsonObject | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Value result = 5;
+   */
+  result?: Value | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Value error = 6;
+   */
+  error?: Value | undefined;
+};
+
+/**
+ * Describes the message reallyme.platform.mcp.v1.RpcEnvelope.
+ * Use `create(RpcEnvelopeSchema)` to create a new message.
+ */
+export const RpcEnvelopeSchema: GenMessage<RpcEnvelope> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_mcp_v1_request_validation, 3);
+
+/**
+ * @generated from message reallyme.platform.mcp.v1.ToolParameters
+ */
+export type ToolParameters = Message<'reallyme.platform.mcp.v1.ToolParameters'> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: google.protobuf.Struct arguments = 2;
+   */
+  arguments?: JsonObject | undefined;
+};
+
+/**
+ * Describes the message reallyme.platform.mcp.v1.ToolParameters.
+ * Use `create(ToolParametersSchema)` to create a new message.
+ */
+export const ToolParametersSchema: GenMessage<ToolParameters> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_mcp_v1_request_validation, 4);
+
+/**
+ * @generated from message reallyme.platform.mcp.v1.InitializeParameters
+ */
+export type InitializeParameters = Message<'reallyme.platform.mcp.v1.InitializeParameters'> & {
+  /**
+   * @generated from field: string protocol_version = 1;
+   */
+  protocolVersion: string;
+};
+
+/**
+ * Describes the message reallyme.platform.mcp.v1.InitializeParameters.
+ * Use `create(InitializeParametersSchema)` to create a new message.
+ */
+export const InitializeParametersSchema: GenMessage<InitializeParameters> =
+  /*@__PURE__*/
+  messageDesc(file_reallyme_platform_mcp_v1_request_validation, 5);
 
 /**
  * Results from the same raw request inspection on native and WebAssembly hosts.

@@ -1,0 +1,287 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_visibility_route"
+  records: {
+    name: "HttpRouteVisibilityPolicy"
+    metadata: {
+      docs: "Immutable route visibility policy evaluated before app handlers run."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "rules"
+      rust_type: "Vec<HttpRouteVisibilityRule>"
+    }
+    fields: {
+      name: "default_action"
+      rust_type: "HttpRouteVisibilityDefaultAction"
+    }
+  }
+  implementations: {
+    owner: "HttpRouteVisibility"
+    operations: {
+      name: "allows_listener"
+      receiver: "&self"
+      parameters: {
+        name: "visibility"
+        rust_type: "&HttpListenerVisibility"
+      }
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "HttpRoutePrefix"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "HttpRouteVisibilityRule"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "prefix"
+        rust_type: "HttpRoutePrefix"
+      }
+      parameters: {
+        name: "visibility"
+        rust_type: "HttpRouteVisibility"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "exact"
+      parameters: {
+        name: "route"
+        rust_type: "HttpRoutePrefix"
+      }
+      parameters: {
+        name: "visibility"
+        rust_type: "HttpRouteVisibility"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_allowed_listeners"
+      receiver: "self"
+      parameters: {
+        name: "allowed_listeners"
+        rust_type: "Vec<HttpListenerName>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_rate_limit_tier"
+      receiver: "self"
+      parameters: {
+        name: "rate_limit_tier"
+        rust_type: "Option<HttpRateLimitTierName>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_request_body_limit"
+      receiver: "self"
+      parameters: {
+        name: "request_body_limit"
+        rust_type: "Option<RequestBodyLimitBytes>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_auth_policy"
+      receiver: "self"
+      parameters: {
+        name: "auth_policy"
+        rust_type: "Option<HttpAuthPolicyName>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "prefix"
+      constant: true
+      receiver: "&self"
+      result: "&HttpRoutePrefix"
+    }
+    operations: {
+      name: "match_kind"
+      constant: true
+      receiver: "&self"
+      result: "HttpRouteMatchKind"
+    }
+    operations: {
+      name: "visibility"
+      constant: true
+      receiver: "&self"
+      result: "&HttpRouteVisibility"
+    }
+    operations: {
+      name: "allowed_listeners"
+      receiver: "&self"
+      result: "&[HttpListenerName]"
+    }
+    operations: {
+      name: "rate_limit_tier"
+      constant: true
+      receiver: "&self"
+      result: "Option<&HttpRateLimitTierName>"
+    }
+    operations: {
+      name: "request_body_limit"
+      constant: true
+      receiver: "&self"
+      result: "Option<RequestBodyLimitBytes>"
+    }
+    operations: {
+      name: "auth_policy"
+      constant: true
+      receiver: "&self"
+      result: "Option<&HttpAuthPolicyName>"
+    }
+  }
+  implementations: {
+    owner: "HttpRouteVisibilityPolicy"
+    operations: {
+      name: "allow_by_default"
+      parameters: {
+        name: "rules"
+        rust_type: "Vec<HttpRouteVisibilityRule>"
+      }
+      result: "Result<Self, HttpRoutePolicyError>"
+    }
+    operations: {
+      name: "deny_by_default"
+      parameters: {
+        name: "rules"
+        rust_type: "Vec<HttpRouteVisibilityRule>"
+      }
+      result: "Result<Self, HttpRoutePolicyError>"
+    }
+    operations: {
+      name: "allow_all"
+      result: "Self"
+    }
+    operations: {
+      name: "deny_all"
+      result: "Self"
+    }
+    operations: {
+      name: "rules"
+      receiver: "&self"
+      result: "&[HttpRouteVisibilityRule]"
+    }
+    operations: {
+      name: "allows_request"
+      receiver: "&self"
+      parameters: {
+        name: "listener_name"
+        rust_type: "&HttpListenerName"
+      }
+      parameters: {
+        name: "listener_visibility"
+        rust_type: "&HttpListenerVisibility"
+      }
+      parameters: {
+        name: "path"
+        rust_type: "&str"
+      }
+      result: "bool"
+    }
+  }
+  enums: {
+    name: "HttpRouteVisibility"
+    metadata: {
+      docs: "Route visibility policy used by listener-level guards."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "PublicOnly"
+      metadata: {docs: "Route is reachable only through public listeners."}
+    }
+    variants: {
+      name: "PrivateOnly"
+      metadata: {docs: "Route is reachable only through private listeners."}
+    }
+    variants: {
+      name: "InternalOnly"
+      metadata: {docs: "Route is reachable only through internal listeners."}
+    }
+    variants: {
+      name: "PublicAndPrivate"
+      metadata: {docs: "Route is reachable through public and private listeners, but not internal listeners."}
+    }
+    variants: {
+      name: "All"
+      metadata: {docs: "Route is reachable through every configured listener visibility."}
+    }
+    variants: {
+      name: "Custom"
+      metadata: {docs: "Route is reachable through listeners with this custom visibility class."}
+      fields: {rust_type: "HttpVisibilityClass"}
+    }
+  }
+  records: {
+    name: "HttpRoutePrefix"
+    metadata: {
+      docs: "Validated route prefix for a listener visibility rule."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "HttpRouteVisibilityRule"
+    metadata: {
+      docs: "One listener-visibility rule for a stable route prefix."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "route"
+      rust_type: "HttpRoutePrefix"
+    }
+    fields: {
+      name: "match_kind"
+      rust_type: "HttpRouteMatchKind"
+    }
+    fields: {
+      name: "visibility"
+      rust_type: "HttpRouteVisibility"
+    }
+    fields: {
+      name: "allowed_listeners"
+      rust_type: "Vec<HttpListenerName>"
+    }
+    fields: {
+      name: "rate_limit_tier"
+      rust_type: "Option<HttpRateLimitTierName>"
+    }
+    fields: {
+      name: "request_body_limit"
+      rust_type: "Option<RequestBodyLimitBytes>"
+    }
+    fields: {
+      name: "auth_policy"
+      rust_type: "Option<HttpAuthPolicyName>"
+    }
+  }
+};

@@ -1,0 +1,218 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_limits"
+  implementations: {
+    owner: "InboundMessageSizeBytes"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "as_usize"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "InboundFrameSizeBytes"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "as_usize"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "OutboundQueueCapacity"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "as_usize"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "WebSocketLimits"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "max_message_size"
+        rust_type: "InboundMessageSizeBytes"
+      }
+      parameters: {
+        name: "max_frame_size"
+        rust_type: "InboundFrameSizeBytes"
+      }
+      parameters: {
+        name: "outbound_queue_capacity"
+        rust_type: "OutboundQueueCapacity"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "safe_defaults"
+      result: "Self"
+    }
+    operations: {
+      name: "max_message_size"
+      constant: true
+      receiver: "self"
+      result: "InboundMessageSizeBytes"
+    }
+    operations: {
+      name: "max_frame_size"
+      constant: true
+      receiver: "self"
+      result: "InboundFrameSizeBytes"
+    }
+    operations: {
+      name: "outbound_queue_capacity"
+      constant: true
+      receiver: "self"
+      result: "OutboundQueueCapacity"
+    }
+  }
+  constants: {
+    name: "DEFAULT_INBOUND_MESSAGE_SIZE_BYTES"
+    rust_type: "usize"
+    metadata: {docs: "Conservative default maximum inbound message size in bytes."}
+    number: 65536
+  }
+  constants: {
+    name: "DEFAULT_INBOUND_FRAME_SIZE_BYTES"
+    rust_type: "usize"
+    metadata: {docs: "Conservative default maximum inbound frame size in bytes."}
+    number: 16384
+  }
+  constants: {
+    name: "DEFAULT_OUTBOUND_QUEUE_CAPACITY"
+    rust_type: "usize"
+    metadata: {docs: "Conservative default bounded outbound queue capacity."}
+    number: 32
+  }
+  constants: {
+    name: "MAX_INBOUND_MESSAGE_SIZE_BYTES"
+    rust_type: "usize"
+    metadata: {
+      docs: "Platform maximum inbound message size in bytes."
+      docs: ""
+      docs: "This hard ceiling prevents a service misconfiguration from allowing a"
+      docs: "single WebSocket connection to request arbitrarily large message buffers."
+    }
+    number: 16777216
+  }
+  constants: {
+    name: "MAX_INBOUND_FRAME_SIZE_BYTES"
+    rust_type: "usize"
+    metadata: {
+      docs: "Platform maximum inbound frame size in bytes."
+      docs: ""
+      docs: "Frames are capped separately so fragmented-message handling cannot be"
+      docs: "configured into unexpectedly large per-frame allocations."
+    }
+    number: 4194304
+  }
+  constants: {
+    name: "MAX_OUTBOUND_QUEUE_CAPACITY"
+    rust_type: "usize"
+    metadata: {
+      docs: "Platform maximum bounded outbound queue capacity per connection."
+      docs: ""
+      docs: "Outbound queues are per connection, so even bounded queues need a platform"
+      docs: "maximum to avoid multiplying excessive memory by connection count."
+    }
+    number: 1024
+  }
+  records: {
+    name: "InboundMessageSizeBytes"
+    metadata: {
+      docs: "Validated inbound WebSocket message size limit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "usize"}
+  }
+  records: {
+    name: "InboundFrameSizeBytes"
+    metadata: {
+      docs: "Validated inbound WebSocket frame size limit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "usize"}
+  }
+  records: {
+    name: "OutboundQueueCapacity"
+    metadata: {
+      docs: "Validated bounded outbound queue capacity for a connection."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "usize"}
+  }
+  records: {
+    name: "WebSocketLimits"
+    metadata: {
+      docs: "Validated WebSocket connection limits."
+      docs: ""
+      docs: "These limits bound inbound message parsing at the upgrade layer and bound"
+      docs: "the runtime's outbound message queue so connections do not accumulate"
+      docs: "unbounded transport buffers under backpressure."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "max_message_size"
+      rust_type: "InboundMessageSizeBytes"
+    }
+    fields: {
+      name: "max_frame_size"
+      rust_type: "InboundFrameSizeBytes"
+    }
+    fields: {
+      name: "outbound_queue_capacity"
+      rust_type: "OutboundQueueCapacity"
+    }
+  }
+};

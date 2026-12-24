@@ -3,13 +3,7 @@
 
 use super::error::StartupError;
 
-/// Validated identifier for long-lived background tasks.
-///
-/// Task names flow into logs, traces, and shutdown diagnostics, so they use the
-/// same conservative character set as server names. Keeping the surface narrow
-/// avoids surprising values propagating into operational tooling.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TaskName(String);
+include!("../generated/native/sdk_startup_task_name.rs");
 
 impl TaskName {
     /// Constructs a validated background task name.

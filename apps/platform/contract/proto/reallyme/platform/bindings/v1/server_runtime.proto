@@ -1,0 +1,627 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "runtime/app"
+    features: "http"
+    imports: "crate::runtime::AppName"
+    imports: "crate::runtime::AppHttpMountPath"
+    imports: "crate::runtime::RuntimeApp"
+    imports: "crate::startup::StartupError"
+    imports: "::std::sync::Arc"
+    imports: "::reallyme_app_kit::AppHealthContributor"
+    owners {
+      name: "AppName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, StartupError>"
+      }
+    }
+    owners {
+      name: "AppHttpMountPath"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, StartupError>"
+      }
+    }
+    owners {
+      name: "RuntimeApp"
+      opaque {
+      }
+      methods {
+        name: "with_health_contributor"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        arguments {
+          name: "value"
+          rust_type: "Arc<dyn AppHealthContributor>"
+        }
+        result: "Self"
+      }
+    }
+  }
+  modules {
+    source: "runtime/grpc"
+    features: "http"
+    features: "tonic-grpc"
+    imports: "crate::runtime::GrpcServerSpec"
+    owners {
+      name: "GrpcServerSpec"
+      opaque {
+      }
+    }
+  }
+  modules {
+    source: "runtime/grpc/app_routes"
+    features: "http"
+    features: "tonic-grpc"
+    imports: "crate::runtime::GrpcAppRoutes"
+    imports: "crate::runtime::GrpcAppRoutesError"
+    imports: "::tower::Service"
+    imports: "::tonic::body::Body"
+    imports: "::tonic::codegen::http::Request"
+    imports: "::tonic::server::NamedService"
+    imports: "::std::convert::Infallible"
+    imports: "::axum::response::IntoResponse"
+    owners {
+      name: "GrpcAppRoutes"
+      opaque {
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "S"
+        arguments {
+          name: "service"
+          rust_type: "S"
+        }
+        result: "Result<Self, GrpcAppRoutesError>"
+        bounds {
+          parameter: "S"
+          constraints: "Service<Request<Body>, Error = Infallible>"
+          constraints: "NamedService"
+          constraints: "Clone"
+          constraints: "Send"
+          constraints: "Sync"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "S::Response"
+          constraints: "IntoResponse"
+        }
+        bounds {
+          parameter: "S::Future"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "add_service"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        parameters: "S"
+        arguments {
+          name: "service"
+          rust_type: "S"
+        }
+        result: "Result<Self, GrpcAppRoutesError>"
+        bounds {
+          parameter: "S"
+          constraints: "Service<Request<Body>, Error = Infallible>"
+          constraints: "NamedService"
+          constraints: "Clone"
+          constraints: "Send"
+          constraints: "Sync"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "S::Response"
+          constraints: "IntoResponse"
+        }
+        bounds {
+          parameter: "S::Future"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+    }
+  }
+  modules {
+    source: "runtime/http"
+    features: "http"
+    imports: "crate::runtime::HttpServerSpec"
+    imports: "::axum::http::Request"
+    imports: "::axum::body::Body"
+    imports: "crate::http::HttpResponseAdmission"
+    owners {
+      name: "HttpServerSpec"
+      opaque {
+      }
+      methods {
+        name: "with_response_mapper"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        parameters: "F"
+        arguments {
+          name: "mapper"
+          rust_type: "F"
+        }
+        result: "Self"
+        bounds {
+          parameter: "F"
+          constraints: "Fn(&str, axum::response::Response) -> axum::response::Response"
+          constraints: "Send"
+          constraints: "Sync"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "with_response_admission"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        arguments {
+          name: "begin"
+          rust_type: "impl Fn(&mut Request<Body>) -> Option<HttpResponseAdmission> + Send + Sync + 'static"
+        }
+        result: "Self"
+      }
+    }
+  }
+  modules {
+    source: "runtime/mutual_tls"
+    features: "http"
+    features: "mtls"
+    imports: "crate::runtime::VerifiedClientCertificate"
+    imports: "crate::runtime::ListenerMutualTls"
+    owners {
+      name: "VerifiedClientCertificate"
+      opaque {
+        derives: DERIVE_CLONE
+        tuple: true
+      }
+    }
+    owners {
+      name: "ListenerMutualTls"
+      opaque {
+        derives: DERIVE_CLONE
+        tuple: true
+      }
+    }
+  }
+  modules {
+    source: "runtime/mutual_tls"
+    features: "http"
+    features: "mtls"
+    features: "http3"
+    imports: "crate::runtime::ListenerServerTls"
+    owners {
+      name: "ListenerServerTls"
+      opaque {
+        derives: DERIVE_CLONE
+        tuple: true
+        feature: "http3"
+      }
+    }
+  }
+  modules {
+    source: "runtime/phase"
+    features: "http"
+    imports: "crate::runtime::ServerRuntimePhase"
+    imports: "crate::runtime::ServerRuntimePhaseWatcher"
+    imports: "crate::runtime::ServerRuntimePhaseWatchError"
+    imports: "crate::runtime::ServerRuntimePhaseReporter"
+    owners {
+      name: "ServerRuntimePhaseWatcher"
+      opaque {
+      }
+      methods {
+        name: "changed"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        result: "Result<ServerRuntimePhase, ServerRuntimePhaseWatchError>"
+      }
+      methods {
+        name: "next_transition"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        result: "Result<ServerRuntimePhase, ServerRuntimePhaseWatchError>"
+      }
+    }
+    owners {
+      name: "ServerRuntimePhaseReporter"
+      opaque {
+        derives: DERIVE_DEBUG
+        derives: DERIVE_CLONE
+      }
+    }
+  }
+  modules {
+    source: "runtime/rate_limit/inspection"
+    features: "http"
+    imports: "crate::runtime::RateLimitInspection"
+    owners {
+      name: "RateLimitInspection"
+      opaque {
+      }
+    }
+  }
+  modules {
+    source: "runtime/rate_limit/read"
+    features: "http"
+    imports: "crate::runtime::RateLimitReader"
+    owners {
+      name: "RateLimitReader"
+      opaque {
+        derives: DERIVE_CLONE
+        tuple: true
+      }
+    }
+  }
+  modules {
+    source: "runtime/server"
+    features: "http"
+    imports: "crate::runtime::ServerRuntime"
+    owners {
+      name: "ServerRuntime"
+      opaque {
+      }
+    }
+  }
+  modules {
+    source: "runtime/server/composition"
+    features: "http"
+    imports: "crate::runtime::ServerRuntimeBuilder"
+    imports: "crate::runtime::ServerRuntimeError"
+    owners {
+      name: "ServerRuntimeBuilder"
+      opaque {
+        derives: DERIVE_DEFAULT
+      }
+      methods {
+        name: "run"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_MOVED
+        result: "Result<(), ServerRuntimeError>"
+      }
+    }
+  }
+  modules {
+    source: "runtime/server/signals"
+    features: "http"
+    imports: "crate::runtime::ServerRuntime"
+    imports: "crate::runtime::ServerRuntimeError"
+    owners {
+      name: "ServerRuntime"
+      methods {
+        name: "run"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_MOVED
+        result: "Result<(), ServerRuntimeError>"
+      }
+    }
+  }
+  modules {
+    source: "runtime/critical"
+    features: "http"
+    imports: "crate::runtime::RuntimeCriticalTask"
+    imports: "crate::runtime::CriticalTaskReadinessTimeout"
+    imports: "crate::runtime::CriticalTaskReadySignal"
+    imports: "::std::future::Future"
+    imports: "crate::task::ShutdownToken"
+    imports: "crate::task::TaskExecutionError"
+    imports: "crate::startup::StartupError"
+    imports: "crate::startup::TaskName"
+    imports: "::reallyme_app_kit::AppBackgroundTaskDescriptor"
+    owners {
+      name: "CriticalTaskReadySignal"
+      opaque {
+      }
+    }
+    owners {
+      name: "RuntimeCriticalTask"
+      opaque {
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "task_name"
+          rust_type: "TaskName"
+        }
+        arguments {
+          name: "readiness_timeout"
+          rust_type: "CriticalTaskReadinessTimeout"
+        }
+        arguments {
+          name: "task"
+          rust_type: "F"
+        }
+        result: "Self"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce(ShutdownToken, CriticalTaskReadySignal) -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "from_app_descriptor"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "descriptor"
+          rust_type: "&AppBackgroundTaskDescriptor"
+        }
+        arguments {
+          name: "readiness_timeout"
+          rust_type: "CriticalTaskReadinessTimeout"
+        }
+        arguments {
+          name: "task"
+          rust_type: "F"
+        }
+        result: "Result<Self, StartupError>"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce(ShutdownToken, CriticalTaskReadySignal) -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+    }
+  }
+  modules {
+    source: "runtime/background"
+    features: "http"
+    imports: "crate::runtime::RuntimeBackgroundTask"
+    imports: "::std::future::Future"
+    imports: "crate::task::ShutdownToken"
+    imports: "crate::task::TaskExecutionError"
+    imports: "crate::startup::StartupError"
+    imports: "crate::startup::TaskName"
+    imports: "::reallyme_app_kit::AppBackgroundTaskDescriptor"
+    owners {
+      name: "RuntimeBackgroundTask"
+      opaque {
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "task_name"
+          rust_type: "TaskName"
+        }
+        arguments {
+          name: "task"
+          rust_type: "F"
+        }
+        result: "Self"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce(ShutdownToken) -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "from_app_descriptor"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "descriptor"
+          rust_type: "&AppBackgroundTaskDescriptor"
+        }
+        arguments {
+          name: "task"
+          rust_type: "F"
+        }
+        result: "Result<Self, StartupError>"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce(ShutdownToken) -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+    }
+  }
+  modules {
+    source: "runtime/cleanup"
+    features: "http"
+    imports: "crate::runtime::RuntimeCleanupHook"
+    imports: "::std::future::Future"
+    imports: "crate::task::ShutdownToken"
+    imports: "crate::task::TaskExecutionError"
+    imports: "crate::startup::StartupError"
+    imports: "crate::startup::TaskName"
+    imports: "::reallyme_app_kit::AppCleanupHookDescriptor"
+    owners {
+      name: "RuntimeCleanupHook"
+      opaque {
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "name"
+          rust_type: "TaskName"
+        }
+        arguments {
+          name: "cleanup"
+          rust_type: "F"
+        }
+        result: "Self"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce() -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "from_app_descriptor"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "descriptor"
+          rust_type: "&AppCleanupHookDescriptor"
+        }
+        arguments {
+          name: "cleanup"
+          rust_type: "F"
+        }
+        result: "Result<Self, StartupError>"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce() -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+    }
+  }
+  modules {
+    source: "runtime/startup_check"
+    features: "http"
+    imports: "crate::runtime::RuntimeStartupCheck"
+    imports: "::std::future::Future"
+    imports: "crate::task::ShutdownToken"
+    imports: "crate::task::TaskExecutionError"
+    imports: "crate::startup::StartupError"
+    imports: "crate::startup::TaskName"
+    imports: "::reallyme_app_kit::AppStartupCheckDescriptor"
+    owners {
+      name: "RuntimeStartupCheck"
+      opaque {
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "name"
+          rust_type: "TaskName"
+        }
+        arguments {
+          name: "check"
+          rust_type: "F"
+        }
+        result: "Self"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce() -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "from_app_descriptor"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "descriptor"
+          rust_type: "&AppStartupCheckDescriptor"
+        }
+        arguments {
+          name: "check"
+          rust_type: "F"
+        }
+        result: "Result<Self, StartupError>"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce() -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+    }
+  }
+};

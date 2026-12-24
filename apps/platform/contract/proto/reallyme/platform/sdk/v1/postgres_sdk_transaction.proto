@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "postgres/sdk_transaction"
+  records: {
+    name: "PostgresTransactionPolicy"
+    metadata: {
+      docs: "Explicit policy used when beginning a PostgreSQL transaction."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "isolation_level"
+      rust_type: "PostgresIsolationLevel"
+    }
+    fields: {
+      name: "read_only"
+      rust_type: "bool"
+    }
+  }
+  implementations: {
+    owner: "PostgresTransactionPolicy"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "isolation_level"
+        rust_type: "PostgresIsolationLevel"
+      }
+      parameters: {
+        name: "read_only"
+        rust_type: "bool"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "isolation_level"
+      constant: true
+      receiver: "self"
+      result: "PostgresIsolationLevel"
+    }
+    operations: {
+      name: "read_only"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "PostgresMigrationLockId"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "value"
+        rust_type: "i64"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "value"
+      constant: true
+      receiver: "self"
+      result: "i64"
+    }
+  }
+  enums: {
+    name: "PostgresIsolationLevel"
+    metadata: {
+      docs: "PostgreSQL transaction isolation selected by application semantics."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ReadCommitted"
+      metadata: {docs: "PostgreSQL's default isolation, suitable for independent writes."}
+    }
+    variants: {
+      name: "RepeatableRead"
+      metadata: {docs: "A stable transaction snapshot, with serialization still enforced by the app."}
+    }
+    variants: {
+      name: "Serializable"
+      metadata: {docs: "PostgreSQL serialization with explicit retry required on conflicts."}
+    }
+  }
+  records: {
+    name: "PostgresMigrationLockId"
+    metadata: {
+      docs: "Stable application-owned advisory lock identifier for schema migrations."
+      docs: ""
+      docs: "Each application must use a distinct, version-stable value. PostgreSQL"
+      docs: "holds this lock only for the surrounding transaction, preventing two app"
+      docs: "instances from racing the same idempotent schema migration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "i64"}
+  }
+};

@@ -1,0 +1,432 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_config"
+  enums: {
+    name: "JetStreamTlsPolicy"
+    metadata: {
+      docs: "TLS policy used to validate NATS connection URLs."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Default"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Disabled"
+      metadata: {docs: "Allow insecure connections for local development and explicit test environments."}
+    }
+    variants: {
+      name: "Optional"
+      metadata: {docs: "Legacy spelling. Connections still require TLS to prevent downgrade."}
+    }
+    variants: {
+      name: "Required"
+      metadata: {
+        docs: "Reject non-TLS transport URLs."
+        default_variant: true
+      }
+    }
+  }
+  enums: {
+    name: "JetStreamCredentials"
+    metadata: {docs: "Credentials for typed NATS authentication."}
+    variants: {
+      name: "None"
+      metadata: {docs: "Connect without explicit credentials."}
+    }
+    variants: {
+      name: "Token"
+      metadata: {docs: "Authenticate with a NATS token."}
+      fields: {rust_type: "SecretString"}
+    }
+    variants: {
+      name: "MutualTls"
+      metadata: {docs: "Authenticate using a TLS client certificate and its private signing key."}
+      fields: {rust_type: "JetStreamClientIdentity"}
+    }
+  }
+  records: {
+    name: "JetStreamPublisherConfig"
+    metadata: {docs: "Validated JetStream publisher configuration."}
+    fields: {
+      name: "enabled"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "nats_url"
+      rust_type: "String"
+    }
+    fields: {
+      name: "credentials"
+      rust_type: "JetStreamCredentials"
+    }
+    fields: {
+      name: "stream_name"
+      rust_type: "String"
+    }
+    fields: {
+      name: "subject"
+      rust_type: "String"
+    }
+    fields: {
+      name: "publish_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "max_payload_bytes"
+      rust_type: "usize"
+    }
+    fields: {
+      name: "tls_policy"
+      rust_type: "JetStreamTlsPolicy"
+    }
+  }
+  records: {
+    name: "JetStreamConsumerConfig"
+    metadata: {docs: "Validated JetStream pull-consumer configuration."}
+    fields: {
+      name: "enabled"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "nats_url"
+      rust_type: "String"
+    }
+    fields: {
+      name: "stream_name"
+      rust_type: "String"
+    }
+    fields: {
+      name: "consumer_name"
+      rust_type: "String"
+    }
+    fields: {
+      name: "subject"
+      rust_type: "String"
+    }
+    fields: {
+      name: "operation_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "ack_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "max_deliver"
+      rust_type: "i64"
+    }
+    fields: {
+      name: "deliver_policy"
+      rust_type: "DeliverPolicy"
+    }
+    fields: {
+      name: "replay_policy"
+      rust_type: "ReplayPolicy"
+    }
+    fields: {
+      name: "inactive_threshold"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "num_replicas"
+      rust_type: "usize"
+    }
+    fields: {
+      name: "max_ack_pending"
+      rust_type: "i64"
+    }
+    fields: {
+      name: "credentials"
+      rust_type: "JetStreamCredentials"
+    }
+    fields: {
+      name: "tls_policy"
+      rust_type: "JetStreamTlsPolicy"
+    }
+  }
+  implementations: {
+    owner: "JetStreamPublisherConfig"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs validated publisher configuration."}
+      parameters: {
+        name: "enabled"
+        rust_type: "bool"
+      }
+      parameters: {
+        name: "nats_url"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "stream_name"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "subject"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "publish_timeout"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "max_payload_bytes"
+        rust_type: "usize"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "new_with_credentials"
+      metadata: {docs: "Constructs validated publisher configuration with explicit TLS policy and credentials."}
+      parameters: {
+        name: "input"
+        rust_type: "JetStreamPublisherConfigInput<'_>"
+      }
+      parameters: {
+        name: "credentials"
+        rust_type: "JetStreamCredentials"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "new_with_tls_policy"
+      metadata: {docs: "Constructs validated publisher configuration with explicit TLS policy."}
+      parameters: {
+        name: "input"
+        rust_type: "JetStreamPublisherConfigInput<'_>"
+      }
+      parameters: {
+        name: "credentials"
+        rust_type: "JetStreamCredentials"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "enabled"
+      metadata: {docs: "Returns whether the publisher is enabled."}
+      constant: true
+      receiver: "&self"
+      result: "bool"
+      copy_field: "enabled"
+    }
+    operations: {
+      name: "nats_url"
+      metadata: {docs: "Returns the NATS server URL."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "stream_name"
+      metadata: {docs: "Returns the configured target stream name."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "subject"
+      metadata: {docs: "Returns the configured publish subject."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "credentials"
+      metadata: {docs: "Returns the configured credentials."}
+      constant: true
+      receiver: "&self"
+      result: "&JetStreamCredentials"
+      borrow_field: "credentials"
+    }
+    operations: {
+      name: "with_credentials"
+      metadata: {docs: "Returns this config with explicit credentials."}
+      receiver: "self"
+      parameters: {
+        name: "credentials"
+        rust_type: "JetStreamCredentials"
+      }
+      result: "Self"
+      set_field: "credentials"
+    }
+    operations: {
+      name: "publish_timeout"
+      metadata: {docs: "Returns the publish request and ack timeout."}
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "publish_timeout"
+    }
+    operations: {
+      name: "max_payload_bytes"
+      metadata: {docs: "Returns the maximum allowed payload size."}
+      constant: true
+      receiver: "&self"
+      result: "usize"
+      copy_field: "max_payload_bytes"
+    }
+    operations: {
+      name: "tls_policy"
+      metadata: {docs: "Returns the configured TLS policy."}
+      constant: true
+      receiver: "&self"
+      result: "JetStreamTlsPolicy"
+      copy_field: "tls_policy"
+    }
+  }
+  implementations: {
+    owner: "JetStreamConsumerConfig"
+    operations: {
+      name: "new_with_credentials"
+      metadata: {docs: "Constructs validated pull-consumer configuration with explicit credentials."}
+      parameters: {
+        name: "input"
+        rust_type: "JetStreamConsumerConfigInput<'_>"
+      }
+      parameters: {
+        name: "credentials"
+        rust_type: "JetStreamCredentials"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs validated pull-consumer configuration."}
+      parameters: {
+        name: "input"
+        rust_type: "JetStreamConsumerConfigInput<'_>"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "enabled"
+      metadata: {docs: "Returns whether the consumer is enabled."}
+      constant: true
+      receiver: "&self"
+      result: "bool"
+      copy_field: "enabled"
+    }
+    operations: {
+      name: "nats_url"
+      metadata: {docs: "Returns the NATS server URL."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "stream_name"
+      metadata: {docs: "Returns the configured source stream name."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "consumer_name"
+      metadata: {docs: "Returns the durable consumer name."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "subject"
+      metadata: {docs: "Returns the filter subject."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "operation_timeout"
+      metadata: {docs: "Returns the metadata and pull-operation timeout."}
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "operation_timeout"
+    }
+    operations: {
+      name: "ack_timeout"
+      metadata: {docs: "Returns the message acknowledgment timeout."}
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "ack_timeout"
+    }
+    operations: {
+      name: "max_deliver"
+      metadata: {docs: "Returns the configured maximum number of message redeliveries."}
+      constant: true
+      receiver: "&self"
+      result: "i64"
+      copy_field: "max_deliver"
+    }
+    operations: {
+      name: "deliver_policy"
+      metadata: {docs: "Returns the configured consumer delivery policy."}
+      constant: true
+      receiver: "&self"
+      result: "DeliverPolicy"
+      copy_field: "deliver_policy"
+    }
+    operations: {
+      name: "replay_policy"
+      metadata: {docs: "Returns the configured consumer replay policy."}
+      constant: true
+      receiver: "&self"
+      result: "ReplayPolicy"
+      copy_field: "replay_policy"
+    }
+    operations: {
+      name: "inactive_threshold"
+      metadata: {docs: "Returns the configured consumer inactivity threshold."}
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "inactive_threshold"
+    }
+    operations: {
+      name: "num_replicas"
+      metadata: {docs: "Returns the configured number of consumer replicas."}
+      constant: true
+      receiver: "&self"
+      result: "usize"
+      copy_field: "num_replicas"
+    }
+    operations: {
+      name: "credentials"
+      metadata: {docs: "Returns the configured credentials."}
+      constant: true
+      receiver: "&self"
+      result: "&JetStreamCredentials"
+      borrow_field: "credentials"
+    }
+    operations: {
+      name: "with_credentials"
+      metadata: {docs: "Returns this config with explicit credentials."}
+      receiver: "self"
+      parameters: {
+        name: "credentials"
+        rust_type: "JetStreamCredentials"
+      }
+      result: "Self"
+      set_field: "credentials"
+    }
+    operations: {
+      name: "max_ack_pending"
+      metadata: {docs: "Returns the max-ack-pending setting."}
+      constant: true
+      receiver: "&self"
+      result: "i64"
+      copy_field: "max_ack_pending"
+    }
+    operations: {
+      name: "tls_policy"
+      metadata: {docs: "Returns the configured TLS policy."}
+      constant: true
+      receiver: "&self"
+      result: "JetStreamTlsPolicy"
+      copy_field: "tls_policy"
+    }
+  }
+};

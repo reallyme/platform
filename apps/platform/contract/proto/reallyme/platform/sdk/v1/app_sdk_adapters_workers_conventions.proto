@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_workers_conventions"
+  implementations: {
+    owner: "WorkersAdapterConventions"
+    operations: {
+      name: "forks_product_behavior"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "reuses_app_core"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "owns_process_lifecycle"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "requires_wasm32_unknown_unknown"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "uses_wrangler_dev"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "app_kit_depends_on_workers_rs"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  records: {
+    name: "WorkersAdapterConventions"
+    metadata: {
+      docs: "Host-neutral policy surface for Workers adapters."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+  }
+  implementations: {
+    owner: "WorkersAdapterConventions"
+    constants: {
+      name: "FORKS_PRODUCT_BEHAVIOR"
+      rust_type: "bool"
+      metadata: {docs: "Workers adapters should not fork product behavior."}
+      flag: false
+    }
+    constants: {
+      name: "REUSES_APP_CORE"
+      rust_type: "bool"
+      metadata: {docs: "Workers adapters should reuse host-neutral app core."}
+      flag: true
+    }
+    constants: {
+      name: "OWNS_PROCESS_LIFECYCLE"
+      rust_type: "bool"
+      metadata: {docs: "Workers adapters should not own process lifecycle."}
+      flag: false
+    }
+    constants: {
+      name: "REQUIRES_WASM32_UNKNOWN_UNKNOWN"
+      rust_type: "bool"
+      metadata: {docs: "Workers hosts should compile for Wasm."}
+      flag: true
+    }
+    constants: {
+      name: "USES_WRANGLER_DEV"
+      rust_type: "bool"
+      metadata: {docs: "Local development should use Wrangler."}
+      flag: true
+    }
+    constants: {
+      name: "APP_KIT_DEPENDS_ON_WORKERS_RS"
+      rust_type: "bool"
+      metadata: {docs: "app-kit should not depend directly on workers-rs."}
+      flag: false
+    }
+  }
+};

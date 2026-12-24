@@ -76,6 +76,7 @@ export const RateLimitInspectionResponseSchema =
   messageDesc(file_reallyme_platform_http_v1_http, 8);
 /**
  * The lowercase enum values are the published JSON spellings.
+ * Identifies which health surface produced the response.
  *
  * @generated from enum reallyme.platform.http.v1.HealthKind
  */
@@ -86,10 +87,14 @@ export var HealthKind;
    */
   HealthKind[(HealthKind['HEALTH_KIND_UNSPECIFIED'] = 0)] = 'HEALTH_KIND_UNSPECIFIED';
   /**
+   * Process liveness probe.
+   *
    * @generated from enum value: liveness = 1;
    */
   HealthKind[(HealthKind['liveness'] = 1)] = 'liveness';
   /**
+   * Traffic-readiness probe.
+   *
    * @generated from enum value: readiness = 2;
    */
   HealthKind[(HealthKind['readiness'] = 2)] = 'readiness';
@@ -101,6 +106,8 @@ export const HealthKindSchema =
   /*@__PURE__*/
   enumDesc(file_reallyme_platform_http_v1_http, 0);
 /**
+ * Stable service health status used across transport mappings.
+ *
  * @generated from enum reallyme.platform.http.v1.HealthStatus
  */
 export var HealthStatus;
@@ -110,10 +117,14 @@ export var HealthStatus;
    */
   HealthStatus[(HealthStatus['HEALTH_STATUS_UNSPECIFIED'] = 0)] = 'HEALTH_STATUS_UNSPECIFIED';
   /**
+   * The service should be treated as serving traffic.
+   *
    * @generated from enum value: serving = 1;
    */
   HealthStatus[(HealthStatus['serving'] = 1)] = 'serving';
   /**
+   * The service should be treated as not serving traffic.
+   *
    * @generated from enum value: not_serving = 2;
    */
   HealthStatus[(HealthStatus['not_serving'] = 2)] = 'not_serving';
@@ -129,6 +140,13 @@ export const HealthStatusSchema =
   /*@__PURE__*/
   enumDesc(file_reallyme_platform_http_v1_http, 1);
 /**
+ * Liveness state reported by the process.
+ *
+ * The foundational server kit keeps liveness intentionally simple: if the
+ * process is still able to respond, it is live. Liveness must not depend on
+ * downstream services or external systems because it answers whether the
+ * process itself should be restarted.
+ *
  * @generated from enum reallyme.platform.http.v1.LivenessState
  */
 export var LivenessState;
@@ -138,6 +156,8 @@ export var LivenessState;
    */
   LivenessState[(LivenessState['LIVENESS_STATE_UNSPECIFIED'] = 0)] = 'LIVENESS_STATE_UNSPECIFIED';
   /**
+   * The process is live.
+   *
    * @generated from enum value: live = 1;
    */
   LivenessState[(LivenessState['live'] = 1)] = 'live';
@@ -149,6 +169,9 @@ export const LivenessStateSchema =
   /*@__PURE__*/
   enumDesc(file_reallyme_platform_http_v1_http, 2);
 /**
+ * Typed readiness state used to decide whether a service should receive new
+ * traffic.
+ *
  * @generated from enum reallyme.platform.http.v1.ReadinessState
  */
 export var ReadinessState;
@@ -159,10 +182,14 @@ export var ReadinessState;
   ReadinessState[(ReadinessState['READINESS_STATE_UNSPECIFIED'] = 0)] =
     'READINESS_STATE_UNSPECIFIED';
   /**
+   * The service is ready to receive traffic.
+   *
    * @generated from enum value: ready = 1;
    */
   ReadinessState[(ReadinessState['ready'] = 1)] = 'ready';
   /**
+   * The service should not receive traffic.
+   *
    * @generated from enum value: not_ready = 2;
    */
   ReadinessState[(ReadinessState['not_ready'] = 2)] = 'not_ready';
@@ -174,6 +201,8 @@ export const ReadinessStateSchema =
   /*@__PURE__*/
   enumDesc(file_reallyme_platform_http_v1_http, 3);
 /**
+ * Stable error codes exposed by infrastructure endpoints.
+ *
  * @generated from enum reallyme.platform.http.v1.HttpErrorCode
  */
 export var HttpErrorCode;
@@ -183,71 +212,105 @@ export var HttpErrorCode;
    */
   HttpErrorCode[(HttpErrorCode['HTTP_ERROR_CODE_UNSPECIFIED'] = 0)] = 'HTTP_ERROR_CODE_UNSPECIFIED';
   /**
+   * The request payload or parameters are invalid.
+   *
    * @generated from enum value: bad_request = 1;
    */
   HttpErrorCode[(HttpErrorCode['bad_request'] = 1)] = 'bad_request';
   /**
+   * Authentication is required or invalid.
+   *
    * @generated from enum value: unauthorized = 2;
    */
   HttpErrorCode[(HttpErrorCode['unauthorized'] = 2)] = 'unauthorized';
   /**
+   * The caller is authenticated but not permitted.
+   *
    * @generated from enum value: forbidden = 3;
    */
   HttpErrorCode[(HttpErrorCode['forbidden'] = 3)] = 'forbidden';
   /**
+   * The requested resource does not exist.
+   *
    * @generated from enum value: not_found = 4;
    */
   HttpErrorCode[(HttpErrorCode['not_found'] = 4)] = 'not_found';
   /**
+   * The HTTP method is not allowed for this route.
+   *
    * @generated from enum value: method_not_allowed = 5;
    */
   HttpErrorCode[(HttpErrorCode['method_not_allowed'] = 5)] = 'method_not_allowed';
   /**
+   * The request conflicts with current resource state.
+   *
    * @generated from enum value: conflict = 6;
    */
   HttpErrorCode[(HttpErrorCode['conflict'] = 6)] = 'conflict';
   /**
+   * The request requires a body length.
+   *
    * @generated from enum value: length_required = 7;
    */
   HttpErrorCode[(HttpErrorCode['length_required'] = 7)] = 'length_required';
   /**
+   * The request body exceeds the configured limit.
+   *
    * @generated from enum value: payload_too_large = 8;
    */
   HttpErrorCode[(HttpErrorCode['payload_too_large'] = 8)] = 'payload_too_large';
   /**
+   * The request target exceeds the supported length.
+   *
    * @generated from enum value: uri_too_long = 9;
    */
   HttpErrorCode[(HttpErrorCode['uri_too_long'] = 9)] = 'uri_too_long';
   /**
+   * The request headers exceed configured limits.
+   *
    * @generated from enum value: request_header_fields_too_large = 10;
    */
   HttpErrorCode[(HttpErrorCode['request_header_fields_too_large'] = 10)] =
     'request_header_fields_too_large';
   /**
+   * The request exceeded the configured timeout.
+   *
    * @generated from enum value: request_timeout = 11;
    */
   HttpErrorCode[(HttpErrorCode['request_timeout'] = 11)] = 'request_timeout';
   /**
+   * The request exceeded a configured rate limit.
+   *
    * @generated from enum value: too_many_requests = 12;
    */
   HttpErrorCode[(HttpErrorCode['too_many_requests'] = 12)] = 'too_many_requests';
   /**
+   * The server is temporarily unable to accept more in-flight work.
+   *
    * @generated from enum value: service_unavailable = 13;
    */
   HttpErrorCode[(HttpErrorCode['service_unavailable'] = 13)] = 'service_unavailable';
   /**
+   * The caller sent an unsupported content type.
+   *
    * @generated from enum value: unsupported_media_type = 14;
    */
   HttpErrorCode[(HttpErrorCode['unsupported_media_type'] = 14)] = 'unsupported_media_type';
   /**
+   * The request content could not be processed.
+   *
    * @generated from enum value: unprocessable_entity = 15;
    */
   HttpErrorCode[(HttpErrorCode['unprocessable_entity'] = 15)] = 'unprocessable_entity';
   /**
+   * The requested protocol upgrade is unsupported.
+   *
    * @generated from enum value: upgrade_required = 16;
    */
   HttpErrorCode[(HttpErrorCode['upgrade_required'] = 16)] = 'upgrade_required';
   /**
+   * An unexpected server-side failure occurred.
+   *
    * @generated from enum value: internal_server_error = 17;
    */
   HttpErrorCode[(HttpErrorCode['internal_server_error'] = 17)] = 'internal_server_error';

@@ -6,63 +6,12 @@
 use std::time::Duration;
 use thiserror::Error;
 
-/// Transaction policy construction that failed validation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-pub enum TransactionPolicyError {
-    /// Retry budget must be within safe operating range.
-    #[error("retry limit must be between {min} and {max}")]
-    InvalidRetryLimit {
-        /// The minimum allowed retry attempts.
-        min: u32,
-        /// The maximum allowed retry attempts.
-        max: u32,
-        /// Caller-provided value.
-        value: u32,
-    },
-    /// Timeout must be in the configured policy window.
-    #[error("transaction timeout must be between {min_ms}ms and {max_ms}ms")]
-    InvalidTimeout {
-        /// Minimum timeout in milliseconds.
-        min_ms: u64,
-        /// Maximum timeout in milliseconds.
-        max_ms: u64,
-        /// Caller-provided timeout in milliseconds.
-        value_ms: u64,
-    },
-}
-
 const MIN_RETRY_LIMIT: u32 = 1;
 const MAX_RETRY_LIMIT: u32 = 16;
 const MIN_TIMEOUT_MS: u64 = 1;
 const MAX_TIMEOUT_MS: u64 = 60_000;
 
-/// Typed read-optimized transaction behavior.
-///
-/// Reads usually benefit from smaller deadlines and lower retry pressure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ReadTxnPolicy {
-    retry_limit: u32,
-    time_out: Duration,
-}
-
-/// Typed mutation-optimized transaction behavior.
-///
-/// Write paths should keep the higher timeout and retries needed for fan-out
-/// and conflict chains on contended keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WriteTxnPolicy {
-    retry_limit: u32,
-    time_out: Duration,
-}
-
-/// Bounded transaction policy accepted by tenant operations.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TenantTransactionPolicy {
-    /// Read with a validated retry and timeout budget.
-    Read(ReadTxnPolicy),
-    /// Mutation with a validated retry and timeout budget.
-    Write(WriteTxnPolicy),
-}
+include!("../generated/native/sdk_fdb_transaction.rs");
 
 impl TenantTransactionPolicy {
     pub(crate) const fn to_transact_option(self) -> foundationdb::TransactOption {

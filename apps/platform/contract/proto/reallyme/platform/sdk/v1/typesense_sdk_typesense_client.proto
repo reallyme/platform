@@ -1,0 +1,275 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_client"
+  records: {
+    name: "TypesenseHealthReport"
+    metadata: {
+      docs: "Low-cardinality readiness snapshot returned by the Typesense connector."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "ready"
+      rust_type: "bool"
+      exposed: true
+      metadata: {docs: "Whether the selected Typesense node reported itself ready."}
+    }
+  }
+  records: {
+    name: "TypesenseClient"
+    metadata: {docs: "Reusable Typesense client."}
+    fields: {
+      name: "http_client"
+      rust_type: "Client"
+    }
+    fields: {
+      name: "endpoints"
+      rust_type: "Vec<TypesenseEndpoint>"
+    }
+    fields: {
+      name: "endpoint_selection"
+      rust_type: "TypesenseEndpointSelection"
+    }
+    fields: {
+      name: "endpoint_cursor"
+      rust_type: "AtomicUsize"
+    }
+    fields: {
+      name: "search_request_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "import_request_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "max_retries"
+      rust_type: "u8"
+    }
+    fields: {
+      name: "retry_initial_delay"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "retry_max_delay"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "retry_jitter_percent"
+      rust_type: "u8"
+    }
+    fields: {
+      name: "retry_entropy"
+      rust_type: "AtomicU64"
+    }
+  }
+  implementations: {
+    owner: "TypesenseClient"
+    operations: {
+      name: "health_report"
+      metadata: {docs: "Checks whether a Typesense node is ready to accept requests."}
+      asynchronous: true
+      receiver: "&self"
+      result: "TypesenseResult<TypesenseHealthReport>"
+    }
+    operations: {
+      name: "health_check"
+      metadata: {docs: "Checks readiness without returning the health snapshot."}
+      asynchronous: true
+      receiver: "&self"
+      result: "TypesenseResult<()>"
+    }
+    operations: {
+      name: "search"
+      metadata: {docs: "Performs a typed search against a collection."}
+      generics: "<T>"
+      constraints: "T: DeserializeOwned"
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      parameters: {
+        name: "request"
+        rust_type: "&SearchRequest<'_>"
+      }
+      result: "TypesenseResult<SearchResults<T>>"
+    }
+    operations: {
+      name: "import_documents"
+      metadata: {
+        docs: "The encoded batch including line endings must fit in 64 MiB."
+        docs: "Imports one batch of documents using Typesense JSONL bulk import."
+      }
+      generics: "<T>"
+      constraints: "T: serde::Serialize + SearchDocument"
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      parameters: {
+        name: "action"
+        rust_type: "ImportAction"
+      }
+      parameters: {
+        name: "batch"
+        rust_type: "&ImportBatch<T>"
+      }
+      result: "TypesenseResult<ImportResult>"
+    }
+    operations: {
+      name: "multi_search"
+      metadata: {docs: "Executes a multi-search request."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "request"
+        rust_type: "&MultiSearchRequest<'_>"
+      }
+      result: "TypesenseResult<MultiSearchResponse>"
+    }
+    operations: {
+      name: "create_collection"
+      metadata: {docs: "Creates one collection from a typed schema."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "schema"
+        rust_type: "&crate::typesense::CollectionSchema"
+      }
+      result: "TypesenseResult<crate::typesense::CollectionSchema>"
+    }
+    operations: {
+      name: "get_collection"
+      metadata: {docs: "Fetches one collection schema by name."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      result: "TypesenseResult<crate::typesense::CollectionSchema>"
+    }
+    operations: {
+      name: "update_collection"
+      metadata: {docs: "Updates one existing collection schema."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      parameters: {
+        name: "schema"
+        rust_type: "&crate::typesense::CollectionSchema"
+      }
+      result: "TypesenseResult<crate::typesense::CollectionSchema>"
+    }
+    operations: {
+      name: "delete_collection"
+      metadata: {docs: "Deletes one collection."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      result: "TypesenseResult<()>"
+    }
+    operations: {
+      name: "upsert_collection_alias"
+      metadata: {docs: "Creates or updates one collection alias to point to a collection."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "alias"
+        rust_type: "&CollectionName"
+      }
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      result: "TypesenseResult<()>"
+    }
+    operations: {
+      name: "delete_collection_alias"
+      metadata: {docs: "Deletes one collection alias."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "alias"
+        rust_type: "&CollectionName"
+      }
+      result: "TypesenseResult<()>"
+    }
+    operations: {
+      name: "upsert_document"
+      metadata: {
+        docs: "Upserts one document into a collection."
+        docs: ""
+        docs: "The document body must contain an `id` field that Typesense uses for identity."
+        docs: "The encoded document must fit in 64 MiB."
+      }
+      generics: "<T>"
+      constraints: "T: serde::Serialize + ?Sized"
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      parameters: {
+        name: "document"
+        typesense_document: true
+        rust_type: "&T"
+      }
+      result: "TypesenseResult<()>"
+    }
+    operations: {
+      name: "get_document"
+      metadata: {docs: "Fetches one document by its validated identifier."}
+      generics: "<T>"
+      constraints: "T: DeserializeOwned"
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      parameters: {
+        name: "document_id"
+        rust_type: "&DocumentId"
+      }
+      result: "TypesenseResult<T>"
+    }
+    operations: {
+      name: "delete_document"
+      metadata: {docs: "Deletes one document from a collection."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "collection"
+        rust_type: "&CollectionName"
+      }
+      parameters: {
+        name: "document_id"
+        rust_type: "&DocumentId"
+      }
+      result: "TypesenseResult<()>"
+    }
+  }
+};

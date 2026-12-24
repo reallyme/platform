@@ -3,42 +3,15 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
-
 use crate::error::{AppKitError, AppKitErrorReason, AppKitField};
 
 const MAX_CONFIG_SOURCE_NAME_BYTES: usize = 128;
 
-/// App config source format.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppConfigFormat",
-    try_from = "crate::app_contract::AppConfigFormat"
-)]
-pub enum AppConfigFormat {
-    /// JSON with comments.
-    Jsonc,
-    /// Environment variables.
-    Environment,
-    /// Host-provided structured config object.
-    HostObject,
-}
+include!("../generated/native/app_config_format.rs");
 
-/// Standard app config profile.
-///
-/// App crates commonly ship `config/local.jsonc`, `config/staging.jsonc`, and
-/// `config/prod.jsonc`. Hosts choose the profile; app cores never inspect the
-/// process environment or filesystem directly.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppConfigProfile {
-    /// Local developer profile.
-    Local,
-    /// Staging/pre-production profile.
-    Staging,
-    /// Production profile.
-    Prod,
-}
+include!("../generated/documents/app_config_profile.rs");
+
+include!("../generated/native/sdk_config_source.rs");
 
 impl AppConfigProfile {
     /// Returns the conventional JSONC file name for this profile.
@@ -51,19 +24,7 @@ impl AppConfigProfile {
     }
 }
 
-/// Safe descriptor for where app config came from.
-///
-/// This type must never contain raw config bodies or secret values. It is only
-/// for startup summaries and diagnostics such as `local.jsonc` or `env`.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppConfigSource",
-    try_from = "crate::app_contract::AppConfigSource"
-)]
-pub struct AppConfigSource {
-    format: AppConfigFormat,
-    name: String,
-}
+include!("../generated/native/app_config_source.rs");
 
 impl AppConfigSource {
     /// Constructs a safe app config source descriptor.

@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_consumer_context_backend"
+  records: {
+    name: "ContextConsumerBackend"
+    metadata: {
+      derives: "Debug"
+      docs: "Internal JetStream context-backed consumer cache and reconnect handling."
+    }
+    fields: {
+      name: "context"
+      rust_type: "async_nats::jetstream::Context"
+    }
+    fields: {
+      name: "consumers"
+      rust_type: "tokio::sync::RwLock<HashMap<ConsumerCacheKey, async_nats::jetstream::consumer::PullConsumer>>"
+    }
+    fields: {
+      name: "last_connection_state"
+      rust_type: "tokio::sync::RwLock<async_nats::connection::State>"
+    }
+  }
+};

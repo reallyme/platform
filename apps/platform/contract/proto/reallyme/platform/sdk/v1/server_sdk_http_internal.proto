@@ -1,0 +1,157 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_internal"
+  implementations: {
+    owner: "VerifiedTransportSecurity"
+    operations: {
+      name: "mutual_tls_verified"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "not_verified"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "is_mutual_tls_verified"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "InternalCallCorrelationIds"
+    operations: {
+      name: "request_id"
+      constant: true
+      receiver: "self"
+      result: "RequestId"
+    }
+    operations: {
+      name: "trace_id"
+      constant: true
+      receiver: "self"
+      result: "TraceId"
+    }
+  }
+  functions: {
+    name: "internal_call_correlation_ids_from_extensions"
+    parameters: {
+      name: "extensions"
+      rust_type: "&Extensions"
+    }
+    result: "InternalCallCorrelationIds"
+  }
+  functions: {
+    name: "attach_internal_request_headers"
+    parameters: {
+      name: "headers"
+      rust_type: "&mut HeaderMap"
+    }
+    parameters: {
+      name: "extensions"
+      rust_type: "&Extensions"
+    }
+    parameters: {
+      name: "caller"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "service_token"
+      rust_type: "Option<&ServiceToken>"
+    }
+    result: "Result<InternalCallCorrelationIds, InternalRequestHeaderError>"
+  }
+  records: {
+    name: "VerifiedTransportSecurity"
+    metadata: {
+      docs: "Host-verified transport security posture attached to a request."
+      docs: ""
+      docs: "The host is responsible for setting this extension only after it has"
+      docs: "independently verified the claimed transport property. App code must never"
+      docs: "derive this from raw user-controlled headers."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "mutual_tls_verified"
+      rust_type: "bool"
+    }
+  }
+  enums: {
+    name: "InternalRequestHeaderError"
+    metadata: {
+      docs: "Low-cardinality internal header propagation error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidCaller"
+      metadata: {
+        docs: "The internal caller identifier could not be represented safely."
+        error: "internal caller header is invalid"
+      }
+    }
+    variants: {
+      name: "InvalidServiceToken"
+      metadata: {
+        docs: "The shared service token could not be represented safely."
+        error: "internal service token header is invalid"
+      }
+    }
+    variants: {
+      name: "InvalidCorrelationId"
+      metadata: {
+        docs: "Request or trace ID propagation failed."
+        error: "internal correlation header is invalid"
+      }
+    }
+  }
+  records: {
+    name: "InternalCallCorrelationIds"
+    metadata: {
+      docs: "Correlation identifiers propagated on an internal service call."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "request_id"
+      rust_type: "RequestId"
+    }
+    fields: {
+      name: "trace_id"
+      rust_type: "TraceId"
+    }
+  }
+  constants: {
+    name: "X_INTERNAL_CALLER"
+    rust_type: "HeaderName"
+    metadata: {docs: "Standard header used to identify the internal service caller."}
+    header_name: "x-internal-caller"
+  }
+  constants: {
+    name: "X_SERVICE_TOKEN"
+    rust_type: "HeaderName"
+    metadata: {docs: "Standard header used to carry shared internal service tokens."}
+    header_name: "x-service-token"
+  }
+};

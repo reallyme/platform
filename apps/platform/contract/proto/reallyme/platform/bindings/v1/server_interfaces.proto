@@ -1,0 +1,155 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "authn/authenticator"
+    imports: "crate::authn::Authentication"
+    imports: "crate::authn::Credentials"
+    imports: "crate::authn::AuthenticationDecision"
+    interfaces {
+      name: "Authentication"
+      supertraits: "Send"
+      supertraits: "Sync"
+      future: "AuthenticateFuture"
+      output: "AuthenticationDecision"
+      outlives: "Self"
+      outlives: "Credentials"
+      methods {
+        name: "authenticate"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        parameters: "'a"
+        arguments {
+          name: "credentials"
+          rust_type: "&'a Credentials"
+        }
+        lifetime: "'a"
+      }
+    }
+  }
+  modules {
+    source: "authz/authorizer"
+    imports: "crate::authz::Authorization"
+    imports: "crate::authn::Principal"
+    imports: "crate::authz::AuthorizationDecision"
+    imports: "crate::authz::Permission"
+    interfaces {
+      name: "Authorization"
+      parameters: "RequestedPermission"
+      parameters: "Resource"
+      supertraits: "Send"
+      supertraits: "Sync"
+      bounds {
+        parameter: "RequestedPermission"
+        constraints: "Permission"
+      }
+      future: "AuthorizeFuture"
+      output: "AuthorizationDecision"
+      outlives: "Self"
+      outlives: "RequestedPermission"
+      outlives: "Resource"
+      methods {
+        name: "authorize"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        parameters: "'a"
+        arguments {
+          name: "principal"
+          rust_type: "&'a Principal"
+        }
+        arguments {
+          name: "permission"
+          rust_type: "&'a RequestedPermission"
+        }
+        arguments {
+          name: "resource"
+          rust_type: "&'a Resource"
+        }
+        lifetime: "'a"
+      }
+    }
+  }
+  modules {
+    source: "http/websocket/connection"
+    features: "http"
+    features: "websocket"
+    imports: "crate::http::WebSocketMessageHandler"
+    imports: "crate::http::WebSocketConnectionContext"
+    imports: "crate::http::WebSocketApplicationMessage"
+    imports: "crate::http::WebSocketConnectionHandle"
+    imports: "crate::http::WebSocketHandlerAction"
+    interfaces {
+      name: "WebSocketMessageHandler"
+      supertraits: "Send"
+      supertraits: "'static"
+      future: "HandleFuture"
+      output: "WebSocketHandlerAction"
+      outlives: "Self"
+      methods {
+        name: "on_message"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_EXCLUSIVE
+        parameters: "'a"
+        arguments {
+          name: "context"
+          rust_type: "WebSocketConnectionContext"
+        }
+        arguments {
+          name: "message"
+          rust_type: "WebSocketApplicationMessage"
+        }
+        arguments {
+          name: "outbound"
+          rust_type: "&'a WebSocketConnectionHandle"
+        }
+        lifetime: "'a"
+      }
+    }
+  }
+  modules {
+    source: "http/websocket/connection/model"
+    features: "http"
+    features: "websocket"
+    imports: "crate::http::WebSocketConnectionHooks"
+    imports: "crate::http::WebSocketConnectionContext"
+    imports: "crate::http::WebSocketConnectionOutcome"
+    interfaces {
+      name: "WebSocketConnectionHooks"
+      supertraits: "Send"
+      supertraits: "Sync"
+      supertraits: "'static"
+      methods {
+        name: "on_open"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "_context"
+          rust_type: "WebSocketConnectionContext"
+        }
+        provided: true
+      }
+      methods {
+        name: "on_close"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "_context"
+          rust_type: "WebSocketConnectionContext"
+        }
+        arguments {
+          name: "_outcome"
+          rust_type: "WebSocketConnectionOutcome"
+        }
+        provided: true
+      }
+    }
+  }
+};

@@ -1,0 +1,334 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_FOUNDATIONDB
+  modules {
+    source: "fdb/tenant/admin"
+    features: "tenant-admin"
+    imports: "crate::fdb::tenant::admin::ensure_tenant"
+    imports: "crate::fdb::tenant::admin::repair_tenant_metadata"
+    imports: "crate::fdb::tenant::admin::recover_interrupted_delete"
+    imports: "crate::fdb::tenant::admin::delete_tenant"
+    imports: "crate::fdb::tenant::admin::delete_recorded_tenant"
+    imports: "crate::fdb::tenant::admin::tenant_exists"
+    imports: "crate::fdb::tenant::admin::tenant_id"
+    functions {
+      name: "ensure_tenant"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      result: "FdbResult<()>"
+    }
+    functions {
+      name: "repair_tenant_metadata"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      result: "FdbResult<()>"
+    }
+    functions {
+      name: "recover_interrupted_delete"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      arguments {
+        name: "expected_tenant_id"
+        rust_type: "i64"
+      }
+      result: "FdbResult<()>"
+    }
+    functions {
+      name: "delete_tenant"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      result: "FdbResult<()>"
+    }
+    functions {
+      name: "delete_recorded_tenant"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      arguments {
+        name: "original_id"
+        rust_type: "i64"
+      }
+      result: "FdbResult<()>"
+    }
+    functions {
+      name: "tenant_exists"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      result: "FdbResult<bool>"
+    }
+    functions {
+      name: "tenant_id"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      result: "FdbResult<Option<i64>>"
+    }
+  }
+  modules {
+    source: "fdb/tenant/recorded_delete"
+    features: "tenant-admin"
+    imports: "crate::fdb::tenant::admin::tenant_admin_cluster_id"
+    imports: "crate::fdb::tenant::admin::TenantAdminClusterId"
+    imports: "crate::fdb::tenant::admin::reconcile_recorded_delete"
+    imports: "crate::fdb::tenant::admin::TenantDeleteResolution"
+    functions {
+      name: "tenant_admin_cluster_id"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      result: "FdbResult<TenantAdminClusterId>"
+    }
+    functions {
+      name: "reconcile_recorded_delete"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "connector"
+        rust_type: "&FoundationDbConnector"
+      }
+      arguments {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+      }
+      arguments {
+        name: "original_id"
+        rust_type: "i64"
+      }
+      result: "FdbResult<TenantDeleteResolution>"
+    }
+  }
+  modules {
+    source: "fdb/tenant/reservation_types"
+    features: "tenant-admin"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationControlTenant"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationStore"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationIntent"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationGeneration"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationResult"
+    imports: "crate::fdb::tenant::admin::TenantDeleteResolution"
+    owners {
+      name: "ReservationControlTenant"
+      methods {
+        name: "lookup"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "connector"
+          rust_type: "&FoundationDbConnector"
+        }
+        arguments {
+          name: "name"
+          rust_type: "FoundationDbTenantName"
+        }
+        result: "ReservationResult<Self>"
+      }
+    }
+  }
+  modules {
+    source: "fdb/tenant/reservations"
+    features: "tenant-admin"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationControlTenant"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationStore"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationIntent"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationGeneration"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationResult"
+    imports: "crate::fdb::tenant::admin::TenantDeleteResolution"
+    owners {
+      name: "ReservationStore"
+      parameters: "'a"
+      opaque {
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "connector"
+          rust_type: "&'a FoundationDbConnector"
+        }
+        arguments {
+          name: "control"
+          rust_type: "ReservationControlTenant"
+        }
+        result: "Self"
+      }
+      methods {
+        name: "delete"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "intent"
+          rust_type: "ReservationIntent"
+        }
+        result: "ReservationResult<TenantDeleteResolution>"
+      }
+      methods {
+        name: "resume"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "intent"
+          rust_type: "ReservationIntent"
+        }
+        result: "ReservationResult<TenantDeleteResolution>"
+      }
+      methods {
+        name: "takeover"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "tenant"
+          rust_type: "FoundationDbTenantName"
+        }
+        result: "ReservationResult<TenantDeleteResolution>"
+      }
+    }
+  }
+  modules {
+    source: "fdb/tenant/reservation_cutoff"
+    features: "tenant-admin"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationControlTenant"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationStore"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationIntent"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationGeneration"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationResult"
+    imports: "crate::fdb::tenant::admin::TenantDeleteResolution"
+    owners {
+      name: "ReservationStore"
+      parameters: "'_"
+      methods {
+        name: "capture_intent"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "tenant"
+          rust_type: "FoundationDbTenantName"
+        }
+        result: "ReservationResult<Option<ReservationIntent>>"
+      }
+      methods {
+        name: "cutoff"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "tenant"
+          rust_type: "FoundationDbTenantName"
+        }
+        result: "ReservationResult<ReservationGeneration>"
+      }
+      methods {
+        name: "advance_cutoff"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "tenant"
+          rust_type: "FoundationDbTenantName"
+        }
+        arguments {
+          name: "target"
+          rust_type: "ReservationGeneration"
+        }
+        result: "ReservationResult<ReservationGeneration>"
+      }
+    }
+  }
+  modules {
+    source: "fdb/tenant/reservation_pruning"
+    features: "tenant-admin"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationControlTenant"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationStore"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationIntent"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationGeneration"
+    imports: "crate::fdb::tenant::admin::reservations::ReservationResult"
+    imports: "crate::fdb::tenant::admin::TenantDeleteResolution"
+    owners {
+      name: "ReservationStore"
+      parameters: "'_"
+      methods {
+        name: "prune_completed"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "intent"
+          rust_type: "ReservationIntent"
+        }
+        result: "ReservationResult<TenantDeleteResolution>"
+      }
+      methods {
+        name: "reclaim_tombstone"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "intent"
+          rust_type: "ReservationIntent"
+        }
+        result: "ReservationResult<()>"
+      }
+    }
+  }
+};

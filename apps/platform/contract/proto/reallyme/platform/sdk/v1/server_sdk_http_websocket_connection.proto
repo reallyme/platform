@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_connection"
+  implementations: {
+    owner: "WebSocketConnectionRuntime"
+    operations: {
+      name: "limits"
+      constant: true
+      receiver: "&self"
+      result: "WebSocketLimits"
+    }
+    operations: {
+      name: "heartbeat"
+      constant: true
+      receiver: "&self"
+      result: "WebSocketHeartbeatConfig"
+    }
+    operations: {
+      name: "shutdown_config"
+      constant: true
+      receiver: "&self"
+      result: "WebSocketShutdownConfig"
+    }
+    operations: {
+      name: "shutdown_token"
+      receiver: "&self"
+      result: "ShutdownToken"
+    }
+  }
+  implementations: {
+    owner: "WebSocketConnectionHandle"
+    operations: {
+      name: "connection_id"
+      constant: true
+      receiver: "&self"
+      result: "ConnectionId"
+    }
+    operations: {
+      name: "try_send_message"
+      receiver: "&self"
+      parameters: {
+        name: "message"
+        rust_type: "WebSocketMessage"
+      }
+      result: "Result<(), WebSocketSendError>"
+    }
+  }
+  functions: {
+    name: "configure_websocket_upgrade"
+    parameters: {
+      name: "upgrade"
+      rust_type: "WebSocketUpgrade"
+    }
+    parameters: {
+      name: "limits"
+      rust_type: "WebSocketLimits"
+    }
+    result: "WebSocketUpgrade"
+  }
+};

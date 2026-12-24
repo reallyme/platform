@@ -8,16 +8,7 @@ use reallyme_crypto::core::CryptoError;
 use reallyme_crypto::sha2::Sha2_256Hasher;
 use thiserror::Error;
 
-/// Safe failure reasons for deterministic message-id generation.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum MessageIdErrorReason {
-    /// The transcript exceeds SHA-256's supported input length.
-    #[error("message-id transcript is too large")]
-    InputTooLarge,
-    /// The hashing backend could not complete the transcript.
-    #[error("message-id hashing failed")]
-    HashFailed,
-}
+include!("generated/native/sdk_message_id.rs");
 
 /// Returns a deterministic message id derived from a subject and full payload.
 /// Returns a typed error when the transcript cannot be hashed within SHA-256's limit.

@@ -35,19 +35,10 @@ pub use json::JsonWebhookEndpoint;
 pub use relay::{WebhookDirectory, relay_route};
 
 const MAX_ACK: usize = 4096;
-/// Maximum serialized callback size, shared with dispatch adapters.
-pub const MAX_EVENT: usize = 4 * 1024 * 1024;
+include!("generated/native/sdk_webhook.rs");
+
 const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_IN_FLIGHT: usize = 16;
-
-/// Serialization selected by the provisioned receiver.
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub enum WebhookEncoding {
-    /// Protobuf binary.
-    Protobuf,
-    /// Standard protobuf JSON.
-    Json,
-}
 
 impl WebhookEncoding {
     /// Connect unary media type.
@@ -57,29 +48,6 @@ impl WebhookEncoding {
             Self::Json => "application/json",
         }
     }
-}
-
-/// Failure classes contain no receiver identity, headers, or payload data.
-#[derive(Debug, Error, PartialEq, Eq)]
-pub enum WebhookErrorReason {
-    /// The operator supplied an invalid destination or credentials.
-    #[error("invalid webhook configuration")]
-    Configuration,
-    /// The event or callback method is invalid or exceeds its budget.
-    #[error("invalid webhook request")]
-    Request,
-    /// Per-destination capacity is exhausted.
-    #[error("webhook busy")]
-    Busy,
-    /// Delivery may have occurred. Do not advance the checkpoint.
-    #[error("webhook timed out")]
-    Timeout,
-    /// A connection, authentication, or I/O operation failed.
-    #[error("webhook unavailable")]
-    Transport,
-    /// The receiver did not return a successful bounded response.
-    #[error("webhook response rejected")]
-    Response,
 }
 
 /// A pinned socket destination with a separately verified TLS identity.
@@ -234,14 +202,6 @@ impl ReservedAttempt<'_> {
     }
 }
 
-struct Payload(Zeroizing<Vec<u8>>);
-
-impl AsRef<[u8]> for Payload {
-    fn as_ref(&self) -> &[u8] {
-        self.0.as_slice()
-    }
-}
-
 fn validate_method(method: &str) -> Result<(), WebhookErrorReason> {
     let (service, operation) = method
         .strip_prefix('/')
@@ -284,7 +244,7 @@ fn post_body(
         .header(header::CONTENT_TYPE, media)
         .header(header::ACCEPT_ENCODING, "identity")
         .header(header::CONNECTION, "close")
-        .body(Full::new(Bytes::from_owner(Payload(payload))))
+        .body(Full::new(Bytes::from_owner(payload)))
         .map_err(|_| WebhookErrorReason::Request)
 }
 
@@ -326,7 +286,7 @@ where
         crate::http::read_data_frames(axum::body::Body::new(response.into_body()), MAX_ACK, None)
             .await
             .map_err(|_| WebhookErrorReason::Response)?;
-    Ok(Bytes::from_owner(Payload(ack)))
+    Ok(Bytes::from_owner(ack))
 }
 
 #[cfg(test)]

@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_config_validation"
+  implementations: {
+    owner: "JetStreamTlsPolicy"
+    operations: {
+      name: "derive_from_url"
+      metadata: {docs: "Derives the default TLS policy for a URL from host locality and scheme."}
+      parameters: {
+        name: "nats_url"
+        rust_type: "&str"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+  }
+};

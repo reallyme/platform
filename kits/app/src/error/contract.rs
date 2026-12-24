@@ -3,22 +3,13 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::auth::validate_symbolic_name;
 
 use super::{AppKitError, AppKitField};
 
 const MAX_APP_ERROR_CODE_BYTES: usize = 128;
 
-/// Validated stable app error code.
-///
-/// App crates derive error catalogs from their protobuf reason enums and use
-/// this primitive for public transport mappings.
-/// Codes must be low-cardinality and safe to expose through transport-specific
-/// public error mappings.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct AppErrorCode(String);
+include!("../generated/native/sdk_error_contract.rs");
 
 impl AppErrorCode {
     /// Constructs a validated app error code.
@@ -48,80 +39,13 @@ impl fmt::Debug for AppErrorCode {
     }
 }
 
-impl Serialize for AppErrorCode {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
+include!("../generated/native/app_error_code.rs");
 
-impl<'de> Deserialize<'de> for AppErrorCode {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
+include!("../generated/native/app_error_category.rs");
 
-/// Stable app error category for public mapping layers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppErrorCategory",
-    try_from = "crate::app_contract::AppErrorCategory"
-)]
-pub enum AppErrorCategory {
-    /// Caller supplied invalid input.
-    InvalidRequest,
-    /// Caller is not authenticated.
-    Unauthenticated,
-    /// Caller is authenticated but not authorized.
-    PermissionDenied,
-    /// Requested resource was not found.
-    NotFound,
-    /// Request conflicts with current state.
-    Conflict,
-    /// Caller or system exceeded a bounded limit.
-    ResourceExhausted,
-    /// Downstream port or app component is unavailable.
-    Unavailable,
-    /// Operation exceeded a bounded deadline.
-    DeadlineExceeded,
-    /// Internal app failure. Public transports must not expose details.
-    Internal,
-}
+include!("../generated/native/app_error_retry_disposition.rs");
 
-/// Retry guidance for app errors.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppErrorRetryDisposition",
-    try_from = "crate::app_contract::AppErrorRetryDisposition"
-)]
-pub enum AppErrorRetryDisposition {
-    /// Retrying without a state/config/input change is not expected to help.
-    NotRetryable,
-    /// Retrying later may succeed.
-    Retryable,
-}
-
-/// Host-neutral app error contract descriptor.
-///
-/// This descriptor intentionally contains no free-form messages or dynamic
-/// context. Transport adapters map it to HTTP, gRPC, Connect RPC, or Worker
-/// error responses without leaking internals.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppErrorContract",
-    try_from = "crate::app_contract::AppErrorContract"
-)]
-pub struct AppErrorContract {
-    code: AppErrorCode,
-    category: AppErrorCategory,
-    retry: AppErrorRetryDisposition,
-}
+include!("../generated/native/app_error_contract.rs");
 
 impl AppErrorContract {
     /// Constructs an app error contract.

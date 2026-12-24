@@ -3,9 +3,6 @@
 
 //! Bulk import request and response helpers.
 
-use serde::Deserialize;
-use serde_json::Deserializer;
-
 use crate::typesense::{
     DocumentId, SearchDocument, TypesenseError, TypesenseRequestReason, TypesenseTransportReason,
     error::TypesenseResult,
@@ -14,18 +11,7 @@ use crate::typesense::{
 const MAX_DOCUMENTS_PER_BATCH: usize = 1_000;
 const MAX_IMPORT_ERROR_MESSAGE_LENGTH: usize = 512;
 
-/// Typesense import action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportAction {
-    /// Create missing documents and update existing documents.
-    Upsert,
-    /// Create only missing documents.
-    Create,
-    /// Update only existing documents.
-    Update,
-    /// Create missing documents without altering existing fields omitted from the payload.
-    Emplace,
-}
+include!("../generated/native/sdk_typesense_import.rs");
 
 impl ImportAction {
     /// Returns the Typesense wire value.
@@ -40,17 +26,11 @@ impl ImportAction {
     }
 }
 
-/// A batch of documents to import.
-pub struct ImportBatch<T> {
-    documents: Vec<T>,
-}
-
 impl<T> ImportBatch<T>
 where
     T: SearchDocument,
 {
-    /// Creates a non-empty import batch.
-    pub fn new(documents: Vec<T>) -> TypesenseResult<Self> {
+    fn new_impl(documents: Vec<T>) -> TypesenseResult<Self> {
         if documents.is_empty() {
             return Err(TypesenseError::InvalidRequest {
                 reason: TypesenseRequestReason::EmptyImportBatch,
@@ -65,59 +45,6 @@ where
 
         Ok(Self { documents })
     }
-
-    /// Returns the documents in this batch.
-    #[must_use]
-    pub fn documents(&self) -> &[T] {
-        &self.documents
-    }
-}
-
-/// One line of the Typesense JSONL import response.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ImportLine {
-    /// Whether this line succeeded.
-    pub success: bool,
-    /// Document id returned by Typesense when available.
-    pub id: Option<DocumentId>,
-    /// Stable failure classification when Typesense rejected this document.
-    pub failure_reason: Option<ImportFailureReason>,
-    /// Bounded length of the upstream failure message when present.
-    pub failure_message_length: Option<u16>,
-    /// Whether Typesense included a document payload in the failure response.
-    pub had_document_payload: bool,
-}
-
-/// Stable classification of per-document import failures.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportFailureReason {
-    /// Typesense reported a duplicate or already-existing document.
-    DocumentAlreadyExists,
-    /// Typesense reported a missing document for update-only operations.
-    DocumentNotFound,
-    /// Typesense rejected one or more fields in the document.
-    InvalidField,
-    /// Typesense rejected the request due to collection schema constraints.
-    SchemaViolation,
-    /// Typesense rejected the request due to authorization.
-    AuthorizationFailed,
-    /// Typesense reported rate limiting.
-    RateLimited,
-    /// Typesense rejected the request because the collection was unavailable.
-    CollectionUnavailable,
-    /// Typesense rejected the request because the payload was too large.
-    PayloadTooLarge,
-    /// Typesense rejected the request as invalid without a more specific category.
-    InvalidRequest,
-    /// Typesense returned an unclassified failure message.
-    Unknown,
-}
-
-/// Parsed import result.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ImportResult {
-    /// Per-document import outcomes.
-    pub lines: Vec<ImportLine>,
 }
 
 impl ImportResult {
@@ -140,32 +67,14 @@ pub fn parse_import_response_jsonl(body: &str) -> TypesenseResult<ImportResult> 
             continue;
         }
 
-        let mut deserializer = Deserializer::from_str(raw_line);
-        let line = RawImportLine::deserialize(&mut deserializer).map_err(|_| {
-            TypesenseError::Transport {
-                reason: TypesenseTransportReason::InvalidResponseBody,
-            }
-        })?;
-
-        if deserializer.end().is_err() {
-            return Err(TypesenseError::Transport {
-                reason: TypesenseTransportReason::InvalidResponseBody,
-            });
-        }
-
+        let line = RawImportLine::decode(raw_line)?;
         lines.push(ImportLine::try_from(line)?);
     }
 
     Ok(ImportResult { lines })
 }
 
-#[derive(Deserialize)]
-struct RawImportLine {
-    success: bool,
-    id: Option<String>,
-    error: Option<String>,
-    document: Option<serde_json::Value>,
-}
+include!("../generated/import.rs");
 
 impl TryFrom<RawImportLine> for ImportLine {
     type Error = TypesenseError;

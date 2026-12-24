@@ -3,20 +3,12 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::error::{AppKitError, AppKitField};
 use crate::name_validator::{NameValidation, validate_name};
 
 const MAX_METRIC_NAME_BYTES: usize = 64;
 
-/// Validated app metric name.
-///
-/// App metric names are labels under stable app-kit metric instruments rather
-/// than dynamically-created metric instruments. This keeps app metrics
-/// auditable and avoids accidental metric-name cardinality explosions.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct AppMetricName(String);
+include!("../generated/native/sdk_metrics_metric_name.rs");
 
 impl AppMetricName {
     /// Constructs a validated app metric name.
@@ -42,24 +34,7 @@ impl fmt::Debug for AppMetricName {
     }
 }
 
-impl Serialize for AppMetricName {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for AppMetricName {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
+include!("../generated/native/app_metric_name.rs");
 
 pub(crate) fn validate_metric_token(value: &str, field: AppKitField) -> Result<(), AppKitError> {
     let rules = NameValidation::new(b"_", b"_", MAX_METRIC_NAME_BYTES, false);

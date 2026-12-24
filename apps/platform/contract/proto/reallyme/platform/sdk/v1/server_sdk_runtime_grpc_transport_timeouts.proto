@@ -1,0 +1,127 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_grpc_transport_timeouts"
+  implementations: {
+    owner: "GrpcTransportTimeoutsError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "GrpcTransportTimeoutsErrorReason"
+    }
+  }
+  implementations: {
+    owner: "GrpcTransportTimeouts"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "keepalive_interval"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "keepalive_timeout"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "max_age"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "drain_grace"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "idle_timeout"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "first_request_timeout"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, GrpcTransportTimeoutsError>"
+    }
+  }
+  enums: {
+    name: "GrpcTransportTimeoutsErrorReason"
+    metadata: {
+      docs: "Finite reason a native gRPC transport deadline is invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Zero"
+      metadata: {docs: "A deadline must be positive to preserve a finite resource bound."}
+    }
+    variants: {
+      name: "AgeOverflow"
+      metadata: {docs: "The age and grace cannot be represented as one hard deadline."}
+    }
+    variants: {
+      name: "DeadlineOverflow"
+      metadata: {docs: "A deadline cannot be scheduled by the runtime clock."}
+    }
+  }
+  records: {
+    name: "GrpcTransportTimeoutsError"
+    metadata: {
+      docs: "Invalid native gRPC transport deadline configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "thiserror::Error"
+      error: "invalid gRPC transport deadline: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "GrpcTransportTimeoutsErrorReason"
+    }
+  }
+  records: {
+    name: "GrpcTransportTimeouts"
+    metadata: {
+      docs: "Transport deadlines applied to every connection on one gRPC listener."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "keepalive_interval"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "keepalive_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "max_age"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "drain_grace"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "idle_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "first_request_timeout"
+      rust_type: "Duration"
+    }
+  }
+};

@@ -16,28 +16,7 @@ use crate::config::{RequestBodyLimitBytes, RequestTimeout};
 // Data length alone cannot bound the work of reading empty frames.
 const MAX_BODY_FRAMES: usize = 65_536;
 
-/// A bounded failure reading a single data-only HTTP body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-pub enum BodyReadErrorReason {
-    /// The aggregate length exceeds a route or listener byte budget.
-    #[error("body byte limit exceeded")]
-    ByteLimit,
-    /// More than 65,536 frames arrived, including empty frames.
-    #[error("body frame limit exceeded")]
-    FrameLimit,
-    /// The adapter cannot preserve trailer semantics when replaying bytes.
-    #[error("unexpected body trailers")]
-    Trailers,
-    /// Transport failed before a complete message was available.
-    #[error("body read failed")]
-    Transport,
-    /// The whole-body deadline expired.
-    #[error("body read deadline exceeded")]
-    Timeout,
-    /// The bounded buffer or deadline could not be created.
-    #[error("body read resources unavailable")]
-    Resources,
-}
+include!("../generated/native/sdk_http_read_body.rs");
 
 /// Collect one data-only message into a wiping buffer under a single deadline.
 /// Use this for unary requests and subscriptions with exactly one request.

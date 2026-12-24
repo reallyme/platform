@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 //! Proof of the listener guard's decision after matching each path spelling.
 
 #[path = "../../kits/server/src/http/visibility/admission.rs"]

@@ -1,0 +1,506 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_observability"
+  implementations: {
+    owner: "HttpRequestLogField"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "HttpRequestLogFields"
+    operations: {
+      name: "defaults"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "with_field"
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "field"
+        rust_type: "HttpRequestLogField"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "listener_name"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "external_host"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "external_proto"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "external_port"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "external_origin"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "normalized_client_ip"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "HttpRequestLoggingConfig"
+    operations: {
+      name: "defaults"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "new"
+      parameters: {
+        name: "mode"
+        rust_type: "HttpRequestLogMode"
+      }
+      parameters: {
+        name: "sample_rate"
+        rust_type: "Option<f64>"
+      }
+      parameters: {
+        name: "slow_request_threshold"
+        rust_type: "Option<Duration>"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "with_fields"
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "fields"
+        rust_type: "HttpRequestLogFields"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "mode"
+      receiver: "&self"
+      result: "HttpRequestLogMode"
+    }
+    operations: {
+      name: "sample_rate"
+      receiver: "&self"
+      result: "f64"
+    }
+    operations: {
+      name: "slow_request_threshold"
+      receiver: "&self"
+      result: "Option<Duration>"
+    }
+    operations: {
+      name: "fields"
+      receiver: "&self"
+      result: "HttpRequestLogFields"
+    }
+  }
+  implementations: {
+    owner: "ObservabilityConfig"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+      }
+      parameters: {
+        name: "log_format"
+        rust_type: "LogFormat"
+      }
+      parameters: {
+        name: "emit_span_events"
+        rust_type: "bool"
+      }
+      parameters: {
+        name: "tracing_filter_directives"
+        rust_type: "String"
+      }
+      parameters: {
+        name: "metrics_idle_timeout"
+        rust_type: "MetricsIdleTimeout"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "with_http_request_logging"
+      receiver: "self"
+      parameters: {
+        name: "request_logging"
+        rust_type: "HttpRequestLoggingConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "service_environment"
+      receiver: "&self"
+      result: "ServiceEnvironment"
+    }
+    operations: {
+      name: "log_format"
+      receiver: "&self"
+      result: "LogFormat"
+    }
+    operations: {
+      name: "emit_span_events"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "tracing_filter_directives"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "metrics_idle_timeout"
+      receiver: "&self"
+      result: "MetricsIdleTimeout"
+    }
+    operations: {
+      name: "request_logging"
+      receiver: "&self"
+      result: "HttpRequestLoggingConfig"
+    }
+    operations: {
+      name: "startup_summary"
+      receiver: "&self"
+      result: "ObservabilityConfigSummary"
+    }
+  }
+  implementations: {
+    owner: "ObservabilityConfigSummary"
+    operations: {
+      name: "service_environment"
+      receiver: "&self"
+      result: "ServiceEnvironment"
+    }
+    operations: {
+      name: "log_format"
+      receiver: "&self"
+      result: "LogFormat"
+    }
+    operations: {
+      name: "emit_span_events"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "tracing_filter_configured"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "metrics_idle_timeout"
+      receiver: "&self"
+      result: "MetricsIdleTimeout"
+    }
+    operations: {
+      name: "request_logging"
+      receiver: "&self"
+      result: "HttpRequestLoggingConfig"
+    }
+  }
+  enums: {
+    name: "LogFormat"
+    metadata: {
+      docs: "Supported logging formats for server-process observability."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Json"
+      metadata: {docs: "Structured JSON logs intended for production ingestion."}
+    }
+    variants: {
+      name: "PlainText"
+      metadata: {
+        docs: "Human-readable logs intended for local development. Config loaders may"
+        docs: "accept `pretty` as an operator-friendly alias for this mode."
+      }
+    }
+  }
+  enums: {
+    name: "LogFormatParseError"
+    metadata: {
+      docs: "Failure to parse an observability log format token."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "UnsupportedValue"
+      metadata: {
+        docs: "The provided value does not match a supported log format token."
+        error: "log format value is unsupported"
+      }
+    }
+  }
+  enums: {
+    name: "HttpRequestLogMode"
+    metadata: {
+      docs: "Supported HTTP request-completion logging modes."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Disabled"
+      metadata: {docs: "Never emit per-request completion logs."}
+    }
+    variants: {
+      name: "ErrorsOnly"
+      metadata: {docs: "Emit completion logs only for HTTP error responses."}
+    }
+    variants: {
+      name: "Sampled"
+      metadata: {docs: "Emit completion logs for sampled successful requests and all error/slow requests."}
+    }
+    variants: {
+      name: "All"
+      metadata: {docs: "Emit completion logs for every request."}
+    }
+  }
+  enums: {
+    name: "HttpRequestLogField"
+    metadata: {
+      docs: "Additional structured HTTP access-log fields that operators may opt into."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ListenerName"
+      metadata: {docs: "`listener.name`"}
+    }
+    variants: {
+      name: "ExternalHost"
+      metadata: {docs: "Normalized external host, never a raw forwarded header value."}
+    }
+    variants: {
+      name: "ExternalProto"
+      metadata: {docs: "Normalized external scheme/proto, never a raw forwarded header value."}
+    }
+    variants: {
+      name: "ExternalPort"
+      metadata: {docs: "Normalized external port, when one was present."}
+    }
+    variants: {
+      name: "ExternalOrigin"
+      metadata: {docs: "Safely-derived normalized external origin/base URL."}
+    }
+    variants: {
+      name: "NormalizedClientIp"
+      metadata: {docs: "Normalized client IP selected by trusted proxy policy."}
+    }
+  }
+  enums: {
+    name: "HttpRequestLogFieldParseError"
+    metadata: {
+      docs: "Failure to parse an HTTP request-log field token."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "UnsupportedValue"
+      metadata: {
+        docs: "The provided value does not match a supported field token."
+        error: "http request log field value is unsupported"
+      }
+    }
+  }
+  enums: {
+    name: "HttpRequestLogModeParseError"
+    metadata: {
+      docs: "Failure to parse an HTTP request-log mode token."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "UnsupportedValue"
+      metadata: {
+        docs: "The provided value does not match a supported request-log mode token."
+        error: "http request log mode value is unsupported"
+      }
+    }
+  }
+  records: {
+    name: "HttpRequestLogFields"
+    metadata: {
+      docs: "Bounded opt-in structured HTTP access-log field selection."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "listener_name"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "external_host"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "external_proto"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "external_port"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "external_origin"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "normalized_client_ip"
+      rust_type: "bool"
+    }
+  }
+  records: {
+    name: "HttpRequestLoggingConfig"
+    metadata: {
+      docs: "Typed HTTP request logging configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+    }
+    fields: {
+      name: "mode"
+      rust_type: "HttpRequestLogMode"
+    }
+    fields: {
+      name: "sample_rate"
+      rust_type: "f64"
+    }
+    fields: {
+      name: "slow_request_threshold"
+      rust_type: "Option<Duration>"
+    }
+    fields: {
+      name: "fields"
+      rust_type: "HttpRequestLogFields"
+    }
+  }
+  records: {
+    name: "ObservabilityConfigSummary"
+    metadata: {
+      docs: "Safe startup summary for observability configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+    }
+    fields: {
+      name: "service_environment"
+      rust_type: "ServiceEnvironment"
+    }
+    fields: {
+      name: "log_format"
+      rust_type: "LogFormat"
+    }
+    fields: {
+      name: "emit_span_events"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "tracing_filter_configured"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "metrics_idle_timeout"
+      rust_type: "MetricsIdleTimeout"
+    }
+    fields: {
+      name: "request_logging"
+      rust_type: "HttpRequestLoggingConfig"
+    }
+  }
+  records: {
+    name: "ObservabilityConfig"
+    metadata: {
+      docs: "Shared observability configuration."
+      docs: ""
+      docs: "This type must remain safe to include in startup summaries and config-derived"
+      docs: "logs. It should never contain secrets, credentials, or tokens. The raw"
+      docs: "tracing filter remains available to tracing initialization, but summary"
+      docs: "types expose only whether it was configured so arbitrary deployment-provided"
+      docs: "directives are not echoed into logs."
+      derives: "Clone"
+      derives: "PartialEq"
+    }
+    fields: {
+      name: "service_environment"
+      rust_type: "ServiceEnvironment"
+    }
+    fields: {
+      name: "log_format"
+      rust_type: "LogFormat"
+    }
+    fields: {
+      name: "emit_span_events"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "tracing_filter_directives"
+      rust_type: "String"
+    }
+    fields: {
+      name: "metrics_idle_timeout"
+      rust_type: "MetricsIdleTimeout"
+    }
+    fields: {
+      name: "request_logging"
+      rust_type: "HttpRequestLoggingConfig"
+    }
+  }
+};

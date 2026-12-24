@@ -1,35 +1,12 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
 use thiserror::Error;
 use tokio::sync::{broadcast, watch};
 
-/// Observable lifecycle phase for a [`crate::runtime::ServerRuntime`].
-///
-/// These phases are deliberately low-cardinality and service-agnostic. Tests
-/// and operators observe the runtime lifecycle without scraping logs or relying
-/// on timing sleeps.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ServerRuntimePhase {
-    /// Startup validation and observability initialization are in progress.
-    Initializing,
-    /// Transport listeners are being bound.
-    BindingListeners,
-    /// Managed transport and background tasks are being registered.
-    StartingBackgroundTasks,
-    /// The service has been marked ready to receive traffic.
-    Serving,
-    /// The service has been marked not-ready and managed tasks are draining.
-    Draining,
-    /// Final shutdown work is running after the drain budget has completed.
-    ShuttingDown,
-    /// The runtime stopped successfully.
-    Stopped,
-    /// Runtime startup or shutdown failed.
-    Failed,
-}
+include!("../generated/documents/server_runtime_phase.rs");
+
+include!("../generated/native/sdk_runtime_phase.rs");
 
 impl ServerRuntimePhase {
     /// Returns the stable structured-log and metric label value.
@@ -59,20 +36,6 @@ impl ServerRuntimePhase {
             Self::Failed => 7.0,
         }
     }
-}
-
-/// Runtime phase watcher failures.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum ServerRuntimePhaseWatchError {
-    /// The runtime phase publisher was dropped.
-    #[error("server runtime phase publisher closed")]
-    Closed,
-    /// The transition subscriber lagged and missed one or more events.
-    #[error("server runtime phase subscriber lagged")]
-    Lagged {
-        /// Number of skipped phase transition events.
-        skipped: u64,
-    },
 }
 
 /// Read-only runtime lifecycle phase subscription.

@@ -9,26 +9,11 @@ use super::codec::KeyEncoder;
 use super::error::KeyLabelError;
 use super::{namespace::KeyNamespace, prefix::KeyPrefix};
 
-/// Stable metadata namespace within each tenant.
-pub const TENANT_METADATA_NAMESPACE: &str = "__meta";
+include!("../generated/native/sdk_keys_metadata.rs");
+
 const TENANT_METADATA_VERSION_PREFIX: &str = "v1";
 const SCHEMA_VERSION_KEY: &str = "schema_version";
 const CREATED_AT_KEY: &str = "created_at";
-
-/// Tenant-scoped metadata key for schema-version.
-pub struct TenantMetadataSchemaVersionKey {
-    namespace: KeyNamespace,
-    prefix: KeyPrefix,
-}
-
-/// Tenant-scoped metadata key for metadata creation timestamp.
-pub struct TenantMetadataCreatedAtKey {
-    namespace: KeyNamespace,
-    prefix: KeyPrefix,
-}
-
-/// Shared key prefix under `__meta`.
-pub struct TenantMetadataVersionPrefix;
 
 impl TenantMetadataVersionPrefix {
     /// Returns a validated `__meta` namespace/prefix pair.

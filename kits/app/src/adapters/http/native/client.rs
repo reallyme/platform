@@ -15,6 +15,8 @@ use super::{
     HttpsTransportErrorReason, response::read_response,
 };
 
+include!("../../../generated/native/sdk_adapters_http_native_client.rs");
+
 /// Reusable HTTPS client pinned to one validated origin.
 #[derive(Clone)]
 pub struct BoundedHttpsClient {

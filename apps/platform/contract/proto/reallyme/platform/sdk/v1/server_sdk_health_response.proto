@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_health_response"
+  implementations: {
+    owner: "HealthResponse"
+    operations: {
+      name: "for_liveness"
+      parameters: {
+        name: "state"
+        rust_type: "LivenessState"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "for_readiness"
+      parameters: {
+        name: "state"
+        rust_type: "ReadinessState"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "grpc_serving_status"
+      receiver: "self"
+      result: "GrpcServingStatus"
+    }
+  }
+  implementations: {
+    owner: "HealthResponse"
+    operations: {
+      name: "http_status_code"
+      receiver: "self"
+      result: "StatusCode"
+      server_feature: SERVER_FEATURE_HTTP
+    }
+  }
+};

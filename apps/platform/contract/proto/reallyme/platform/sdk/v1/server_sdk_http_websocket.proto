@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket"
+  transport_exports: TRANSPORT_EXPORT_CLOSE_FRAME
+  transport_exports: TRANSPORT_EXPORT_WEB_SOCKET_MESSAGE
+  transport_exports: TRANSPORT_EXPORT_WEB_SOCKET
+  transport_exports: TRANSPORT_EXPORT_WEB_SOCKET_UPGRADE
+  transport_exports: TRANSPORT_EXPORT_WEB_SOCKET_CLOSE_CODE
+};

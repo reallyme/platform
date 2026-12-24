@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_keys_prefix"
+  implementations: {
+    owner: "KeyPrefix"
+    operations: {
+      name: "from_static"
+      parameters: {
+        name: "value"
+        rust_type: "&'static str"
+      }
+      result: "Result<Self, KeyLabelError>"
+    }
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  records: {
+    name: "KeyPrefix"
+    metadata: {
+      docs: "A stable key prefix owned by a namespace."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "value"
+      rust_type: "&'static str"
+    }
+  }
+};

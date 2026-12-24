@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_registration_dependency"
+  implementations: {
+    owner: "AppDependency"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "app_name"
+        rust_type: "AppName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "app_name"
+      constant: true
+      receiver: "&self"
+      result: "&AppName"
+    }
+  }
+};

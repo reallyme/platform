@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_metrics_record"
+  functions: {
+    name: "record_http_request_completed"
+    parameters: {
+      name: "method"
+      rust_type: "HttpMethodLabel"
+    }
+    parameters: {
+      name: "route_template"
+      rust_type: "RouteTemplate"
+    }
+    parameters: {
+      name: "status_class"
+      rust_type: "HttpStatusClass"
+    }
+    parameters: {
+      name: "duration"
+      rust_type: "Duration"
+    }
+  }
+  functions: {
+    name: "record_http_request_error"
+    parameters: {
+      name: "method"
+      rust_type: "HttpMethodLabel"
+    }
+    parameters: {
+      name: "route_template"
+      rust_type: "RouteTemplate"
+    }
+    parameters: {
+      name: "status_class"
+      rust_type: "HttpStatusClass"
+    }
+  }
+  functions: {
+    name: "record_http_request_outcome"
+    parameters: {
+      name: "method"
+      rust_type: "HttpMethodLabel"
+    }
+    parameters: {
+      name: "route_template"
+      rust_type: "RouteTemplate"
+    }
+    parameters: {
+      name: "status_class"
+      rust_type: "HttpStatusClass"
+    }
+    parameters: {
+      name: "duration"
+      rust_type: "Duration"
+    }
+  }
+  functions: {
+    name: "record_runtime_queue_saturation"
+    parameters: {
+      name: "queue"
+      rust_type: "RuntimeQueueLabel"
+    }
+  }
+  functions: {
+    name: "record_runtime_app_startup_failure"
+    parameters: {
+      name: "outcome"
+      rust_type: "RuntimeAppFailureOutcome"
+    }
+  }
+  functions: {
+    name: "record_runtime_app_cleanup_failure"
+    parameters: {
+      name: "outcome"
+      rust_type: "RuntimeAppFailureOutcome"
+    }
+  }
+  functions: {
+    name: "record_rate_limit_buckets_live"
+    parameters: {
+      name: "listener_name"
+      rust_type: "Arc<str>"
+    }
+    parameters: {
+      name: "live_buckets"
+      rust_type: "usize"
+    }
+  }
+  functions: {name: "record_rate_limit_mutex_poisoned"}
+  functions: {
+    name: "record_startup_info"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "build_info"
+      rust_type: "&BuildInfo"
+    }
+  }
+  functions: {
+    name: "record_readiness_state"
+    parameters: {
+      name: "state"
+      rust_type: "ReadinessState"
+    }
+  }
+  functions: {
+    name: "record_runtime_phase"
+    parameters: {
+      name: "phase"
+      rust_type: "ServerRuntimePhase"
+    }
+    server_feature: SERVER_FEATURE_HTTP
+  }
+};

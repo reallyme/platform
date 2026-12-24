@@ -10,90 +10,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# These are deployment configuration, runtime diagnostics, or upstream protocols,
-# not authoritative application records. Exceptions are scoped to individual types.
-EXCEPTIONS = {
-    "apps/example/src/app/config_document.rs": {"ExampleCustomConfig"},
-    "kits/app/src/config/document/model.rs": {"NoAppCustomConfig"},
-    "kits/app/src/config/document/raw.rs": {
-        "RawAppJsoncConfigDocument",
-        "RawCookieConfig",
-        "RawCorsConfig",
-    },
-    "kits/app/src/config/document/service_endpoint.rs": {
-        "AppServiceEndpointSourceDocument",
-        "AppServiceLocatorDocument",
-    },
-    "kits/app/src/config/source.rs": {"AppConfigProfile"},
-    "kits/app/src/contract/binding.rs": {"AppDependencyBindingKey", "AppDependencyBindingMode"},
-    "kits/foundationdb/src/fdb/tenant/reservation_transactions.rs": {
-        "TenantLockState",
-        "TenantMapEntry",
-    },
-    "kits/server/src/health/response.rs": {"GrpcServingStatus"},
-    "kits/server/src/runtime/phase.rs": {"ServerRuntimePhase"},
-    "kits/server/src/tailscale.rs": {"TailscaleServiceResolverConfigDocument"},
-    "kits/server/src/transport/ids.rs": {"RequestId", "TraceId"},
-    "servers/example/src/config.rs": {
-        "RawConnectionLimits",
-        "RawExampleServerConfig",
-        "RawExternalOriginPolicy",
-        "RawTrustedProxyHeaderFamily",
-    },
-}
-
-# Typesense's service owns these JSON shapes. App-owned search documents must be
-# projections of their own protobuf records at the application adapter boundary.
-UPSTREAM_JSON_TYPES = {
-    "kits/typesense/src/typesense/client.rs": {
-        "AliasRequest",
-        "CollectionSchemaRequest",
-        "CollectionSchemaUpdateRequest",
-        "HealthResponse",
-    },
-    "kits/typesense/src/typesense/client/search.rs": {
-        "MultiSearchHit",
-        "MultiSearchRequest",
-        "MultiSearchRequestItem",
-        "MultiSearchResponse",
-        "MultiSearchResult",
-        "SearchRequest",
-        "SearchResultHit",
-        "SearchResults",
-    },
-    "kits/typesense/src/typesense/collection.rs": {
-        "CollectionField",
-        "CollectionName",
-        "CollectionSchema",
-    },
-    "kits/typesense/src/typesense/document.rs": {"DocumentId"},
-    "kits/typesense/src/typesense/field.rs": {"SearchFieldName"},
-    "kits/typesense/src/typesense/import.rs": {"RawImportLine"},
-    "kits/typesense/src/typesense/schema.rs": {"FieldKind"},
-    "kits/typesense/src/typesense/sort.rs": {"SortField"},
-}
-
-# Scalar newtypes validate names; HTTP wrappers delegate serialization to their
-# generated wire types. New handwritten serializers require explicit review.
-SERIALIZERS = {
-    "kits/app/src/auth/capability.rs": {"AppCapabilityName"},
-    "kits/app/src/auth/permission.rs": {"AppPermissionName"},
-    "kits/app/src/config/jsonc/unique_keys.rs": {"UniqueJson"},
-    "kits/app/src/contract/name.rs": {"AppContractName"},
-    "kits/app/src/error/contract.rs": {"AppErrorCode"},
-    "kits/app/src/lifecycle/name.rs": {"AppLifecycleName"},
-    "kits/app/src/metadata/app_name.rs": {"AppName"},
-    "kits/app/src/metadata/app_version.rs": {"AppVersion"},
-    "kits/app/src/metrics/metric_name.rs": {"AppMetricName"},
-    "kits/app/src/metrics/namespace.rs": {"AppMetricNamespace"},
-    "kits/app/src/ports/port_name.rs": {"AppPortName"},
-    "kits/server/src/health/liveness.rs": {"LivenessState"},
-    "kits/server/src/health/readiness.rs": {"ReadinessState"},
-    "kits/server/src/health/response.rs": {"HealthCheckKind", "HealthResponse", "HealthStatus"},
-    "kits/server/src/http/error.rs": {"ErrorCode"},
-    "kits/server/src/http/response.rs": {"JsonErrorBody", "JsonErrorEnvelope"},
-    "kits/server/src/version/response.rs": {"VersionResponse"},
-}
+# The JSONC duplicate-key visitor is input validation, independent of schema shape.
+SERIALIZERS = {"kits/app/src/config/jsonc/unique_keys.rs": {"UniqueJson"}}
 
 DERIVED_ITEM = re.compile(
     r"#\[derive\((?P<traits>.*?)\)\](?P<attributes>.*?)"
@@ -117,8 +35,6 @@ def audit_source(path: str, source: str, schema_names: set[str]) -> list[str]:
         if not re.search(r"\b(?:Serialize|Deserialize)\b", item["traits"]):
             continue
         name = item["name"]
-        if name in EXCEPTIONS.get(path, set()) | UPSTREAM_JSON_TYPES.get(path, set()):
-            continue
         attributes = item["attributes"]
         targets = dict(re.findall(r'\b(into|try_from)\s*=\s*"([\w:]+)"', attributes))
         target = targets.get("into", "")

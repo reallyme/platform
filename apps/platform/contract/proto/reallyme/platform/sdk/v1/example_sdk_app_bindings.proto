@@ -1,0 +1,174 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_app_bindings"
+  app_bindings: {
+    name: "example_app_config_document"
+    function: {
+      name: "example_app_config_document"
+      metadata: {docs: "Loads the checked-in example app config document for a host-selected profile."}
+      parameters: {
+        name: "profile"
+        rust_type: "AppConfigProfile"
+      }
+      result: "Result<ExampleAppConfigDocument, AppConfigDocumentError>"
+    }
+  }
+  app_bindings: {
+    name: "for_tests_only_local_context"
+    function: {
+      name: "for_tests_only_local_context"
+      metadata: {docs: "Constructs a local test context with no downstream dependencies."}
+      result: "ExampleAppContext"
+    }
+  }
+  app_bindings: {
+    name: "hello"
+    function: {
+      name: "hello"
+      metadata: {docs: "Runs the example hello use-case through the shared app context."}
+      parameters: {
+        name: "context"
+        rust_type: "&ExampleAppContext"
+      }
+      parameters: {
+        name: "request"
+        rust_type: "HelloRequest"
+      }
+      parameters: {
+        name: "deadline"
+        rust_type: "Option<std::time::Duration>"
+      }
+      result: "Result<HelloResponse, ExampleAppError>"
+    }
+  }
+  app_bindings: {
+    name: "app_health"
+    function: {
+      name: "app_health"
+      metadata: {docs: "Returns this app's own health contribution."}
+      parameters: {
+        name: "_context"
+        rust_type: "&ExampleAppContext"
+      }
+      result: "AppHealthContribution"
+    }
+  }
+  app_bindings: {
+    name: "in_process_port"
+    adapter: {
+      name: "InProcessExamplePort"
+      fields: {
+        name: "context"
+        rust_type: "ExampleAppContext"
+      }
+      metadata: {
+        docs: "In-memory adapter used when the server hosts this app and a caller in the"
+        docs: "same process binds to the example contract."
+        derives: "Debug"
+        derives: "Clone"
+      }
+    }
+    constructor_doc: "Constructs an in-process example port adapter."
+  }
+  app_bindings: {
+    name: "runtime_app_from_config_document"
+    function: {
+      name: "runtime_app_from_config_document"
+      metadata: {
+        docs: "Builds the server-runtime adapter from a validated app JSONC config document."
+        docs: ""
+        docs: "Every lifecycle item declared by the"
+        docs: "[`reallyme_app_kit::AppDescriptor`] is wired here: a startup readiness gate,"
+        docs: "a long-running background task, and a shutdown cleanup hook. Each runtime"
+        docs: "hook is constructed from the descriptor that carries its stable name, so the"
+        docs: "contract advertised by the app stays in sync with what the runtime actually"
+        docs: "executes."
+      }
+      parameters: {
+        name: "document"
+        rust_type: "&ExampleAppConfigDocument"
+      }
+      parameters: {
+        name: "ports"
+        rust_type: "ExamplePorts"
+      }
+      result: "Result<RuntimeApp, RuntimeAppAdapterError>"
+    }
+  }
+  app_bindings: {
+    name: "http"
+    function: {
+      name: "router"
+      metadata: {
+        docs: "Axum adapter that exposes example app behavior through HTTP."
+        docs: "Builds the example app HTTP router without WebSocket support."
+      }
+      parameters: {
+        name: "context"
+        rust_type: "ExampleAppContext"
+      }
+      result: "Router"
+    }
+  }
+  app_bindings: {
+    name: "http_with_websocket"
+    function: {
+      name: "router"
+      metadata: {docs: "Builds the example app HTTP router with an explicit WebSocket shutdown token."}
+      parameters: {
+        name: "context"
+        rust_type: "ExampleAppContext"
+      }
+      parameters: {
+        name: "shutdown"
+        rust_type: "ShutdownToken"
+      }
+      result: "Router"
+    }
+  }
+  app_bindings: {
+    name: "connect_service"
+    adapter: {
+      name: "ExampleConnectService"
+      fields: {
+        name: "context"
+        rust_type: "ExampleAppContext"
+      }
+      metadata: {
+        docs: "Connect RPC service adapter for the example app."
+        docs: ""
+        docs: "This type translates generated transport request/response types into the"
+        docs: "host-neutral app use-case. It deliberately does not own listeners,"
+        docs: "middleware, readiness, shutdown, or process lifecycle."
+        derives: "Debug"
+      }
+    }
+    constructor_doc: "Constructs the Connect service adapter."
+  }
+  app_bindings: {
+    name: "connect_router"
+    function: {
+      name: "connect_router"
+      metadata: {
+        docs: "Builds the app-owned Connect router."
+        docs: ""
+        docs: "The example app carries a real Buf/protobuf contract, but generated Connect"
+        docs: "handlers remain transport adapters only. The app core stays host-neutral and"
+        docs: "the native server host owns the process lifecycle."
+      }
+      parameters: {
+        name: "context"
+        rust_type: "ExampleAppContext"
+      }
+      result: "Router"
+    }
+  }
+};

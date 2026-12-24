@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_startup"
+  implementations: {
+    owner: "ObservabilityStartupSummary"
+    operations: {
+      name: "server_name"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "deployment_region"
+      receiver: "&self"
+      result: "&DeploymentRegion"
+    }
+    operations: {
+      name: "log_format"
+      receiver: "&self"
+      result: "LogFormat"
+    }
+    operations: {
+      name: "emit_span_events"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "tracing_filter_configured"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "metrics_idle_timeout"
+      receiver: "&self"
+      result: "MetricsIdleTimeout"
+    }
+  }
+  functions: {
+    name: "observability_startup_summary"
+    parameters: {
+      name: "server_name"
+      rust_type: "&ServerName"
+    }
+    parameters: {
+      name: "deployment_region"
+      rust_type: "DeploymentRegion"
+    }
+    parameters: {
+      name: "config"
+      rust_type: "&ObservabilityConfig"
+    }
+    result: "ObservabilityStartupSummary"
+  }
+  records: {
+    name: "ObservabilityStartupSummary"
+    metadata: {
+      docs: "Safe startup summary for observability configuration."
+      docs: ""
+      docs: "This wrapper exists so services can emit one stable startup summary object"
+      docs: "without reassembling observability fields ad hoc in each binary. The summary"
+      docs: "intentionally includes only non-secret operational configuration. The raw"
+      docs: "tracing filter is deliberately summarized as \"configured\" rather than"
+      docs: "exposed because it originates from deployment configuration and may contain"
+      docs: "arbitrary operator-provided module paths or directives."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "server_name"
+      rust_type: "String"
+    }
+    fields: {
+      name: "deployment_region"
+      rust_type: "DeploymentRegion"
+    }
+    fields: {
+      name: "log_format"
+      rust_type: "LogFormat"
+    }
+    fields: {
+      name: "emit_span_events"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "tracing_filter_configured"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "metrics_idle_timeout"
+      rust_type: "MetricsIdleTimeout"
+    }
+  }
+};

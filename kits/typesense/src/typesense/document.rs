@@ -3,18 +3,12 @@
 
 //! Typed search document primitives.
 
-use serde::{Deserialize, Serialize};
-
 use crate::typesense::{TypesenseError, TypesenseRequestReason, error::TypesenseResult};
 
-/// Validated Typesense document id.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String")]
-pub struct DocumentId(String);
+include!("../generated/native/sdk_typesense_document.rs");
 
 impl DocumentId {
-    /// Parses a document id.
-    pub fn parse(raw: impl Into<String>) -> TypesenseResult<Self> {
+    fn parse_impl(raw: impl Into<String>) -> TypesenseResult<Self> {
         let value = raw.into();
         let trimmed = value.trim();
         let valid = !trimmed.is_empty()
@@ -31,21 +25,6 @@ impl DocumentId {
 
         Ok(Self(trimmed.to_owned()))
     }
-
-    /// Returns the id as a string slice.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-/// Trait implemented by documents that can be written to a Typesense collection.
-///
-/// This trait is intended for static dispatch in generic indexing helpers. It is
-/// not designed as a trait-object API.
-pub trait SearchDocument: Serialize + Send + Sync {
-    /// Returns the document id used by Typesense.
-    fn document_id(&self) -> &DocumentId;
 }
 
 impl TryFrom<String> for DocumentId {

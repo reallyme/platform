@@ -1,0 +1,184 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_native_error"
+  implementations: {
+    owner: "HttpsTransportError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "&self"
+      result: "HttpsTransportErrorReason"
+    }
+    operations: {
+      name: "dispatch_outcome"
+      constant: true
+      receiver: "&self"
+      result: "HttpsDispatchOutcome"
+    }
+  }
+  enums: {
+    name: "HttpsDispatchOutcome"
+    metadata: {
+      docs: "Whether a failed exchange is proven local or may have reached the peer."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+    }
+    variants: {
+      name: "NotDispatched"
+      metadata: {docs: "Validation or request construction failed before network dispatch."}
+    }
+    variants: {
+      name: "RemoteOutcomeUnknown"
+      metadata: {docs: "Dispatch began, so the peer may have acted even without a response."}
+    }
+  }
+  enums: {
+    name: "HttpsTransportErrorReason"
+    metadata: {
+      docs: "Stable, content-free classification for HTTPS transport failures."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Error"
+      derives: "Eq"
+      derives: "PartialEq"
+    }
+    variants: {
+      name: "InvalidOrigin"
+      metadata: {
+        docs: "The configured origin is not an absolute, authority-only HTTPS URL."
+        error: "the HTTPS origin is invalid"
+      }
+    }
+    variants: {
+      name: "InvalidTarget"
+      metadata: {
+        docs: "The relative request target is malformed or could change authority."
+        error: "the HTTPS request target is invalid"
+      }
+    }
+    variants: {
+      name: "InvalidLimit"
+      metadata: {
+        docs: "A request or response byte limit is zero or exceeds the hard ceiling."
+        error: "an HTTPS exchange limit is invalid"
+      }
+    }
+    variants: {
+      name: "InvalidTimeout"
+      metadata: {
+        docs: "The request timeout is zero or exceeds the hard ceiling."
+        error: "the HTTPS request timeout is invalid"
+      }
+    }
+    variants: {
+      name: "InvalidHeaderName"
+      metadata: {
+        docs: "A configured HTTP header name is invalid."
+        error: "an HTTP header name is invalid"
+      }
+    }
+    variants: {
+      name: "InvalidHeaderValue"
+      metadata: {
+        docs: "A configured HTTP header value is invalid."
+        error: "an HTTP header value is invalid"
+      }
+    }
+    variants: {
+      name: "RequestLimitExceeded"
+      metadata: {
+        docs: "The request body exceeds its configured byte limit."
+        error: "the HTTPS request body exceeds its byte limit"
+      }
+    }
+    variants: {
+      name: "RequestAllocationFailed"
+      metadata: {
+        docs: "Memory for a sensitive request body could not be reserved."
+        error: "the HTTPS request body could not be allocated"
+      }
+    }
+    variants: {
+      name: "ClientInitializationFailed"
+      metadata: {
+        docs: "The hardened HTTP client could not be initialized."
+        error: "the HTTPS client could not be initialized"
+      }
+    }
+    variants: {
+      name: "RequestConstructionFailed"
+      metadata: {
+        docs: "The request could not be constructed."
+        error: "the HTTPS request could not be constructed"
+      }
+    }
+    variants: {
+      name: "ExchangeFailed"
+      metadata: {
+        docs: "Dispatch or response-header receipt failed."
+        error: "the HTTPS exchange failed after dispatch began"
+      }
+    }
+    variants: {
+      name: "ResponseLimitExceeded"
+      metadata: {
+        docs: "The response body exceeds its configured byte limit."
+        error: "the HTTPS response body exceeds its byte limit"
+      }
+    }
+    variants: {
+      name: "ResponseHeaderLimitExceeded"
+      metadata: {
+        docs: "A selected response header exceeds its configured byte limit."
+        error: "a selected HTTPS response header exceeds its byte limit"
+      }
+    }
+    variants: {
+      name: "ResponseAllocationFailed"
+      metadata: {
+        docs: "Memory for sensitive response data could not be reserved."
+        error: "HTTPS response data could not be allocated"
+      }
+    }
+    variants: {
+      name: "ResponseReadFailed"
+      metadata: {
+        docs: "The response body could not be read to completion."
+        error: "the HTTPS response body could not be read"
+      }
+    }
+  }
+  records: {
+    name: "HttpsTransportError"
+    metadata: {
+      docs: "A bounded HTTPS failure with explicit remote-outcome certainty."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Error"
+      derives: "Eq"
+      derives: "PartialEq"
+      error: "{reason}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "HttpsTransportErrorReason"
+    }
+    fields: {
+      name: "dispatch_outcome"
+      rust_type: "HttpsDispatchOutcome"
+    }
+  }
+};

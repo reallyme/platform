@@ -22,14 +22,7 @@ use super::layers::{
 };
 use super::response::JsonErrorResponse;
 
-/// Canonical liveness path.
-pub const HEALTHZ_PATH: &str = "/healthz";
-/// Canonical readiness path.
-pub const READYZ_PATH: &str = "/readyz";
-/// Canonical version path.
-pub const VERSION_PATH: &str = "/version";
-/// Canonical Prometheus metrics path.
-pub const METRICS_PATH: &str = "/metrics";
+include!("../generated/native/sdk_http_routes.rs");
 
 /// Returns the reusable `/healthz` route.
 pub fn healthz_route() -> MethodRouter {
@@ -90,6 +83,33 @@ pub fn operational_routes(
 }
 
 /// Applies the standard HTTP router layers used across services.
+///
+/// # Examples
+///
+/// ```rust
+/// use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
+/// use std::time::Duration;
+///
+/// use axum::Router;
+/// use reallyme_server_kit::config::{
+///     BindAddress, BodyLimitConfig, CorsConfig, HttpServerConfig, RequestBodyLimitBytes,
+///     RequestTimeout, TimeoutConfig,
+/// };
+/// use reallyme_server_kit::http::{
+///     apply_standard_router_layers, timeout_layer,
+/// };
+///
+/// let bind_address =
+///     BindAddress::new(SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 8080)))?;
+/// let timeout = TimeoutConfig::new(RequestTimeout::new(Duration::from_secs(2))?);
+/// let body_limit = BodyLimitConfig::new(RequestBodyLimitBytes::new(1024 * 1024)?);
+/// let config = HttpServerConfig::new(bind_address, CorsConfig::no_cors(), timeout, body_limit);
+///
+/// let _router: Router<()> = apply_standard_router_layers(Router::new(), &config);
+///
+/// let _timeout = timeout_layer(&config);
+/// # Ok::<(), reallyme_server_kit::config::ConfigError>(())
+/// ```
 pub fn apply_standard_router_layers<S>(router: Router<S>, config: &HttpServerConfig) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,

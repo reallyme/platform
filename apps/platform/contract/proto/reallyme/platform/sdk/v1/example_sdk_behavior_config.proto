@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_behavior_config"
+  records: {
+    name: "ExampleAppConfig"
+    metadata: {
+      docs: "Typed example app behavior config."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "hello_enabled"
+      rust_type: "bool"
+    }
+  }
+  implementations: {
+    owner: "ExampleAppConfig"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs validated example app config."}
+      constant: true
+      parameters: {
+        name: "hello_enabled"
+        rust_type: "bool"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "hello_enabled"
+      metadata: {docs: "Returns whether the hello use-case is enabled."}
+      constant: true
+      receiver: "self"
+      result: "bool"
+      copy_field: "hello_enabled"
+    }
+  }
+};

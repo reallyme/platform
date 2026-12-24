@@ -22,15 +22,9 @@ use crate::app::{
 };
 use crate::ports::ExamplePorts;
 
-/// Builds the server-runtime adapter from a validated app JSONC config document.
-///
-/// Every lifecycle item declared by the
-/// [`reallyme_app_kit::AppDescriptor`] is wired here: a startup readiness gate,
-/// a long-running background task, and a shutdown cleanup hook. Each runtime
-/// hook is constructed from the descriptor that carries its stable name, so the
-/// contract advertised by the app stays in sync with what the runtime actually
-/// executes.
-pub fn runtime_app_from_config_document(
+reallyme_example_contract::bind_example_api!(runtime_app_from_config_document);
+
+fn runtime_app_from_config_document_impl(
     document: &ExampleAppConfigDocument,
     ports: ExamplePorts,
 ) -> Result<RuntimeApp, RuntimeAppAdapterError> {

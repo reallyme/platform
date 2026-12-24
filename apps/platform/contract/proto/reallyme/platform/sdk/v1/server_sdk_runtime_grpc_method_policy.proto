@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_grpc_method_policy"
+  records: {
+    name: "GrpcMethodPolicy"
+    metadata: {
+      docs: "Native gRPC method-level runtime policy."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "method"
+      rust_type: "String"
+    }
+    fields: {
+      name: "streaming"
+      rust_type: "bool"
+    }
+    fields: {
+      name: "rate_limit_tier"
+      rust_type: "Option<HttpRateLimitTierName>"
+    }
+    fields: {
+      name: "max_request_message_bytes"
+      rust_type: "Option<usize>"
+    }
+  }
+  implementations: {
+    owner: "GrpcMethodPolicy"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "method"
+        rust_type: "String"
+      }
+      parameters: {
+        name: "rate_limit_tier"
+        rust_type: "Option<HttpRateLimitTierName>"
+      }
+      parameters: {
+        name: "max_request_message_bytes"
+        rust_type: "Option<usize>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_streaming"
+      receiver: "self"
+      result: "Self"
+    }
+    operations: {
+      name: "is_streaming"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "method"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "rate_limit_tier"
+      receiver: "&self"
+      result: "Option<&HttpRateLimitTierName>"
+    }
+    operations: {
+      name: "max_request_message_bytes"
+      constant: true
+      receiver: "&self"
+      result: "Option<usize>"
+    }
+  }
+};

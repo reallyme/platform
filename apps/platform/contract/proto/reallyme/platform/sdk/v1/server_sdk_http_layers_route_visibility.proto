@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_layers_route_visibility"
+  functions: {
+    name: "route_visibility_layer"
+    parameters: {
+      name: "listener_name"
+      rust_type: "HttpListenerName"
+    }
+    parameters: {
+      name: "listener_visibility"
+      rust_type: "HttpListenerVisibility"
+    }
+    parameters: {
+      name: "listener_rate_limit_tier"
+      rust_type: "Option<HttpRateLimitTierName>"
+    }
+    parameters: {
+      name: "rate_limit_policies"
+      rust_type: "Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>"
+    }
+    parameters: {
+      name: "policy"
+      rust_type: "&HttpRouteVisibilityPolicy"
+    }
+    result: "RouteVisibilityLayer"
+  }
+};

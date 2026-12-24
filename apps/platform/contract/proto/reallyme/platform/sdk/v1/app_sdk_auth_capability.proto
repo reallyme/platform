@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_auth_capability"
+  implementations: {
+    owner: "AppCapabilityName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "AppCapability"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "name"
+        rust_type: "AppCapabilityName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "&self"
+      result: "&AppCapabilityName"
+    }
+  }
+  records: {
+    name: "AppCapabilityName"
+    metadata: {
+      docs: "Validated app capability name."
+      docs: ""
+      docs: "Capabilities describe app-exposed features or host requirements at a coarse"
+      docs: "level, for example `http`, `grpc`, or `connect_rpc`. They are not product"
+      docs: "permissions and must not encode user-specific or tenant-specific values."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+};

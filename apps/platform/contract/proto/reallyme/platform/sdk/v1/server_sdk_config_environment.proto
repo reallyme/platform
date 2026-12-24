@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_environment"
+  implementations: {
+    owner: "EnvVarName"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "&'static str"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_str"
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "ServiceEnvironment"
+    operations: {
+      name: "is_production_like"
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  enums: {
+    name: "ServiceEnvironment"
+    metadata: {
+      docs: "Deployment environment for a service instance."
+      docs: ""
+      docs: "This belongs in `reallyme-server-kit` because it describes runtime"
+      docs: "deployment context rather than product semantics."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Local"
+      metadata: {docs: "Local developer environment."}
+    }
+    variants: {
+      name: "Dev"
+      metadata: {docs: "Shared development environment."}
+    }
+    variants: {
+      name: "Staging"
+      metadata: {docs: "Pre-production staging environment."}
+    }
+    variants: {
+      name: "Prod"
+      metadata: {docs: "Production environment."}
+    }
+  }
+  enums: {
+    name: "ServiceEnvironmentParseError"
+    metadata: {
+      docs: "Failure to parse a service deployment environment."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "UnsupportedValue"
+      metadata: {
+        docs: "The provided value does not match a supported environment token."
+        error: "service environment value is unsupported"
+      }
+    }
+  }
+  enums: {
+    name: "ConfigCriticality"
+    metadata: {
+      docs: "Describes whether a configuration value is optional, always required, or"
+      docs: "required only in production-like environments."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Optional"
+      metadata: {docs: "The value is optional in every environment."}
+    }
+    variants: {
+      name: "Required"
+      metadata: {docs: "The value is required in every environment."}
+    }
+    variants: {
+      name: "RequiredInProduction"
+      metadata: {
+        docs: "The value is optional in lower environments but required in staging and"
+        docs: "production. This is the fail-closed setting for production-critical"
+        docs: "configuration such as credentials or external service endpoints."
+      }
+    }
+  }
+  records: {
+    name: "EnvVarName"
+    metadata: {
+      docs: "Validated environment variable name."
+      docs: ""
+      docs: "`reallyme-server-kit` intentionally validates the shape of variable names"
+      docs: "but does not prescribe app-specific prefixes. Individual apps remain"
+      docs: "responsible for choosing their own variable names and naming conventions."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "&'static str"}
+  }
+};

@@ -205,7 +205,7 @@ impl VisitMut for Guarded {
     }
 }
 
-pub fn guarded(source: &str) -> Result<String, ErrorReason> {
+pub(super) fn guarded(source: &str) -> Result<String, ErrorReason> {
     let mut file = syn::parse_file(source).map_err(|_| ErrorReason::Syntax)?;
     let mut adapter = Guarded::default();
     adapter.visit_file_mut(&mut file);

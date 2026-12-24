@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_stream_limits"
+  implementations: {
+    owner: "StreamLimits"
+    operations: {
+      name: "for_listener"
+      constant: true
+      parameters: {
+        name: "capacity"
+        rust_type: "RuntimeConcurrencyLimit"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "new"
+      parameters: {
+        name: "capacity"
+        rust_type: "RuntimeConcurrencyLimit"
+      }
+      parameters: {
+        name: "lifetime"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "idle"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "stall"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, StreamLimitErrorReason>"
+    }
+    operations: {
+      name: "capacity"
+      constant: true
+      receiver: "self"
+      result: "RuntimeConcurrencyLimit"
+    }
+    operations: {
+      name: "lifetime"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+    operations: {
+      name: "idle"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+    operations: {
+      name: "stall"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  enums: {
+    name: "StreamLimitErrorReason"
+    metadata: {
+      docs: "Invalid stream deadline configuration."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+      derives: "Error"
+    }
+    variants: {
+      name: "Zero"
+      metadata: {
+        docs: "All deadlines must be positive."
+        error: "zero stream deadline"
+      }
+    }
+    variants: {
+      name: "AboveMaximum"
+      metadata: {
+        docs: "Each duration is bounded to one day."
+        error: "stream deadline above maximum"
+      }
+    }
+  }
+  records: {
+    name: "StreamLimits"
+    metadata: {
+      docs: "Per-listener stream capacity and progress deadlines."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+    }
+    fields: {
+      name: "capacity"
+      rust_type: "RuntimeConcurrencyLimit"
+    }
+    fields: {
+      name: "lifetime"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "idle"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "stall"
+      rust_type: "Duration"
+    }
+  }
+};

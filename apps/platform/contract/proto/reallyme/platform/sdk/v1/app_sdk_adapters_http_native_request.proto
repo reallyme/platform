@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_native_request"
+  implementations: {
+    owner: "HttpsExchangeLimits"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "maximum_request_bytes"
+        rust_type: "usize"
+      }
+      parameters: {
+        name: "maximum_response_bytes"
+        rust_type: "usize"
+      }
+      result: "Result<Self, HttpsTransportError>"
+    }
+  }
+  implementations: {
+    owner: "CapturedResponseHeader"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "name"
+        rust_type: "&'static str"
+      }
+      parameters: {
+        name: "maximum_bytes"
+        rust_type: "usize"
+      }
+      result: "Result<Self, HttpsTransportError>"
+    }
+  }
+  implementations: {
+    owner: "HttpsExchangeLimits"
+    constants: {
+      name: "MAXIMUM_REQUEST_BYTES"
+      rust_type: "usize"
+      metadata: {docs: "Platform hard ceiling for a request body."}
+      reference: "MAXIMUM_HTTPS_REQUEST_BYTES"
+    }
+    constants: {
+      name: "MAXIMUM_RESPONSE_BYTES"
+      rust_type: "usize"
+      metadata: {docs: "Platform hard ceiling for a response body."}
+      reference: "MAXIMUM_HTTPS_RESPONSE_BYTES"
+    }
+  }
+  implementations: {
+    owner: "BoundedHttpsRequest<'a>"
+    generics: "<'a>"
+    constants: {
+      name: "MAXIMUM_TARGET_BYTES"
+      rust_type: "usize"
+      metadata: {docs: "Platform hard ceiling for an encoded relative request target."}
+      reference: "MAXIMUM_ENCODED_TARGET_BYTES"
+    }
+  }
+};

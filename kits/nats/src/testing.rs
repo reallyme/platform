@@ -19,25 +19,7 @@ use crate::{
     publisher::{JetStreamPublishAck, JetStreamPublisherBackend},
 };
 
-/// Recorded fake publish invocation.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FakePublishCall {
-    /// Recorded target subject.
-    pub subject: String,
-    /// Recorded expected stream name.
-    pub stream_name: String,
-    /// Recorded optional message identifier.
-    pub message_id: Option<String>,
-    /// Recorded payload bytes.
-    pub payload: Bytes,
-}
-
-/// Fake publisher backend for tests.
-#[derive(Default)]
-pub struct FakeJetStreamPublisherBackend {
-    calls: Mutex<Vec<FakePublishCall>>,
-    results: Mutex<VecDeque<Result<JetStreamPublishAck, JetStreamError>>>,
-}
+include!("generated/native/sdk_testing.rs");
 
 impl FakeJetStreamPublisherBackend {
     /// Pushes a successful publish acknowledgment to be returned by the next publish.
@@ -113,17 +95,8 @@ impl JetStreamPublisherBackend for FakeJetStreamPublisherBackend {
     }
 }
 
-/// Fake delivery fixture for consumer tests.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FakeJetStreamDelivery {
-    subject: String,
-    headers: Option<async_nats::HeaderMap>,
-    payload: Bytes,
-}
-
 impl FakeJetStreamDelivery {
-    /// Constructs a fake delivery fixture.
-    pub fn new(subject: &str, payload: impl Into<Bytes>) -> Self {
+    fn new_impl(subject: &str, payload: impl Into<Bytes>) -> Self {
         Self {
             subject: subject.to_owned(),
             headers: None,
@@ -131,8 +104,7 @@ impl FakeJetStreamDelivery {
         }
     }
 
-    /// Constructs a fake delivery fixture with headers.
-    pub fn with_headers(
+    fn with_headers_impl(
         subject: &str,
         payload: impl Into<Bytes>,
         headers: async_nats::HeaderMap,
@@ -149,12 +121,6 @@ impl FakeJetStreamDelivery {
 struct FakeConsumerState {
     queued: Mutex<VecDeque<FakeJetStreamDelivery>>,
     dispositions: Arc<Mutex<Vec<JetStreamAckDisposition>>>,
-}
-
-/// Fake consumer backend for tests.
-#[derive(Default)]
-pub struct FakeJetStreamConsumerBackend {
-    state: Arc<FakeConsumerState>,
 }
 
 impl FakeJetStreamConsumerBackend {

@@ -24,9 +24,25 @@ while IFS= read -r generated_path; do
     continue
   fi
   case "${generated_path}" in
+    workers/example/src/generated/fetch.ts | workers/example/src/generated/wasm.d.ts | \
+    kits/mcp/worker/src/generated/index.ts | kits/mcp/worker/src/generated/worker_api.ts | \
     kits/mcp/worker/src/generated/*_pb.ts | kits/mcp/worker/src/generated/package/* | \
     conformance/contracts/transport/src/generated/* | conformance/contracts/vendor/connectrpc/src/generated/* | \
     apps/example/contract/src/generated/* | kits/app/src/generated/* | \
+    kits/server/src/generated/documents/* | \
+    kits/server/src/generated/native/* | \
+    kits/typesense/src/generated/* | \
+    kits/postgres/src/generated/native/* | \
+    kits/hsm/src/generated/native/* | \
+    kits/hsm/connect/src/generated/native/* | \
+    kits/mcp/src/generated/native/* | \
+    workers/example/src/generated/native/* | \
+    crates/platform/src/generated/native/* | \
+    conformance/contracts/vendor/connectrpc/src/guarded/generated/* | \
+    kits/nats/src/generated/native/* | \
+    kits/valkey/src/generated/native/* | \
+    kits/s3/src/generated/native/* | \
+    servers/example/src/generated/documents/* | \
     kits/foundationdb/src/generated/* | apps/hsm-signing/contract/src/generated/*) ;;
     *)
       printf 'generated Rust source is outside an approved source tree: %s\n' \
@@ -38,6 +54,20 @@ done < <(git ls-files | rg '/src/generated/|/generated/(buffa|connect|grpc)/')
 
 for generated_directory in conformance/contracts/transport/src/generated \
   apps/example/contract/src/generated kits/app/src/generated \
+  kits/server/src/generated/documents \
+  kits/server/src/generated/native \
+  kits/typesense/src/generated \
+  kits/postgres/src/generated/native \
+  kits/hsm/src/generated/native \
+  kits/hsm/connect/src/generated/native \
+  kits/mcp/src/generated/native \
+  workers/example/src/generated/native \
+  crates/platform/src/generated/native \
+  conformance/contracts/vendor/connectrpc/src/guarded/generated \
+  kits/nats/src/generated/native \
+  kits/valkey/src/generated/native \
+  kits/s3/src/generated/native \
+  servers/example/src/generated/documents \
   kits/foundationdb/src/generated apps/hsm-signing/contract/src/generated; do
   if ! git ls-files -- "${generated_directory}" | rg -q .; then
     printf 'contract generated source must be tracked: %s\n' "${generated_directory}" >&2
@@ -127,6 +157,20 @@ done < <(find apps crates kits servers workers -name Cargo.toml -type f | sort)
 while IFS= read -r rust_path; do
   case "${rust_path}" in
     apps/example/contract/src/generated/* | kits/app/src/generated/* | \
+    kits/server/src/generated/documents/* | \
+    kits/server/src/generated/native/* | \
+    kits/typesense/src/generated/* | \
+    kits/postgres/src/generated/native/* | \
+    kits/hsm/src/generated/native/* | \
+    kits/hsm/connect/src/generated/native/* | \
+    kits/mcp/src/generated/native/* | \
+    workers/example/src/generated/native/* | \
+    crates/platform/src/generated/native/* | \
+    conformance/contracts/vendor/connectrpc/src/guarded/generated/* | \
+    kits/nats/src/generated/native/* | \
+    kits/valkey/src/generated/native/* | \
+    kits/s3/src/generated/native/* | \
+    servers/example/src/generated/documents/* | \
     kits/foundationdb/src/generated/* | apps/hsm-signing/contract/src/generated/*) continue ;;
     */tests/* | */tests.rs | *_tests.rs) maximum_lines="${test_maximum_lines}" ;;
     *) maximum_lines="${production_maximum_lines}" ;;
@@ -154,6 +198,20 @@ done < <(rg -n '^[[:space:]]*(pub[[:space:]]+)?use[[:space:]][^;]*::[*][[:space:
   apps crates kits servers workers --glob '*.rs' \
   --glob '!apps/example/contract/src/generated/**' \
   --glob '!kits/app/src/generated/**' \
+  --glob '!kits/server/src/generated/documents/**' \
+  --glob '!kits/server/src/generated/native/**' \
+  --glob '!kits/typesense/src/generated/**' \
+  --glob '!kits/postgres/src/generated/native/**' \
+  --glob '!kits/hsm/src/generated/native/**' \
+  --glob '!kits/hsm/connect/src/generated/native/**' \
+  --glob '!kits/mcp/src/generated/native/**' \
+  --glob '!workers/example/src/generated/native/**' \
+  --glob '!crates/platform/src/generated/native/**' \
+  --glob '!conformance/contracts/vendor/connectrpc/src/guarded/generated/**' \
+  --glob '!kits/nats/src/generated/native/**' \
+  --glob '!kits/valkey/src/generated/native/**' \
+  --glob '!kits/s3/src/generated/native/**' \
+  --glob '!servers/example/src/generated/documents/**' \
   --glob '!kits/foundationdb/src/generated/**' \
   --glob '!apps/hsm-signing/contract/src/generated/**' || true)
 

@@ -1,0 +1,167 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_layers_security_origin"
+  implementations: {
+    owner: "ForwardedClientIp"
+    operations: {
+      name: "into_ip_addr"
+      constant: true
+      receiver: "self"
+      result: "IpAddr"
+    }
+  }
+  implementations: {
+    owner: "ForwardedHost"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "authority"
+        rust_type: "HostAuthority"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "authority"
+      constant: true
+      receiver: "&self"
+      result: "&HostAuthority"
+    }
+    operations: {
+      name: "host"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "port"
+      constant: true
+      receiver: "&self"
+      result: "Option<NetworkPort>"
+    }
+  }
+  implementations: {
+    owner: "ForwardedProto"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+    operations: {
+      name: "is_https"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "ExternalRequestOrigin"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "host"
+        rust_type: "ForwardedHost"
+      }
+      parameters: {
+        name: "proto"
+        rust_type: "ForwardedProto"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "host"
+      constant: true
+      receiver: "&self"
+      result: "&ForwardedHost"
+    }
+    operations: {
+      name: "proto"
+      constant: true
+      receiver: "&self"
+      result: "ForwardedProto"
+    }
+    operations: {
+      name: "port"
+      constant: true
+      receiver: "&self"
+      result: "Option<NetworkPort>"
+    }
+    operations: {
+      name: "base_url"
+      receiver: "&self"
+      result: "String"
+    }
+  }
+  enums: {
+    name: "ForwardedProto"
+    metadata: {
+      docs: "Normalized external scheme selected from trusted proxy metadata or the direct request."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Http"
+      metadata: {docs: "HTTP."}
+    }
+    variants: {
+      name: "Https"
+      metadata: {docs: "HTTPS."}
+    }
+  }
+  records: {
+    name: "ForwardedClientIp"
+    metadata: {
+      docs: "Normalized client IP extracted from trusted proxy metadata."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      rust_type: "IpAddr"
+      parent_visible: true
+    }
+  }
+  records: {
+    name: "ForwardedHost"
+    metadata: {
+      docs: "Normalized external host authority selected from trusted proxy metadata or the direct request."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "HostAuthority"}
+  }
+  records: {
+    name: "ExternalRequestOrigin"
+    metadata: {
+      docs: "Safely-derived external request origin assembled from normalized scheme and authority."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "host"
+      rust_type: "ForwardedHost"
+    }
+    fields: {
+      name: "proto"
+      rust_type: "ForwardedProto"
+    }
+  }
+};

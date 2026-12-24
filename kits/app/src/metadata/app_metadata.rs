@@ -1,20 +1,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
-
 use super::{AppName, AppVersion};
 
-/// Static metadata describing a logical app.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppMetadata",
-    try_from = "crate::app_contract::AppMetadata"
-)]
-pub struct AppMetadata {
-    name: AppName,
-    version: AppVersion,
-}
+include!("../generated/native/app_metadata.rs");
+
+include!("../generated/native/sdk_metadata_app_metadata.rs");
 
 impl AppMetadata {
     /// Constructs app metadata.

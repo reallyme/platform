@@ -31,22 +31,9 @@ const GET_WITH_TOKEN_SIGNED_HEADERS: &str =
 const CANONICAL_HEADER_STATIC_BYTES: usize = 128;
 const CANONICAL_REQUEST_SEPARATOR_BYTES: usize = 16;
 
-/// SHA-256 digest of an empty request body, required by SigV4 GET requests.
-pub const EMPTY_SHA256_HEX: &str =
-    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+include!("generated/native/sdk_signing.rs");
 
-/// Supported immutable S3 operations.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum S3SignedMethod {
-    /// Load one immutable ciphertext object.
-    Get,
-    /// Test whether one immutable ciphertext object exists.
-    Head,
-    /// Insert one object only when the key does not already exist.
-    PutIfAbsent,
-    /// Delete one immutable ciphertext object after coordinator authorization.
-    Delete,
-}
+include!("generated/native/s3_signed_method.rs");
 
 impl S3SignedMethod {
     const fn as_http_method(self) -> &'static str {
@@ -74,49 +61,22 @@ impl S3SignedMethod {
     }
 }
 
-/// Fully signed request metadata for a S3 transport adapter.
-pub struct S3SignedRequest<'a> {
-    object_url: Url,
-    authorization: Zeroizing<String>,
-    amz_date: String,
-    payload_hash: String,
-    method: S3SignedMethod,
-    session_token: Option<&'a secrecy::SecretString>,
-}
+include!("generated/native/s3_signed_request.rs");
 
 impl S3SignedRequest<'_> {
-    /// Returns the exact allowlisted object URL covered by the signature.
-    #[must_use]
-    pub const fn object_url(&self) -> &Url {
-        &self.object_url
-    }
-
-    /// Returns the SigV4 Authorization header value.
-    #[must_use]
-    pub fn authorization(&self) -> &str {
+    fn authorization_impl(&self) -> &str {
         self.authorization.as_str()
     }
 
-    /// Returns the `x-amz-date` header value.
-    #[must_use]
-    pub fn amz_date(&self) -> &str {
+    fn amz_date_impl(&self) -> &str {
         self.amz_date.as_str()
     }
 
-    /// Returns the `x-amz-content-sha256` header value.
-    #[must_use]
-    pub fn payload_hash(&self) -> &str {
+    fn payload_hash_impl(&self) -> &str {
         self.payload_hash.as_str()
     }
 
-    /// Returns the signed operation.
-    #[must_use]
-    pub const fn method(&self) -> S3SignedMethod {
-        self.method
-    }
-
-    /// Returns the signed temporary credential token, if configured.
-    pub fn session_token(&self) -> Option<&str> {
+    fn session_token_impl(&self) -> Option<&str> {
         self.session_token.map(ExposeSecret::expose_secret)
     }
 }
@@ -135,8 +95,7 @@ impl std::fmt::Debug for S3SignedRequest<'_> {
     }
 }
 
-/// Signs one bounded immutable-object operation using AWS Signature Version 4.
-pub fn sign_object_request<'a>(
+fn sign_object_request_impl<'a>(
     config: &'a S3StorageConfig,
     method: S3SignedMethod,
     object_key: &S3ObjectKey,

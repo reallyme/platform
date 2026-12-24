@@ -18,6 +18,7 @@ reallyme-server-kit = { workspace = true, default-features = false, features = [
 serde.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+zeroize.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

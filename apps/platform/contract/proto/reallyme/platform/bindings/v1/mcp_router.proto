@@ -1,0 +1,108 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_MCP
+  modules {
+    source: "headers"
+    features: "native"
+    imports: "::axum::http::request::Parts"
+    imports: "::rmcp::model::CallToolResult"
+    owners {
+      name: "McpEndpointPolicy"
+      methods {
+        name: "with_invalid_tool_arguments"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        arguments {
+          name: "handler"
+          rust_type: "impl Fn(&Parts, &str) -> Option<CallToolResult> + Send + Sync + 'static"
+        }
+        result: "Self"
+        must_use: true
+      }
+    }
+  }
+  modules {
+    source: "router"
+    features: "native"
+    imports: "::std::sync::Arc"
+    imports: "::axum::Router"
+    imports: "::rmcp::ServerHandler"
+    imports: "::rmcp::transport::streamable_http_server::StreamableHttpServerConfig"
+    imports: "::rmcp::transport::streamable_http_server::session::SessionManager"
+    functions {
+      name: "stateless_mcp_router"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "H"
+      arguments {
+        name: "path"
+        rust_type: "&AppHttpMountPath"
+      }
+      arguments {
+        name: "policy"
+        rust_type: "McpEndpointPolicy"
+      }
+      arguments {
+        name: "handler"
+        rust_type: "H"
+      }
+      result: "Router"
+      bounds {
+        parameter: "H"
+        constraints: "ServerHandler"
+        constraints: "Clone"
+        constraints: "Send"
+        constraints: "Sync"
+        constraints: "'static"
+      }
+    }
+    functions {
+      name: "stateful_mcp_router"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "H"
+      parameters: "M"
+      arguments {
+        name: "path"
+        rust_type: "&AppHttpMountPath"
+      }
+      arguments {
+        name: "policy"
+        rust_type: "McpEndpointPolicy"
+      }
+      arguments {
+        name: "handler"
+        rust_type: "H"
+      }
+      arguments {
+        name: "sessions"
+        rust_type: "Arc<M>"
+      }
+      arguments {
+        name: "config"
+        rust_type: "StreamableHttpServerConfig"
+      }
+      result: "Router"
+      bounds {
+        parameter: "H"
+        constraints: "ServerHandler"
+        constraints: "Clone"
+        constraints: "Send"
+        constraints: "Sync"
+        constraints: "'static"
+      }
+      bounds {
+        parameter: "M"
+        constraints: "SessionManager"
+      }
+    }
+  }
+};

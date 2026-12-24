@@ -1,0 +1,459 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_security"
+  enums: {
+    name: "HostAuthorityPolicy"
+    metadata: {
+      docs: "Host/authority allowlist policy."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Any"
+      metadata: {
+        docs: "Any syntactically valid host is allowed."
+        docs: ""
+        docs: "This is the compatibility default because some deployments sit behind"
+        docs: "gateways that rewrite host/authority. Public deployments should prefer"
+        docs: "[`Self::allow_list`] once their ingress hostnames are known."
+      }
+    }
+    variants: {
+      name: "AllowList"
+      metadata: {docs: "Only the configured authorities are allowed."}
+      fields: {rust_type: "Vec<HostAuthority>"}
+    }
+  }
+  implementations: {
+    owner: "HttpSecurityConfig"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "security_headers"
+        rust_type: "SecurityHeadersConfig"
+      }
+      parameters: {
+        name: "host_authority_policy"
+        rust_type: "HostAuthorityPolicy"
+      }
+      parameters: {
+        name: "trusted_proxy_headers"
+        rust_type: "TrustedProxyHeaders"
+      }
+      parameters: {
+        name: "external_origin_policy"
+        rust_type: "ExternalOriginPolicyConfig"
+      }
+      parameters: {
+        name: "operational_route_access"
+        rust_type: "OperationalRouteAccess"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "secure_defaults"
+      result: "Self"
+    }
+    operations: {
+      name: "with_header_limits"
+      receiver: "self"
+      parameters: {
+        name: "header_limits"
+        rust_type: "HttpHeaderLimitConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "security_headers"
+      constant: true
+      receiver: "&self"
+      result: "SecurityHeadersConfig"
+    }
+    operations: {
+      name: "host_authority_policy"
+      receiver: "&self"
+      result: "&HostAuthorityPolicy"
+    }
+    operations: {
+      name: "trusted_proxy_headers"
+      receiver: "&self"
+      result: "&TrustedProxyHeaders"
+    }
+    operations: {
+      name: "external_origin_policy"
+      constant: true
+      receiver: "&self"
+      result: "ExternalOriginPolicyConfig"
+    }
+    operations: {
+      name: "trusted_proxy_request_metadata"
+      constant: true
+      receiver: "&self"
+      result: "TrustedProxyRequestMetadataConfig"
+    }
+    operations: {
+      name: "operational_route_access"
+      constant: true
+      receiver: "&self"
+      result: "OperationalRouteAccess"
+    }
+    operations: {
+      name: "header_limits"
+      constant: true
+      receiver: "&self"
+      result: "HttpHeaderLimitConfig"
+    }
+  }
+  implementations: {
+    owner: "SecurityHeadersConfig"
+    operations: {
+      name: "secure_defaults"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "disabled"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "enabled"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "HttpHeaderLimitConfig"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "max_header_count"
+        rust_type: "HttpHeaderCountLimit"
+      }
+      parameters: {
+        name: "max_header_bytes"
+        rust_type: "HttpHeaderBytesLimit"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "secure_defaults"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "max_header_count"
+      constant: true
+      receiver: "self"
+      result: "HttpHeaderCountLimit"
+    }
+    operations: {
+      name: "max_header_bytes"
+      constant: true
+      receiver: "self"
+      result: "HttpHeaderBytesLimit"
+    }
+  }
+  implementations: {
+    owner: "HttpHeaderCountLimit"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_usize"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "HttpHeaderBytesLimit"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_usize"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "HostAuthority"
+    operations: {
+      name: "validate_authority"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<(), ConfigError>"
+    }
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "host"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "port"
+      constant: true
+      receiver: "&self"
+      result: "Option<NetworkPort>"
+    }
+    operations: {
+      name: "has_explicit_port"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "HostAuthorityPolicy"
+    operations: {
+      name: "allow_any"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "allow_list"
+      parameters: {
+        name: "authorities"
+        rust_type: "Vec<HostAuthority>"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "allows"
+      receiver: "&self"
+      parameters: {
+        name: "authority"
+        rust_type: "&str"
+      }
+      result: "bool"
+    }
+    operations: {
+      name: "allows_normalized"
+      receiver: "&self"
+      parameters: {
+        name: "authority"
+        rust_type: "&HostAuthority"
+      }
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "OperationalRouteAccess"
+    operations: {
+      name: "local_only"
+      constant: true
+      result: "Self"
+    }
+  }
+  constants: {
+    name: "DEFAULT_HTTP_HEADER_COUNT_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {docs: "Default maximum number of HTTP headers accepted before app handlers run."}
+    number: 100
+  }
+  constants: {
+    name: "DEFAULT_HTTP_HEADER_BYTES_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {docs: "Default aggregate HTTP header name/value byte budget."}
+    number: 65536
+  }
+  constants: {
+    name: "MAX_HTTP_HEADER_COUNT_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {docs: "Platform maximum HTTP header count."}
+    number: 256
+  }
+  constants: {
+    name: "MAX_HTTP_HEADER_BYTES_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {docs: "Platform maximum aggregate HTTP header name/value byte budget."}
+    number: 262144
+  }
+  records: {
+    name: "SecurityHeadersConfig"
+    metadata: {
+      docs: "HTTP security response-header policy."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "enabled"
+      rust_type: "bool"
+    }
+  }
+  records: {
+    name: "HttpHeaderCountLimit"
+    metadata: {
+      docs: "Validated maximum HTTP header count."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "usize"}
+  }
+  records: {
+    name: "HttpHeaderBytesLimit"
+    metadata: {
+      docs: "Validated aggregate HTTP header byte limit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "usize"}
+  }
+  enums: {
+    name: "OperationalRouteAccess"
+    metadata: {
+      docs: "Exposure policy for runtime-owned operational HTTP routes."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "LocalOnly"
+      metadata: {docs: "Operational routes are reachable only from loopback clients."}
+    }
+    variants: {
+      name: "Public"
+      metadata: {
+        docs: "Operational routes are reachable from any client."
+        docs: ""
+        docs: "This is useful behind trusted gateways that enforce their own access"
+        docs: "control, but it should be an explicit deployment choice."
+      }
+    }
+  }
+  records: {
+    name: "HttpHeaderLimitConfig"
+    metadata: {
+      docs: "Validated HTTP header admission limits."
+      docs: ""
+      docs: "The native server runtime applies these before app handlers run. This is a"
+      docs: "transport-level slowloris/header-bloat guard, not a product abuse policy."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "max_header_count"
+      rust_type: "HttpHeaderCountLimit"
+    }
+    fields: {
+      name: "max_header_bytes"
+      rust_type: "HttpHeaderBytesLimit"
+    }
+  }
+  records: {
+    name: "HostAuthority"
+    metadata: {
+      docs: "Validated host or HTTP/2 `:authority` value."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "normalized"
+      rust_type: "String"
+    }
+    fields: {
+      name: "host"
+      rust_type: "String"
+    }
+    fields: {
+      name: "port"
+      rust_type: "Option<NetworkPort>"
+    }
+  }
+  records: {
+    name: "HttpSecurityConfig"
+    metadata: {
+      docs: "Validated HTTP security posture for a server process."
+      docs: ""
+      docs: "This config is intentionally generic and transport-focused. Product"
+      docs: "authentication, authorization, tenancy, and business abuse policy belong in"
+      docs: "app crates. Server-kit owns this layer because it protects every route"
+      docs: "before app behavior runs."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "security_headers"
+      rust_type: "SecurityHeadersConfig"
+    }
+    fields: {
+      name: "host_authority_policy"
+      rust_type: "HostAuthorityPolicy"
+    }
+    fields: {
+      name: "trusted_proxy_headers"
+      rust_type: "TrustedProxyHeaders"
+    }
+    fields: {
+      name: "external_origin_policy"
+      rust_type: "ExternalOriginPolicyConfig"
+    }
+    fields: {
+      name: "operational_route_access"
+      rust_type: "OperationalRouteAccess"
+    }
+    fields: {
+      name: "header_limits"
+      rust_type: "HttpHeaderLimitConfig"
+    }
+  }
+  constants: {
+    name: "DEFAULT_HTTP_HEADER_COUNT_LIMIT"
+    rust_type: "HttpHeaderCountLimit"
+    metadata: {docs: "Default validated HTTP header-count limit."}
+    limit_source: "DEFAULT_HTTP_HEADER_COUNT_LIMIT_VALUE"
+  }
+  constants: {
+    name: "DEFAULT_HTTP_HEADER_BYTES_LIMIT"
+    rust_type: "HttpHeaderBytesLimit"
+    metadata: {docs: "Default validated aggregate HTTP header byte limit."}
+    limit_source: "DEFAULT_HTTP_HEADER_BYTES_LIMIT_VALUE"
+  }
+};

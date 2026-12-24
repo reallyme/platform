@@ -1,0 +1,157 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_startup_error"
+  enums: {
+    name: "StartupError"
+    metadata: {
+      docs: "Startup-time validation failures for server-process and task identity."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "EmptyServerName"
+      metadata: {
+        docs: "The server name is missing."
+        error: "server name cannot be empty"
+      }
+    }
+    variants: {
+      name: "ServerNameTooLong"
+      metadata: {
+        docs: "The server name exceeds the maximum supported length."
+        error: "server name must be 63 bytes or fewer"
+      }
+    }
+    variants: {
+      name: "InvalidServerNameBoundary"
+      metadata: {
+        docs: "The server name begins or ends with `-`."
+        error: "server name cannot begin or end with a hyphen"
+      }
+    }
+    variants: {
+      name: "InvalidServerName"
+      metadata: {
+        docs: "The server name contains characters outside the allowed subset."
+        error: "server name must contain lowercase ascii letters, digits, or hyphens"
+      }
+    }
+    variants: {
+      name: "EmptyDeploymentRegion"
+      metadata: {
+        docs: "The deployment region is missing."
+        error: "deployment region cannot be empty"
+      }
+    }
+    variants: {
+      name: "DeploymentRegionTooLong"
+      metadata: {
+        docs: "The deployment region exceeds the maximum supported length."
+        error: "deployment region must be 63 bytes or fewer"
+      }
+    }
+    variants: {
+      name: "InvalidDeploymentRegionBoundary"
+      metadata: {
+        docs: "The deployment region begins or ends with `-`."
+        error: "deployment region cannot begin or end with a hyphen"
+      }
+    }
+    variants: {
+      name: "InvalidDeploymentRegion"
+      metadata: {
+        docs: "The deployment region contains characters outside the allowed subset."
+        error: "deployment region must contain lowercase ascii letters, digits, or hyphens"
+      }
+    }
+    variants: {
+      name: "EmptyAppName"
+      metadata: {
+        docs: "The runtime app name is missing."
+        error: "app name cannot be empty"
+      }
+    }
+    variants: {
+      name: "AppNameTooLong"
+      metadata: {
+        docs: "The runtime app name exceeds the maximum supported length."
+        error: "app name must be 63 bytes or fewer"
+      }
+    }
+    variants: {
+      name: "InvalidAppNameBoundary"
+      metadata: {
+        docs: "The runtime app name begins or ends with `-`."
+        error: "app name cannot begin or end with a hyphen"
+      }
+    }
+    variants: {
+      name: "InvalidAppName"
+      metadata: {
+        docs: "The runtime app name contains characters outside the allowed subset."
+        error: "app name must contain lowercase ascii letters, digits, or hyphens"
+      }
+    }
+    variants: {
+      name: "EmptyAppHttpMountPath"
+      metadata: {
+        docs: "The app HTTP mount path is missing."
+        error: "app HTTP mount path cannot be empty"
+      }
+    }
+    variants: {
+      name: "AppHttpMountPathTooLong"
+      metadata: {
+        docs: "The app HTTP mount path exceeds the maximum supported length."
+        error: "app HTTP mount path must be 128 bytes or fewer"
+      }
+    }
+    variants: {
+      name: "InvalidAppHttpMountPath"
+      metadata: {
+        docs: "The app HTTP mount path has invalid syntax."
+        error: "app HTTP mount path must be an absolute static path"
+      }
+    }
+    variants: {
+      name: "EmptyTaskName"
+      metadata: {
+        docs: "The background task name is missing."
+        error: "task name cannot be empty"
+      }
+    }
+    variants: {
+      name: "TaskNameTooLong"
+      metadata: {
+        docs: "The background task name exceeds the maximum supported length."
+        error: "task name must be 63 bytes or fewer"
+      }
+    }
+    variants: {
+      name: "InvalidTaskNameBoundary"
+      metadata: {
+        docs: "The background task name begins or ends with `-`."
+        error: "task name cannot begin or end with a hyphen"
+      }
+    }
+    variants: {
+      name: "InvalidTaskName"
+      metadata: {
+        docs: "The background task name contains characters outside the allowed subset."
+        error: "task name must contain lowercase ascii letters, digits, or hyphens"
+      }
+    }
+  }
+};

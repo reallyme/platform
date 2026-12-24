@@ -24,6 +24,9 @@ class RpcMetadataTests(unittest.TestCase):
         self.assertIn('RECORDS_READ_RPC_PATH: &str = "/example.v1.RecordsService/Read"', original)
         self.assertIn('RECORDS_WRITE_RPC_METHOD_NAME: &str = "Write"', changed)
         self.assertIn('RECORDS_WRITE_RPC_PATH: &str = "/renamed.v2.RecordsService/Write"', changed)
+        self.assertIn("RECORDS_WRITE_CONNECT_RPC_PATH: &str = RECORDS_WRITE_RPC_PATH", changed)
+        self.assertIn("RECORDS_WRITE_RPC: ExampleRpcMethodPath", changed)
+        self.assertNotIn("ExampleRpcMethodPath", MODULE.render(self.descriptors(), "CONFORMANCE"))
         self.assertNotIn("example.v1", changed)
         self.assertNotIn("RECORDS_READ", changed)
 

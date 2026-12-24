@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_layers_timeout"
+  functions: {
+    name: "timeout_layer"
+    parameters: {
+      name: "config"
+      rust_type: "&HttpServerConfig"
+    }
+    result: "HttpTimeoutLayer"
+  }
+  records: {
+    name: "HttpTimeoutLayer"
+    metadata: {
+      docs: "Layer that enforces a stable request timeout."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+    }
+    fields: {
+      name: "request_timeout"
+      rust_type: "Duration"
+    }
+  }
+};

@@ -15,12 +15,7 @@ extern "C" {
     ) -> std::result::Result<js_sys::Promise, JsValue>;
 }
 
-/// A fetch response with a thirty-second whole-exchange deadline.
-pub struct FetchResponse {
-    inner: web_sys::Response,
-    deadline: Deadline,
-    _abort: AbortOnDrop,
-}
+include!("../../../generated/native/sdk_adapters_http_worker_fetch.rs");
 
 impl FetchResponse {
     /// Returns the HTTP status.

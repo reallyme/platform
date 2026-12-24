@@ -1,0 +1,152 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_tenant_delete_intent"
+  implementations: {
+    owner: "DeleteRecordState"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "DeleteRecord"
+    operations: {
+      name: "decode_protobuf"
+      parameters: {
+        name: "bytes"
+        rust_type: "&[u8]"
+      }
+      result: "Result<Self, DeleteIntentError>"
+    }
+    operations: {
+      name: "encode_protobuf"
+      receiver: "&self"
+      result: "Result<Zeroizing<Vec<u8>>, DeleteIntentError>"
+    }
+  }
+  constants: {
+    name: "MAX_DELETE_RECORD_BYTES"
+    rust_type: "usize"
+    metadata: {docs: "Maximum size of an intent file, including the format header."}
+    number: 320
+  }
+  enums: {
+    name: "DeleteIntentError"
+    metadata: {
+      docs: "A durable intent could not be represented or validated."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "thiserror::Error"
+    }
+    variants: {
+      name: "InvalidRecord"
+      metadata: {
+        docs: "The record is malformed or violates the operator recovery invariants."
+        error: "invalid durable delete intent"
+      }
+    }
+  }
+  enums: {
+    name: "DeleteRecordState"
+    metadata: {
+      docs: "The operator's progress on a durable intent."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Pending"
+      metadata: {docs: "The outcome has yet to be reconciled."}
+    }
+    variants: {
+      name: "OriginalAbsent"
+      metadata: {docs: "The recorded tenant ID no longer owns the name."}
+    }
+    variants: {
+      name: "MetadataSafe"
+      metadata: {docs: "The recorded tenant exists with compatible metadata."}
+    }
+  }
+  records: {
+    name: "DeleteRecord"
+    metadata: {
+      docs: "Identity and progress persisted before starting tenant deletion."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "cluster"
+      rust_type: "TenantAdminClusterId"
+      exposed: true
+      metadata: {docs: "The cluster that owns the original tenant ID."}
+    }
+    fields: {
+      name: "tenant"
+      rust_type: "FoundationDbTenantName"
+      exposed: true
+      metadata: {docs: "The target tenant name."}
+    }
+    fields: {
+      name: "original_id"
+      rust_type: "i64"
+      exposed: true
+      metadata: {docs: "The target tenant ID captured before deletion."}
+    }
+    fields: {
+      name: "state"
+      rust_type: "DeleteRecordState"
+      exposed: true
+      metadata: {docs: "The latest durable state of the intent."}
+    }
+    fields: {
+      name: "reservation"
+      rust_type: "Option<DeleteReservation>"
+      exposed: true
+      metadata: {docs: "The control-tenant reservation when coordination is enabled."}
+    }
+  }
+  records: {
+    name: "DeleteReservation"
+    metadata: {
+      docs: "The control-tenant reservation associated with a durable intent."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "control"
+      rust_type: "ReservationControlTenant"
+      exposed: true
+      metadata: {docs: "The control tenant that owns this reservation."}
+    }
+    fields: {
+      name: "operation"
+      rust_type: "ReservationId"
+      exposed: true
+      metadata: {docs: "The opaque operation identity."}
+    }
+    fields: {
+      name: "generation"
+      rust_type: "ReservationGeneration"
+      exposed: true
+      metadata: {docs: "The admission generation captured when the intent was created."}
+    }
+  }
+};

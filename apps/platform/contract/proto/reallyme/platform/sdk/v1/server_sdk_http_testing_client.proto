@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_testing_client"
+  implementations: {
+    owner: "TestServer"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "router"
+        rust_type: "Router"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_limits"
+      parameters: {
+        name: "router"
+        rust_type: "Router"
+      }
+      parameters: {
+        name: "body_bytes"
+        rust_type: "usize"
+      }
+      parameters: {
+        name: "timeout"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, TestHttpErrorReason>"
+    }
+    operations: {
+      name: "request"
+      receiver: "&self"
+      parameters: {
+        name: "method"
+        rust_type: "Method"
+      }
+      parameters: {
+        name: "path"
+        rust_type: "&str"
+      }
+      result: "TestRequest"
+    }
+    operations: {
+      name: "get"
+      receiver: "&self"
+      parameters: {
+        name: "path"
+        rust_type: "&str"
+      }
+      result: "TestRequest"
+    }
+    operations: {
+      name: "post"
+      receiver: "&self"
+      parameters: {
+        name: "path"
+        rust_type: "&str"
+      }
+      result: "TestRequest"
+    }
+    operations: {
+      name: "options"
+      receiver: "&self"
+      parameters: {
+        name: "path"
+        rust_type: "&str"
+      }
+      result: "TestRequest"
+    }
+  }
+};

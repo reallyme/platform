@@ -5,9 +5,7 @@ use std::time::Duration;
 
 use thiserror::Error;
 
-/// Host-neutral downstream call timeout.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AppPortTimeout(Duration);
+include!("../generated/native/sdk_ports_timeout.rs");
 
 impl AppPortTimeout {
     /// Constructs a timeout from a non-zero duration.
@@ -23,14 +21,6 @@ impl AppPortTimeout {
     pub const fn duration(self) -> Duration {
         self.0
     }
-}
-
-/// Port timeout validation error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum AppPortTimeoutError {
-    /// Timeout values must be non-zero.
-    #[error("app port timeout must be greater than zero")]
-    Zero,
 }
 
 #[cfg(test)]

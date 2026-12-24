@@ -35,23 +35,7 @@ const MAX_RETRY_ATTEMPTS: u32 = 20;
 const MAX_CONCURRENCY_LIMIT: u32 = 65_536;
 const MAX_PIPELINE_BUFFER_SIZE: u32 = 65_536;
 
-/// Valkey transport security policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ValkeyTransportSecurity {
-    /// Require certificate-validated TLS.
-    RequireTls,
-    /// Permit plaintext only in explicitly selected development composition.
-    AllowPlaintextForDevelopment,
-}
-
-/// Certificate roots trusted by Valkey TLS connections.
-#[derive(Clone, PartialEq, Eq)]
-pub enum ValkeyTlsTrust {
-    /// Use the maintained public roots compiled into the Valkey client.
-    WebPkiRoots,
-    /// Trust only certificates chaining to this private CA PEM file.
-    CustomRootCertificate(PathBuf),
-}
+include!("generated/native/sdk_config.rs");
 
 impl ValkeyTlsTrust {
     pub(crate) fn custom_root_certificate(&self) -> Option<&Path> {
@@ -75,35 +59,7 @@ impl std::fmt::Debug for ValkeyTlsTrust {
     }
 }
 
-/// Raw Valkey configuration input.
-pub struct ValkeyConfigInput {
-    /// DNS hostname or IP address without a URI scheme.
-    pub host: String,
-    /// TCP port.
-    pub port: u16,
-    /// Logical database number.
-    pub database: u32,
-    /// Optional ACL username, treated as sensitive operational metadata.
-    pub username: Option<SecretString>,
-    /// Optional password or access token.
-    pub password: Option<SecretString>,
-    /// Prefix prepended to every binary key.
-    pub key_prefix: String,
-    /// Transport security policy.
-    pub transport_security: ValkeyTransportSecurity,
-    /// Certificate roots used when TLS is required.
-    pub tls_trust: ValkeyTlsTrust,
-    /// Connection establishment deadline.
-    pub connection_timeout_millis: u64,
-    /// Per-command response deadline.
-    pub response_timeout_millis: u64,
-    /// Automatic reconnect attempt count.
-    pub retry_attempts: u32,
-    /// Concurrent in-flight command ceiling.
-    pub concurrency_limit: u32,
-    /// Bounded outbound pipeline queue size.
-    pub pipeline_buffer_size: u32,
-}
+include!("generated/native/valkey_config_input.rs");
 
 impl Default for ValkeyConfigInput {
     fn default() -> Self {
@@ -144,23 +100,6 @@ impl std::fmt::Debug for ValkeyConfigInput {
             .field("pipeline_buffer_size", &self.pipeline_buffer_size)
             .finish()
     }
-}
-
-/// Validated Valkey client configuration.
-pub struct ValkeyConfig {
-    host: String,
-    port: u16,
-    database: u32,
-    username: Option<SecretString>,
-    password: Option<SecretString>,
-    key_prefix: String,
-    transport_security: ValkeyTransportSecurity,
-    tls_trust: ValkeyTlsTrust,
-    connection_timeout: Duration,
-    response_timeout: Duration,
-    retry_attempts: u32,
-    concurrency_limit: u32,
-    pipeline_buffer_size: u32,
 }
 
 impl ValkeyConfig {
@@ -354,14 +293,6 @@ impl ValkeyConfig {
     pub fn host(&self) -> &str {
         self.host.as_str()
     }
-    /// Returns the server TCP port.
-    pub const fn port(&self) -> u16 {
-        self.port
-    }
-    /// Returns the logical database number.
-    pub const fn database(&self) -> u32 {
-        self.database
-    }
     /// Returns the optional ACL username.
     pub const fn username(&self) -> Option<&SecretString> {
         self.username.as_ref()
@@ -373,34 +304,6 @@ impl ValkeyConfig {
     /// Returns the key namespace prefix.
     pub fn key_prefix(&self) -> &str {
         self.key_prefix.as_str()
-    }
-    /// Returns the transport security policy.
-    pub const fn transport_security(&self) -> ValkeyTransportSecurity {
-        self.transport_security
-    }
-    /// Returns the certificate trust policy used for TLS connections.
-    pub const fn tls_trust(&self) -> &ValkeyTlsTrust {
-        &self.tls_trust
-    }
-    /// Returns the connection establishment deadline.
-    pub const fn connection_timeout(&self) -> Duration {
-        self.connection_timeout
-    }
-    /// Returns the command response deadline.
-    pub const fn response_timeout(&self) -> Duration {
-        self.response_timeout
-    }
-    /// Returns automatic reconnect attempts.
-    pub const fn retry_attempts(&self) -> u32 {
-        self.retry_attempts
-    }
-    /// Returns the in-flight command ceiling.
-    pub const fn concurrency_limit(&self) -> u32 {
-        self.concurrency_limit
-    }
-    /// Returns the outbound pipeline queue bound.
-    pub const fn pipeline_buffer_size(&self) -> u32 {
-        self.pipeline_buffer_size
     }
 }
 

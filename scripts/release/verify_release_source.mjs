@@ -6,6 +6,8 @@ import { appendFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { decodeCargoMetadata } from "./generated/providers.mjs";
+
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const VERSION_PATTERN = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
 const MAX_COMMAND_OUTPUT_BYTES = 1_048_576;
@@ -50,7 +52,7 @@ const run = (command, arguments_, { capture = true } = {}) => {
 const readPublishablePackages = (commandRunner) => {
   let metadata;
   try {
-    metadata = JSON.parse(
+    metadata = decodeCargoMetadata(
       commandRunner("cargo", ["metadata", "--locked", "--format-version", "1", "--no-deps"]),
     );
   } catch (error) {
@@ -59,11 +61,16 @@ const readPublishablePackages = (commandRunner) => {
     }
     fail("invalid-cargo-metadata");
   }
-  if (metadata === null || typeof metadata !== "object" || !Array.isArray(metadata.packages)) {
+  if (metadata === undefined) {
     fail("invalid-cargo-metadata");
   }
+  if (metadata.packages.some(({ publish }) =>
+    publish.length > 1 || (publish.length === 1 && publish[0] !== "crates-io")
+  )) {
+    fail("invalid-publishable-package-set");
+  }
   return metadata.packages
-    .filter((pkg) => Array.isArray(pkg.publish) && pkg.publish.length > 0)
+    .filter((pkg) => pkg.publish.length > 0)
     .map((pkg) => ({ name: pkg.name, version: pkg.version }));
 };
 

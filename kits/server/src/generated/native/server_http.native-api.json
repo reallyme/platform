@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_http.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/http/http2_client.rs",
+      "declaration": "#[derive(Clone)] pub struct MutualTlsHttp2Client {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"mtls-http2-client\"))]",
+      "probe": "use crate::http::MutualTlsHttp2Client;\nfn verify(value: MutualTlsHttp2Client) -> MutualTlsHttp2Client { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/http2_client.rs",
+      "declaration": "impl MutualTlsHttp2Client { pub async fn request(&self, mut request: Request<Body>, budget: RequestTimeout) -> Result<Response, Http2ClientErrorReason> {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"mtls-http2-client\"))]",
+      "probe": "use crate::http::MutualTlsHttp2Client;\nuse crate::http::RequestTimeout;\nuse crate::http::Http2ClientErrorReason;\nuse ::axum::http::Request;\nuse ::axum::body::Body;\nuse ::axum::response::Response;\nfn verify(receiver: &MutualTlsHttp2Client, request: Request<Body>, budget: RequestTimeout) -> impl ::std::future::Future<Output = Result<Response, Http2ClientErrorReason>> { MutualTlsHttp2Client::request(receiver, request, budget) }\n"
+    },
+    {
+      "source": "kits/server/src/http/layers/stream_reservation.rs",
+      "declaration": "#[derive(Clone)] pub struct HttpStreamAdmission();",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpStreamAdmission;\nfn verify(value: HttpStreamAdmission) -> HttpStreamAdmission { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/read_body.rs",
+      "declaration": "pub async fn read_bounded_body(body: Body, limit: RequestBodyLimitBytes, timeout: RequestTimeout) -> Result<Zeroizing<Vec<u8>>, BodyReadErrorReason> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::read_bounded_body;\nuse crate::http::RequestBodyLimitBytes;\nuse crate::http::RequestTimeout;\nuse crate::http::BodyReadErrorReason;\nuse ::axum::body::Body;\nuse ::zeroize::Zeroizing;\nfn verify(body: Body, limit: RequestBodyLimitBytes, timeout: RequestTimeout) -> impl ::std::future::Future<Output = Result<Zeroizing<Vec<u8>>, BodyReadErrorReason>> { read_bounded_body(body, limit, timeout) }\n"
+    },
+    {
+      "source": "kits/server/src/http/response_admission.rs",
+      "declaration": "pub struct HttpResponseAdmission();",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpResponseAdmission;\nfn verify(value: HttpResponseAdmission) -> HttpResponseAdmission { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/response_admission.rs",
+      "declaration": "impl HttpResponseAdmission { pub fn new(claim: impl FnOnce(&mut Extensions) -> Option<HttpResponseAdmissionJob> + Send + 'static) -> Self {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpResponseAdmission;\nuse crate::http::HttpResponseAdmissionJob;\nuse ::axum::http::Extensions;\nfn verify(claim: impl FnOnce(&mut Extensions) -> Option<HttpResponseAdmissionJob> + Send + 'static) -> HttpResponseAdmission { HttpResponseAdmission::new(claim) }\n"
+    },
+    {
+      "source": "kits/server/src/http/response_admission.rs",
+      "declaration": "pub struct HttpResponseAdmissionJob();",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpResponseAdmissionJob;\nfn verify(value: HttpResponseAdmissionJob) -> HttpResponseAdmissionJob { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/response_admission.rs",
+      "declaration": "impl HttpResponseAdmissionJob { pub fn new<F>(job: impl FnOnce(HttpResponseWriter) -> F + Send + 'static) -> Self where F: Future<Output = Option<Response>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpResponseAdmissionJob;\nuse crate::http::HttpResponseWriter;\nuse ::axum::response::Response;\nuse ::std::future::Future;\nfn verify<F>(job: impl FnOnce(HttpResponseWriter) -> F + Send + 'static) -> HttpResponseAdmissionJob where F: Future<Output = Option<Response>> + Send + 'static, { HttpResponseAdmissionJob::new(job) }\n"
+    },
+    {
+      "source": "kits/server/src/http/response_admission.rs",
+      "declaration": "pub struct HttpResponseWriter {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpResponseWriter;\nfn verify(value: HttpResponseWriter) -> HttpResponseWriter { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/routes.rs",
+      "declaration": "pub fn apply_standard_router_layers<S>(router: Router<S>, config: &HttpServerConfig) -> Router<S> where S: Clone + Send + Sync + 'static, {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::apply_standard_router_layers;\nuse crate::http::HttpServerConfig;\nuse ::axum::Router;\nfn verify<S>(router: Router<S>, config: &HttpServerConfig) -> Router<S> where S: Clone + Send + Sync + 'static, { apply_standard_router_layers(router, config) }\n"
+    },
+    {
+      "source": "kits/server/src/http/routes.rs",
+      "declaration": "pub fn apply_standard_router_layers_with_request_logging<S>(router: Router<S>, config: &HttpServerConfig, request_logging: HttpRequestLoggingConfig) -> Router<S> where S: Clone + Send + Sync + 'static, {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::apply_standard_router_layers_with_request_logging;\nuse crate::http::HttpServerConfig;\nuse ::axum::Router;\nuse crate::config::HttpRequestLoggingConfig;\nfn verify<S>(router: Router<S>, config: &HttpServerConfig, request_logging: HttpRequestLoggingConfig) -> Router<S> where S: Clone + Send + Sync + 'static, { apply_standard_router_layers_with_request_logging(router, config, request_logging) }\n"
+    },
+    {
+      "source": "kits/server/src/http/testing/client.rs",
+      "declaration": "#[derive(Clone)] pub struct TestServer {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"testing\"))]",
+      "probe": "use crate::http::TestServer;\nfn verify(value: TestServer) -> TestServer { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/testing/request.rs",
+      "declaration": "impl TestRequest { pub fn add_header<K, V>(mut self, name: K, value: V) -> Self where K: TryInto<HeaderName>, K::Error: Into<http::Error>, V: TryInto<HeaderValue>, V::Error: Into<http::Error>, {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"testing\"))]",
+      "probe": "use crate::http::TestRequest;\nuse ::axum::http;\nuse ::axum::http::header::HeaderName;\nuse ::axum::http::header::HeaderValue;\nfn verify<K, V>(receiver: TestRequest, name: K, value: V) -> TestRequest where K: TryInto<HeaderName>, K::Error: Into<http::Error>, V: TryInto<HeaderValue>, V::Error: Into<http::Error>, { TestRequest::add_header(receiver, name, value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/testing/request.rs",
+      "declaration": "impl TestRequest { pub fn bytes(mut self, value: impl AsRef<[u8]>) -> Self {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"testing\"))]",
+      "probe": "use crate::http::TestRequest;\nfn verify(receiver: TestRequest, value: impl AsRef<[u8]>) -> TestRequest { TestRequest::bytes(receiver, value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/testing/request.rs",
+      "declaration": "impl TestRequest { pub fn text(self, value: impl AsRef<str>) -> Self {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"testing\"))]",
+      "probe": "use crate::http::TestRequest;\nfn verify(receiver: TestRequest, value: impl AsRef<str>) -> TestRequest { TestRequest::text(receiver, value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/testing/request.rs",
+      "declaration": "impl TestRequest { pub async fn send(self) -> Result<TestResponse, TestHttpErrorReason> {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"testing\"))]",
+      "probe": "use crate::http::TestRequest;\nuse crate::http::TestResponse;\nuse crate::http::TestHttpErrorReason;\nfn verify(receiver: TestRequest) -> impl ::std::future::Future<Output = Result<TestResponse, TestHttpErrorReason>> { TestRequest::send(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/http/visibility/name.rs",
+      "declaration": "impl HttpVisibilityClass { pub fn new(value: impl Into<String>) -> Result<Self, HttpRoutePolicyError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpVisibilityClass;\nuse crate::http::HttpRoutePolicyError;\nfn verify(value: impl Into<String>) -> Result<HttpVisibilityClass, HttpRoutePolicyError> { HttpVisibilityClass::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/visibility/name.rs",
+      "declaration": "impl HttpRateLimitTierName { pub fn new(value: impl Into<String>) -> Result<Self, HttpRoutePolicyError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpRateLimitTierName;\nuse crate::http::HttpRoutePolicyError;\nfn verify(value: impl Into<String>) -> Result<HttpRateLimitTierName, HttpRoutePolicyError> { HttpRateLimitTierName::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/visibility/name.rs",
+      "declaration": "impl HttpAuthPolicyName { pub fn new(value: impl Into<String>) -> Result<Self, HttpRoutePolicyError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpAuthPolicyName;\nuse crate::http::HttpRoutePolicyError;\nfn verify(value: impl Into<String>) -> Result<HttpAuthPolicyName, HttpRoutePolicyError> { HttpAuthPolicyName::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/visibility/name.rs",
+      "declaration": "impl HttpListenerName { pub fn new(value: impl Into<String>) -> Result<Self, HttpRoutePolicyError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpListenerName;\nuse crate::http::HttpRoutePolicyError;\nfn verify(value: impl Into<String>) -> Result<HttpListenerName, HttpRoutePolicyError> { HttpListenerName::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/visibility/route.rs",
+      "declaration": "impl HttpRoutePrefix { pub fn new(value: impl Into<String>) -> Result<Self, HttpRoutePolicyError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpRoutePrefix;\nuse crate::http::HttpRoutePolicyError;\nfn verify(value: impl Into<String>) -> Result<HttpRoutePrefix, HttpRoutePolicyError> { HttpRoutePrefix::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/http/visibility/route.rs",
+      "declaration": "impl HttpRouteVisibilityPolicy { pub fn rule_for_path(&self, path: &str) -> Option<&HttpRouteVisibilityRule> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpRouteVisibilityPolicy;\nuse crate::http::HttpRouteVisibilityRule;\nfn verify<'borrow>(receiver: &'borrow HttpRouteVisibilityPolicy, path: &str) -> Option<&'borrow HttpRouteVisibilityRule> { HttpRouteVisibilityPolicy::rule_for_path(receiver, path) }\n"
+    },
+    {
+      "source": "kits/server/src/http/visibility/route.rs",
+      "declaration": "impl HttpRouteVisibilityPolicy { pub fn matching_rule_for_request(&self, listener_name: &HttpListenerName, listener_visibility: &HttpListenerVisibility, path: &str) -> Option<&HttpRouteVisibilityRule> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::http::HttpRouteVisibilityPolicy;\nuse crate::http::HttpRouteVisibilityRule;\nuse crate::http::HttpListenerName;\nuse crate::http::HttpListenerVisibility;\nfn verify<'borrow>(receiver: &'borrow HttpRouteVisibilityPolicy, listener_name: &HttpListenerName, listener_visibility: &HttpListenerVisibility, path: &str) -> Option<&'borrow HttpRouteVisibilityRule> { HttpRouteVisibilityPolicy::matching_rule_for_request(receiver, listener_name, listener_visibility, path) }\n"
+    }
+  ]
+}

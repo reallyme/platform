@@ -1,0 +1,332 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_client_search"
+  implementations: {
+    owner: "SearchRequest<'a>"
+    generics: "<'a>"
+    operations: {
+      name: "search_as_you_type"
+      metadata: {
+        docs: "Creates a search-as-you-type request."
+        must_use: true
+      }
+      parameters: {
+        name: "query"
+        rust_type: "&'a SearchQuery"
+      }
+      parameters: {
+        name: "query_by"
+        rust_type: "&'a SearchFields"
+      }
+      parameters: {
+        name: "page_size"
+        rust_type: "PageSize"
+      }
+      parameters: {
+        name: "sort"
+        rust_type: "Option<&'a SortBy>"
+      }
+      parameters: {
+        name: "filter"
+        rust_type: "Option<&'a SearchFilter>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "search_exact_match"
+      metadata: {
+        docs: "Creates a search request using exact query matching."
+        must_use: true
+      }
+      parameters: {
+        name: "query"
+        rust_type: "&'a SearchQuery"
+      }
+      parameters: {
+        name: "query_by"
+        rust_type: "&'a SearchFields"
+      }
+      parameters: {
+        name: "page_size"
+        rust_type: "PageSize"
+      }
+      parameters: {
+        name: "sort"
+        rust_type: "Option<&'a SortBy>"
+      }
+      parameters: {
+        name: "filter"
+        rust_type: "Option<&'a SearchFilter>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_cache"
+      metadata: {
+        docs: "Enables or disables Typesense response cache usage."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "use_cache"
+        rust_type: "bool"
+      }
+      result: "Self"
+      set_field: "use_cache"
+    }
+    operations: {
+      name: "with_page"
+      metadata: {
+        docs: "Sets the requested page."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "page"
+        rust_type: "PageNumber"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_cache_ttl"
+      metadata: {
+        docs: "Sets cache TTL in seconds."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "cache_ttl"
+        rust_type: "u32"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_prefix"
+      metadata: {
+        docs: "Enables or disables prefix matching."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "prefix"
+        rust_type: "bool"
+      }
+      result: "Self"
+      set_field: "prefix"
+    }
+    operations: {
+      name: "with_query_by_weights"
+      metadata: {
+        docs: "Sets per-field query weighting."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "query_by_weights"
+        rust_type: "&'a SearchQueryWeights"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_include_fields"
+      metadata: {
+        docs: "Limits fields returned in the payload."
+        docs: ""
+        docs: "Use [Self::with_include_projection] for larger field lists."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "include_fields"
+        rust_type: "&'a SearchFields"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_exclude_fields"
+      metadata: {
+        docs: "Excludes fields from the payload."
+        docs: ""
+        docs: "Use [Self::with_exclude_projection] for larger field lists."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "exclude_fields"
+        rust_type: "&'a SearchFields"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_include_projection"
+      metadata: {
+        docs: "Includes only the document fields named in the [projection](SearchProjectionFields)."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "fields"
+        rust_type: "&'a SearchProjectionFields"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_exclude_projection"
+      metadata: {
+        docs: "Excludes the document fields named in the [projection](SearchProjectionFields)."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "fields"
+        rust_type: "&'a SearchProjectionFields"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_highlight_fields"
+      metadata: {
+        docs: "Explicitly sets highlighted fields."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "highlight_fields"
+        rust_type: "&'a SearchFields"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_num_typos"
+      metadata: {
+        docs: "Sets typos threshold."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "num_typos"
+        rust_type: "u8"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_drop_tokens_threshold"
+      metadata: {
+        docs: "Sets drop-tokens threshold."
+        must_use: true
+      }
+      receiver: "self"
+      parameters: {
+        name: "drop_tokens_threshold"
+        rust_type: "f32"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "MultiSearchRequestItem<'a>"
+    generics: "<'a>"
+    operations: {
+      name: "new"
+      metadata: {
+        docs: "Creates one merged query."
+        must_use: true
+      }
+      parameters: {
+        name: "collection"
+        rust_type: "&'a CollectionName"
+      }
+      parameters: {
+        name: "q"
+        rust_type: "&'a SearchQuery"
+      }
+      parameters: {
+        name: "query_by"
+        rust_type: "&'a SearchFields"
+      }
+      parameters: {
+        name: "filter_by"
+        rust_type: "Option<&'a SearchFilter>"
+      }
+      parameters: {
+        name: "sort_by"
+        rust_type: "Option<&'a SortBy>"
+      }
+      parameters: {
+        name: "page"
+        rust_type: "PageNumber"
+      }
+      parameters: {
+        name: "per_page"
+        rust_type: "PageSize"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "from_request"
+      metadata: {
+        docs: "Converts a standard request into a merge-search request item."
+        must_use: true
+      }
+      parameters: {
+        name: "collection"
+        rust_type: "&'a CollectionName"
+      }
+      parameters: {
+        name: "request"
+        rust_type: "&'a SearchRequest<'a>"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "MultiSearchRequest<'a>"
+    generics: "<'a>"
+    constants: {
+      name: "MAX_SEARCHES"
+      rust_type: "usize"
+      metadata: {docs: "Maximum number of searches in a single request."}
+      number: 16
+    }
+    operations: {
+      name: "new"
+      metadata: {docs: "Creates a multi-search payload."}
+      parameters: {
+        name: "searches"
+        rust_type: "Vec<MultiSearchRequestItem<'a>>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "searches"
+      metadata: {
+        docs: "Returns the list of queries."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&[MultiSearchRequestItem<'a>]"
+      borrow_field: "searches"
+    }
+  }
+  implementations: {
+    owner: "MultiSearchResponse"
+    operations: {
+      name: "validate"
+      metadata: {docs: "Rejects omitted or failed sub-searches even when the HTTP batch was 200."}
+      receiver: "self"
+      parameters: {
+        name: "expected_searches"
+        rust_type: "usize"
+      }
+      result: "TypesenseResult<Self>"
+    }
+  }
+};

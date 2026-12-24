@@ -1,0 +1,207 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_shutdown_error"
+  enums: {
+    name: "ShutdownError"
+    metadata: {
+      docs: "Signal-registration failures encountered during shutdown listener setup."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ListenerInstallFailed"
+      metadata: {
+        docs: "The runtime could not install the requested signal listener."
+        error: "failed to install shutdown signal listener"
+      }
+      fields: {
+        name: "kind"
+        rust_type: "ShutdownSignalKind"
+        metadata: {docs: "The listener that failed to install."}
+      }
+    }
+    variants: {
+      name: "SignalChannelClosed"
+      metadata: {
+        docs: "The process signal watcher stopped before reporting a shutdown reason."
+        error: "shutdown signal channel closed"
+      }
+    }
+    variants: {
+      name: "InvalidTimeout"
+      metadata: {
+        docs: "The configured shutdown timeout is invalid."
+        error: "invalid shutdown timeout"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ShutdownValidationErrorReason"
+        metadata: {docs: "The specific validation reason."}
+      }
+    }
+    variants: {
+      name: "ShutdownAlreadyRequested"
+      metadata: {
+        docs: "A new background task was registered after shutdown had already begun."
+        error: "cannot register background task after shutdown has started"
+      }
+      fields: {
+        name: "task_name"
+        rust_type: "TaskName"
+        metadata: {docs: "The task that was rejected."}
+      }
+    }
+    variants: {
+      name: "TaskShutdownTimedOut"
+      metadata: {
+        docs: "A background task did not finish before the graceful shutdown deadline."
+        error: "background task did not finish before shutdown timeout"
+      }
+      fields: {
+        name: "task_name"
+        rust_type: "TaskName"
+        metadata: {docs: "The task that exceeded the shutdown deadline."}
+      }
+      fields: {
+        name: "timeout"
+        rust_type: "ShutdownTimeout"
+        metadata: {docs: "The shutdown timeout that was enforced."}
+      }
+    }
+    variants: {
+      name: "TaskJoinFailed"
+      metadata: {
+        docs: "A background task could not be joined cleanly."
+        error: "background task could not be joined during shutdown"
+      }
+      fields: {
+        name: "task_name"
+        rust_type: "TaskName"
+        metadata: {docs: "The task that failed to join."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "TaskJoinFailureReason"
+        metadata: {docs: "The typed join failure reason."}
+      }
+    }
+    variants: {
+      name: "TaskExitedWithError"
+      metadata: {
+        docs: "A background task exited with a typed operational failure."
+        error: "background task exited with an operational failure"
+      }
+      fields: {
+        name: "task_name"
+        rust_type: "TaskName"
+        metadata: {docs: "The task that exited with an error."}
+      }
+      fields: {
+        name: "kind"
+        rust_type: "TaskExecutionErrorKind"
+        metadata: {docs: "The low-cardinality failure kind reported by the task."}
+      }
+    }
+    variants: {
+      name: "TaskCapacityExceeded"
+      metadata: {
+        docs: "A task registration would exceed the configured task-set capacity."
+        error: "background task set capacity would be exceeded"
+      }
+      fields: {
+        name: "task_name"
+        rust_type: "TaskName"
+        metadata: {docs: "The task that was rejected."}
+      }
+      fields: {
+        name: "capacity"
+        rust_type: "TaskSetCapacity"
+        metadata: {docs: "The configured task-set capacity."}
+      }
+    }
+  }
+  enums: {
+    name: "ShutdownSignalKind"
+    metadata: {
+      docs: "Enumerates the supported signal listeners so failures remain fully typed."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "CtrlC"
+      metadata: {docs: "`CTRL+C` listener registration."}
+    }
+    variants: {
+      name: "CtrlBreak"
+      metadata: {docs: "Windows `CTRL+BREAK` listener registration."}
+    }
+    variants: {
+      name: "CtrlClose"
+      metadata: {docs: "Windows console-close listener registration."}
+    }
+    variants: {
+      name: "CtrlShutdown"
+      metadata: {docs: "Windows shutdown listener registration."}
+    }
+    variants: {
+      name: "Sigterm"
+      metadata: {docs: "`SIGTERM` listener registration."}
+    }
+  }
+  enums: {
+    name: "ShutdownValidationErrorReason"
+    metadata: {
+      docs: "Validation failures for shutdown-specific configuration primitives."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The value must be greater than zero."}
+    }
+    variants: {
+      name: "TooLarge"
+      metadata: {docs: "The value exceeds the maximum supported graceful shutdown window."}
+    }
+  }
+  enums: {
+    name: "TaskJoinFailureReason"
+    metadata: {
+      docs: "Typed join failures for spawned background tasks."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Cancelled"
+      metadata: {docs: "The task was cancelled outside the coordinated timeout path."}
+    }
+    variants: {
+      name: "Panicked"
+      metadata: {docs: "The task panicked while executing."}
+    }
+    variants: {
+      name: "Unknown"
+      metadata: {docs: "The runtime reported a join failure that was neither panic nor cancel."}
+    }
+  }
+};

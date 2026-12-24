@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_auth_permission"
+  implementations: {
+    owner: "AppPermissionName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "AppPermission"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "name"
+        rust_type: "AppPermissionName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "&self"
+      result: "&AppPermissionName"
+    }
+  }
+  records: {
+    name: "AppPermissionName"
+    metadata: {
+      docs: "Validated host-neutral app permission name."
+      docs: ""
+      docs: "App-kit intentionally does not define product permissions. App crates and"
+      docs: "domain crates own concrete permission catalogs; this type only gives those"
+      docs: "catalogs a stable, low-cardinality, non-stringly representation that can be"
+      docs: "shared by host adapters."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+};

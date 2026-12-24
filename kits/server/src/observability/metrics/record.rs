@@ -40,6 +40,8 @@ fn listener_metric_label(listener_name: &HttpListenerName) -> SharedString {
     SharedString::from_shared(listener_name.clone_shared())
 }
 
+include!("../../generated/native/sdk_observability_metrics_record.rs");
+
 /// Records a completed HTTP request using only low-cardinality transport labels.
 pub fn record_http_request_completed(
     method: HttpMethodLabel,

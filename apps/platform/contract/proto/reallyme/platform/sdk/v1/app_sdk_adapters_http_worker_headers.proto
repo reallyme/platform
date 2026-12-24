@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_worker_headers"
+  records: {
+    name: "Headers"
+    metadata: {docs: "A Web Headers handle; values are never included in adapter errors or Debug output."}
+    fields: {
+      rust_type: "web_sys::Headers"
+      parent_visible: true
+    }
+  }
+  implementations: {
+    owner: "Headers"
+    operations: {
+      name: "new"
+      result: "Result<Self>"
+    }
+    operations: {
+      name: "get"
+      receiver: "&self"
+      parameters: {
+        name: "name"
+        rust_type: "&str"
+      }
+      result: "Result<Option<String>>"
+    }
+    operations: {
+      name: "set"
+      receiver: "&self"
+      parameters: {
+        name: "name"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<()>"
+    }
+    operations: {
+      name: "into_web"
+      receiver: "self"
+      result: "web_sys::Headers"
+    }
+  }
+};

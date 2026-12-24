@@ -6,6 +6,12 @@ use std::fmt;
 
 use serde::de::{MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer};
+use zeroize::{Zeroize, ZeroizeOnDrop};
+
+// Extension keys may themselves contain deployment-specific identifiers.
+// Wipe both retained keys and rejected duplicates on every exit path.
+#[derive(Eq, Ord, PartialEq, PartialOrd, Zeroize, ZeroizeOnDrop)]
+struct ObjectKey(String);
 
 /// Reject duplicate keys before deserializing into maps or flattened structs.
 /// Serde maps otherwise keep the last value, which makes security policy
@@ -82,7 +88,7 @@ impl<'de> Visitor<'de> for UniqueJsonVisitor {
     {
         let mut keys = BTreeSet::new();
         while let Some(key) = map.next_key::<String>()? {
-            if !keys.insert(key) {
+            if !keys.insert(ObjectKey(key)) {
                 return Err(serde::de::Error::custom("duplicate object key"));
             }
             let _value = map.next_value::<UniqueJson>()?;

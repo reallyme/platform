@@ -11,23 +11,6 @@ use super::selection::{HttpRouteMatchKind, select_route_rule};
 use super::validation::MAX_HTTP_ROUTE_PREFIX_BYTES;
 use crate::config::RequestBodyLimitBytes;
 
-/// Route visibility policy used by listener-level guards.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HttpRouteVisibility {
-    /// Route is reachable only through public listeners.
-    PublicOnly,
-    /// Route is reachable only through private listeners.
-    PrivateOnly,
-    /// Route is reachable only through internal listeners.
-    InternalOnly,
-    /// Route is reachable through public and private listeners, but not internal listeners.
-    PublicAndPrivate,
-    /// Route is reachable through every configured listener visibility.
-    All,
-    /// Route is reachable through listeners with this custom visibility class.
-    Custom(HttpVisibilityClass),
-}
-
 impl HttpRouteVisibility {
     /// Returns whether this route may be served by a listener with `visibility`.
     pub fn allows_listener(&self, visibility: &HttpListenerVisibility) -> bool {
@@ -45,10 +28,6 @@ impl HttpRouteVisibility {
         }
     }
 }
-
-/// Validated route prefix for a listener visibility rule.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpRoutePrefix(String);
 
 impl HttpRoutePrefix {
     /// Creates a validated route prefix.
@@ -93,21 +72,9 @@ impl HttpRoutePrefix {
     }
 }
 
-/// One listener-visibility rule for a stable route prefix.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpRouteVisibilityRule {
-    route: HttpRoutePrefix,
-    match_kind: HttpRouteMatchKind,
-    visibility: HttpRouteVisibility,
-    allowed_listeners: Vec<HttpListenerName>,
-    rate_limit_tier: Option<HttpRateLimitTierName>,
-    request_body_limit: Option<RequestBodyLimitBytes>,
-    auth_policy: Option<HttpAuthPolicyName>,
-}
-
 /// Default action when no route visibility rule matches.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HttpRouteVisibilityDefaultAction {
+enum HttpRouteVisibilityDefaultAction {
     /// Unmatched routes are allowed.
     Allow,
     /// Unmatched routes are denied.
@@ -224,12 +191,7 @@ impl HttpRouteVisibilityRule {
     }
 }
 
-/// Immutable route visibility policy evaluated before app handlers run.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpRouteVisibilityPolicy {
-    rules: Vec<HttpRouteVisibilityRule>,
-    default_action: HttpRouteVisibilityDefaultAction,
-}
+include!("../../generated/native/sdk_http_visibility_route.rs");
 
 impl Default for HttpRouteVisibilityPolicy {
     fn default() -> Self {
@@ -239,7 +201,7 @@ impl Default for HttpRouteVisibilityPolicy {
 
 impl HttpRouteVisibilityPolicy {
     /// Creates a policy after validating duplicate route prefixes.
-    pub fn new(
+    fn new(
         rules: Vec<HttpRouteVisibilityRule>,
         default_action: HttpRouteVisibilityDefaultAction,
     ) -> Result<Self, HttpRoutePolicyError> {

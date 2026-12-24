@@ -1,0 +1,184 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "shutdown/signal"
+    imports: "crate::shutdown::shutdown_signal"
+    imports: "crate::shutdown::ShutdownReason"
+    imports: "crate::shutdown::ShutdownError"
+    functions {
+      name: "shutdown_signal"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      result: "Result<ShutdownReason, ShutdownError>"
+    }
+  }
+  modules {
+    source: "task/channel"
+    imports: "crate::task::TaskChannelCapacity"
+    imports: "crate::task::bounded_task_channel"
+    imports: "crate::task::try_send_bounded_task"
+    imports: "::tokio::sync::mpsc"
+    functions {
+      name: "bounded_task_channel"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "capacity"
+        rust_type: "TaskChannelCapacity"
+      }
+      result: "(mpsc::Sender<T>, mpsc::Receiver<T>)"
+    }
+    functions {
+      name: "try_send_bounded_task"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "sender"
+        rust_type: "&mpsc::Sender<T>"
+      }
+      arguments {
+        name: "value"
+        rust_type: "T"
+      }
+      result: "Result<(), mpsc::error::TrySendError<T>>"
+    }
+  }
+  modules {
+    source: "task/shutdown"
+    imports: "crate::task::ShutdownController"
+    imports: "crate::task::ShutdownToken"
+    imports: "crate::shutdown::ShutdownReason"
+    owners {
+      name: "ShutdownController"
+      opaque {
+        derives: DERIVE_DEBUG
+      }
+    }
+    owners {
+      name: "ShutdownToken"
+      opaque {
+        derives: DERIVE_DEBUG
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "cancelled"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        result: "ShutdownReason"
+      }
+    }
+  }
+  modules {
+    source: "task/supervisor"
+    imports: "crate::task::BackgroundTaskSet"
+    imports: "crate::task::ShutdownToken"
+    imports: "crate::task::TaskExecutionError"
+    imports: "crate::task::ShutdownTimeout"
+    imports: "crate::shutdown::ShutdownReason"
+    imports: "crate::shutdown::ShutdownError"
+    imports: "::std::future::Future"
+    imports: "crate::startup::TaskName"
+    owners {
+      name: "BackgroundTaskSet"
+      opaque {
+      }
+      methods {
+        name: "spawn"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_EXCLUSIVE
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "task_name"
+          rust_type: "TaskName"
+        }
+        arguments {
+          name: "task"
+          rust_type: "F"
+        }
+        result: "Result<(), ShutdownError>"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce(ShutdownToken) -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = ()>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "spawn_fallible"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_EXCLUSIVE
+        parameters: "F"
+        parameters: "Fut"
+        arguments {
+          name: "task_name"
+          rust_type: "TaskName"
+        }
+        arguments {
+          name: "task"
+          rust_type: "F"
+        }
+        result: "Result<(), ShutdownError>"
+        bounds {
+          parameter: "F"
+          constraints: "FnOnce(ShutdownToken) -> Fut"
+          constraints: "Send"
+          constraints: "'static"
+        }
+        bounds {
+          parameter: "Fut"
+          constraints: "Future<Output = Result<(), TaskExecutionError>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+      methods {
+        name: "shutdown"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        arguments {
+          name: "reason"
+          rust_type: "ShutdownReason"
+        }
+        arguments {
+          name: "timeout"
+          rust_type: "ShutdownTimeout"
+        }
+        result: "Result<(), ShutdownError>"
+      }
+      methods {
+        name: "wait_for_tasks"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        arguments {
+          name: "timeout"
+          rust_type: "ShutdownTimeout"
+        }
+        result: "Result<(), ShutdownError>"
+      }
+      methods {
+        name: "reap_finished_tasks"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        result: "Result<(), ShutdownError>"
+      }
+    }
+  }
+};

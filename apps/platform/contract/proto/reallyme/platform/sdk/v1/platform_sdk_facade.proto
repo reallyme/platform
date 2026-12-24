@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "platform/sdk_facade"
+  kits: {
+    name: "app"
+    documentation: "Host-neutral application contracts and conventions."
+  }
+  kits: {
+    name: "foundationdb"
+    documentation: "Production FoundationDB integration primitives."
+    feature: "foundationdb"
+  }
+  kits: {
+    name: "hsm"
+    documentation: "Provider-neutral signing contracts for HSM-backed application keys."
+    feature: "hsm"
+  }
+  kits: {
+    name: "nats"
+    documentation: "Production NATS and JetStream integration primitives."
+    feature: "nats"
+  }
+  kits: {
+    name: "postgres"
+    documentation: "Production PostgreSQL integration primitives."
+    feature: "postgres"
+  }
+  kits: {
+    name: "s3"
+    documentation: "Production S3-compatible object-storage integration primitives."
+    feature: "s3"
+  }
+  kits: {
+    name: "server"
+    documentation: "Native server runtime and production lifecycle primitives."
+    feature: "native-server"
+  }
+  kits: {
+    name: "typesense"
+    documentation: "Production Typesense integration primitives."
+    feature: "typesense"
+  }
+  kits: {
+    name: "valkey"
+    documentation: "Production Valkey integration primitives."
+    feature: "valkey"
+  }
+};

@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_ids"
+  implementations: {
+    owner: "RequestId"
+    operations: {
+      name: "to_header_value"
+      receiver: "self"
+      result: "Result<HeaderValue, IdentifierHeaderError>"
+    }
+  }
+  implementations: {
+    owner: "TraceId"
+    operations: {
+      name: "to_header_value"
+      receiver: "self"
+      result: "Result<HeaderValue, IdentifierHeaderError>"
+    }
+  }
+  functions: {
+    name: "request_id_from_headers"
+    parameters: {
+      name: "headers"
+      rust_type: "&HeaderMap"
+    }
+    result: "Option<RequestId>"
+  }
+  functions: {
+    name: "trace_id_from_headers"
+    parameters: {
+      name: "headers"
+      rust_type: "&HeaderMap"
+    }
+    result: "Option<TraceId>"
+  }
+  functions: {
+    name: "request_id_from_extensions"
+    parameters: {
+      name: "extensions"
+      rust_type: "&Extensions"
+    }
+    result: "Option<RequestId>"
+  }
+  functions: {
+    name: "trace_id_from_extensions"
+    parameters: {
+      name: "extensions"
+      rust_type: "&Extensions"
+    }
+    result: "Option<TraceId>"
+  }
+  enums: {
+    name: "IdentifierHeaderError"
+    metadata: {
+      docs: "Identifier parsing and formatting failures for request and trace headers."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidAscii"
+      metadata: {
+        docs: "The header value is not valid visible ASCII text."
+        error: "identifier header value is not valid ascii"
+      }
+    }
+    variants: {
+      name: "InvalidUuid"
+      metadata: {
+        docs: "The header value is not a valid UUID."
+        error: "identifier header value is not a valid uuid"
+      }
+    }
+  }
+  constants: {
+    name: "X_REQUEST_ID"
+    rust_type: "HeaderName"
+    metadata: {docs: "Standard request identifier header."}
+    header_name: "x-request-id"
+  }
+  constants: {
+    name: "X_TRACE_ID"
+    rust_type: "HeaderName"
+    metadata: {docs: "Standard trace identifier header."}
+    header_name: "x-trace-id"
+  }
+};

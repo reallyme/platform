@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_tenant_recorded_delete"
+  implementations: {
+    owner: "TenantAdminClusterId"
+    operations: {
+      name: "from_bytes"
+      parameters: {
+        name: "bytes"
+        rust_type: "&[u8]"
+      }
+      result: "Option<Self>"
+    }
+    operations: {
+      name: "as_bytes"
+      constant: true
+      receiver: "&self"
+      result: "&[u8; 32]"
+    }
+  }
+  enums: {
+    name: "TenantDeleteResolution"
+    metadata: {
+      docs: "The outcome of reconciling a durable intent against its original tenant ID."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "OriginalAbsent"
+      metadata: {docs: "The recorded ID is absent from the tenant name's current mapping."}
+    }
+    variants: {
+      name: "MetadataSafe"
+      metadata: {docs: "A transaction confirmed or repaired the original tenant's metadata."}
+    }
+  }
+  records: {
+    name: "TenantAdminClusterId"
+    metadata: {
+      docs: "The FoundationDB cluster UID used to scope a durable delete record."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "[u8; 32]"}
+  }
+};

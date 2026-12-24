@@ -1,0 +1,100 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_application_error"
+  enums: {
+    name: "ExampleAppErrorKind"
+    metadata: {
+      docs: "Low-cardinality example app error kind."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HelloDisabled"
+      metadata: {docs: "The hello use-case is disabled by app config."}
+    }
+    variants: {
+      name: "MetricConfigurationInvalid"
+      metadata: {docs: "Static app metric descriptors are invalid."}
+    }
+    variants: {
+      name: "DeadlineExceeded"
+      metadata: {docs: "The caller's deadline elapsed before the use-case could run."}
+    }
+  }
+  enums: {
+    name: "ExampleAppError"
+    metadata: {
+      docs: "Host-neutral example app error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HelloDisabled"
+      metadata: {
+        docs: "The hello use-case is disabled by app config."
+        error: "example app hello is disabled"
+      }
+    }
+    variants: {
+      name: "MetricConfigurationInvalid"
+      metadata: {
+        docs: "Static app metric descriptors are invalid."
+        error: "example app metric configuration is invalid"
+      }
+    }
+    variants: {
+      name: "DeadlineExceeded"
+      metadata: {
+        docs: "The caller's deadline elapsed before the use-case could run."
+        error: "example app deadline exceeded"
+      }
+    }
+  }
+  implementations: {
+    owner: "ExampleAppError"
+    operations: {
+      name: "kind"
+      metadata: {docs: "Returns the low-cardinality error kind."}
+      constant: true
+      receiver: "self"
+      result: "ExampleAppErrorKind"
+    }
+    operations: {
+      name: "failure"
+      metadata: {docs: "Returns the protobuf failure shared by all application adapters."}
+      receiver: "self"
+      result: "Failure"
+    }
+    operations: {
+      name: "contract"
+      metadata: {docs: "Returns the host-neutral public app error contract."}
+      receiver: "self"
+      result: "Result<AppErrorContract, reallyme_app_kit::AppKitError>"
+    }
+  }
+  implementations: {
+    owner: "ExampleAppErrorKind"
+    operations: {
+      name: "reason"
+      metadata: {docs: "Returns the authoritative protobuf reason for this failure."}
+      constant: true
+      receiver: "self"
+      result: "FailureReason"
+    }
+  }
+};

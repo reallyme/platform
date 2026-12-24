@@ -6,14 +6,7 @@ use reallyme_app_kit::mcp_contract::RequestValidation;
 use crate::json::{Inspection, InspectionError, inspect};
 use crate::limits::McpRequestLimit;
 
-/// Session profile used by both MCP adapters.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum McpRequestProfile {
-    /// Independent JSON requests without server-initiated exchanges.
-    Stateless,
-    /// Legacy session lifecycle, including replies to server requests.
-    Stateful,
-}
+include!("generated/native/sdk_inspect.rs");
 
 /// Inspect a bounded raw MCP request before the transport decodes it.
 ///

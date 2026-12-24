@@ -67,16 +67,7 @@ impl std::fmt::Debug for PostgresPooledConnection<'_> {
     }
 }
 
-/// Low-cardinality PostgreSQL pool health snapshot.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PostgresHealthReport {
-    /// Total connections currently owned by the pool.
-    pub connections: u32,
-    /// Connections currently idle and immediately available.
-    pub idle_connections: u32,
-    /// Whether certificate-validated TLS is active.
-    pub tls_enabled: bool,
-}
+include!("generated/native/sdk_connector.rs");
 
 /// Reusable pooled PostgreSQL connector.
 #[derive(Clone)]

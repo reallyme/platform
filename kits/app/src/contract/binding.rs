@@ -1,23 +1,14 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
-
 use crate::config::AppDownstreamBaseUrl;
 use crate::metadata::AppName;
 use crate::ports::AppPortName;
 use crate::{AppKitError, AppKitErrorReason, AppKitField};
 
-/// Binding key for one app downstream port.
-///
-/// This models config keys such as `api.handle` without carrying arbitrary
-/// strings through the runtime. The source app and port name are validated
-/// independently and remain low-cardinality deployment metadata.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AppDependencyBindingKey {
-    source_app: AppName,
-    port_name: AppPortName,
-}
+include!("../generated/documents/app_dependency_binding_key.rs");
+
+include!("../generated/native/sdk_contract_binding.rs");
 
 impl AppDependencyBindingKey {
     /// Constructs a binding key from typed app and port names.
@@ -61,44 +52,7 @@ impl AppDependencyBindingKey {
     }
 }
 
-/// Host-selected dependency binding mode.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AppDependencyBindingMode {
-    /// The dependency is hosted in the same server process and should be
-    /// injected as an in-memory typed port adapter.
-    InProcess,
-    /// The dependency is hosted remotely and is eligible for a generated
-    /// Connect client adapter.
-    ///
-    /// This mode only validates the host-level deployment decision. Concrete
-    /// remote client injection belongs in a server/app adapter once a real
-    /// downstream contract crate exists; the app-kit does not pretend to own or
-    /// implement network clients.
-    RemoteConnect,
-}
-
-/// Validated target for a dependency binding.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AppDependencyBindingTarget {
-    /// In-process target app.
-    InProcess {
-        /// Enabled app that implements the downstream port in the same process.
-        target_app: AppName,
-    },
-    /// Remote Connect endpoint.
-    RemoteConnect {
-        /// Base URL for the remote Connect endpoint.
-        base_url: AppDownstreamBaseUrl,
-    },
-}
-
-/// Validated host-level app dependency binding.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppDependencyBinding {
-    key: AppDependencyBindingKey,
-    target: AppDependencyBindingTarget,
-}
+include!("../generated/documents/app_dependency_binding_mode.rs");
 
 impl AppDependencyBinding {
     /// Constructs an in-process dependency binding.

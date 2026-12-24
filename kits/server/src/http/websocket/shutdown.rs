@@ -11,22 +11,7 @@ use super::error::{
     WebSocketValidationErrorReason,
 };
 
-/// Conservative default grace period for close handshakes.
-pub const DEFAULT_CLOSE_GRACE_PERIOD: Duration = Duration::from_secs(5);
-/// Minimum close grace period allowed by the platform.
-///
-/// Extremely short close periods make graceful shutdown behave like an abort
-/// under normal scheduler jitter.
-pub const MINIMUM_CLOSE_GRACE_PERIOD: Duration = Duration::from_secs(1);
-/// Maximum close grace period allowed by the platform.
-///
-/// This bounds how long shutdown can wait on a non-cooperative peer before the
-/// socket is dropped.
-pub const MAXIMUM_CLOSE_GRACE_PERIOD: Duration = Duration::from_secs(30);
-
-/// Validated grace period for a WebSocket close handshake.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CloseGracePeriod(Duration);
+include!("../../generated/native/sdk_http_websocket_shutdown.rs");
 
 impl CloseGracePeriod {
     /// Creates a validated close grace period.
@@ -63,12 +48,6 @@ impl CloseGracePeriod {
     fn safe_default() -> Self {
         Self(DEFAULT_CLOSE_GRACE_PERIOD)
     }
-}
-
-/// Validated shutdown behavior for WebSocket connections.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WebSocketShutdownConfig {
-    close_grace_period: CloseGracePeriod,
 }
 
 impl WebSocketShutdownConfig {

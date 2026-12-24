@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_startup_check"
+  implementations: {
+    owner: "StartupCheckTimeoutError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "StartupCheckTimeoutErrorReason"
+    }
+  }
+  implementations: {
+    owner: "StartupCheckTimeout"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, StartupCheckTimeoutError>"
+    }
+  }
+  implementations: {
+    owner: "RuntimeStartupCheck"
+    operations: {
+      name: "with_timeout"
+      receiver: "self"
+      parameters: {
+        name: "timeout"
+        rust_type: "StartupCheckTimeout"
+      }
+      result: "Self"
+    }
+  }
+  records: {
+    name: "StartupCheckTimeout"
+    metadata: {
+      docs: "Bounded deadline for one app startup check."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Duration"}
+  }
+  records: {
+    name: "StartupCheckTimeoutError"
+    metadata: {
+      docs: "Typed startup-check deadline validation failure."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "invalid startup check timeout"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "StartupCheckTimeoutErrorReason"
+    }
+  }
+  enums: {
+    name: "StartupCheckTimeoutErrorReason"
+    metadata: {
+      docs: "Validation reason for an app startup-check deadline."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The deadline is zero."}
+    }
+    variants: {
+      name: "ExceedsMaximum"
+      metadata: {docs: "The deadline exceeds the allowed operational bound."}
+    }
+  }
+};

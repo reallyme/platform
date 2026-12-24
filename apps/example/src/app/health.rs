@@ -5,7 +5,8 @@ use reallyme_app_kit::{AppHealthContribution, ready_app_health_contribution};
 
 use super::ExampleAppContext;
 
-/// Returns this app's own health contribution.
-pub fn app_health(_context: &ExampleAppContext) -> AppHealthContribution {
+reallyme_example_contract::bind_example_api!(app_health);
+
+fn app_health_impl(_context: &ExampleAppContext) -> AppHealthContribution {
     ready_app_health_contribution()
 }

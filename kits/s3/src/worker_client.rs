@@ -22,11 +22,7 @@ const HEADER_X_AMZ_DATE: &str = "x-amz-date";
 const HEADER_X_AMZ_SECURITY_TOKEN: &str = "x-amz-security-token";
 const STATUS_NOT_FOUND: u16 = 404;
 
-/// S3-compatible client implemented with the Cloudflare Workers `fetch` runtime.
-#[derive(Clone)]
-pub struct WorkerS3StorageClient {
-    config: Arc<S3StorageConfig>,
-}
+include!("generated/native/sdk_worker_client.rs");
 
 impl WorkerS3StorageClient {
     /// Creates a Worker transport from already validated S3 configuration.
@@ -37,8 +33,7 @@ impl WorkerS3StorageClient {
         }
     }
 
-    /// Loads one immutable object while enforcing a caller-selected response bound.
-    pub async fn get_object(
+    async fn get_object_impl(
         &self,
         relative_key: &str,
         maximum_bytes: usize,
@@ -84,8 +79,7 @@ impl WorkerS3StorageClient {
         Ok(Some(body))
     }
 
-    /// Deletes one immutable object idempotently after coordinator authorization.
-    pub async fn delete_object(&self, relative_key: &str) -> Result<bool, S3StorageError> {
+    async fn delete_object_impl(&self, relative_key: &str) -> Result<bool, S3StorageError> {
         let object_key = self.config.scoped_object_key(relative_key)?;
         if !self.object_exists(&object_key).await? {
             return Ok(false);
@@ -145,8 +139,7 @@ impl WorkerS3StorageClient {
         Ok(true)
     }
 
-    /// Inserts immutable ciphertext with a signed `If-None-Match: *` request.
-    pub async fn put_object_if_absent(
+    async fn put_object_if_absent_impl(
         &self,
         relative_key: &str,
         content_type: &str,

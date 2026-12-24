@@ -7,21 +7,7 @@ use uuid::Uuid;
 
 use crate::transport::{IdentifierValueError, RequestId, TraceId};
 
-/// Standard request identifier header.
-pub const X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
-/// Standard trace identifier header.
-pub const X_TRACE_ID: HeaderName = HeaderName::from_static("x-trace-id");
-
-/// Identifier parsing and formatting failures for request and trace headers.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum IdentifierHeaderError {
-    /// The header value is not valid visible ASCII text.
-    #[error("identifier header value is not valid ascii")]
-    InvalidAscii,
-    /// The header value is not a valid UUID.
-    #[error("identifier header value is not a valid uuid")]
-    InvalidUuid,
-}
+include!("../generated/native/sdk_http_ids.rs");
 
 impl RequestId {
     /// Formats the identifier as an HTTP header value.

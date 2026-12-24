@@ -1,0 +1,295 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "hsm/sdk_signing"
+  constants: {
+    name: "MAX_MESSAGE_BYTES"
+    rust_type: "usize"
+    metadata: {docs: "Interoperable upper bound for pure message signing."}
+    number: 500000
+  }
+  enums: {
+    name: "Algorithm"
+    metadata: {
+      docs: "Supported key algorithm and signature semantics."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+      non_exhaustive: true
+    }
+    variants: {
+      name: "Es256"
+      metadata: {docs: "ECDSA P-256 over a SHA-256 digest. The signature is fixed-width R || S."}
+    }
+    variants: {
+      name: "MlDsa44"
+      metadata: {docs: "Pure ML-DSA-44 with an empty context."}
+    }
+    variants: {
+      name: "MlDsa65"
+      metadata: {docs: "Pure ML-DSA-65 with an empty context."}
+    }
+    variants: {
+      name: "MlDsa87"
+      metadata: {docs: "Pure ML-DSA-87 with an empty context."}
+    }
+  }
+  enums: {
+    name: "Input"
+    metadata: {
+      docs: "The exact input to the requested signing operation."
+      derives: "Clone"
+      derives: "Copy"
+    }
+    generics: "<'a>"
+    variants: {
+      name: "Message"
+      metadata: {docs: "Original message, passed only to pure ML-DSA."}
+      fields: {rust_type: "&'a [u8]"}
+    }
+    variants: {
+      name: "Sha256Digest"
+      metadata: {docs: "The exact SHA-256 digest, passed only to ES256."}
+      fields: {rust_type: "&'a [u8; 32]"}
+    }
+  }
+  enums: {
+    name: "ErrorReason"
+    metadata: {
+      docs: "Failure classes surfaced across provider and workload boundaries."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+      derives: "thiserror::Error"
+      non_exhaustive: true
+    }
+    variants: {
+      name: "InvalidKey"
+      metadata: {
+        docs: "The trusted public key is invalid or unsupported."
+        error: "invalid signing key"
+      }
+    }
+    variants: {
+      name: "InvalidInput"
+      metadata: {
+        docs: "The message size or input mode is invalid."
+        error: "invalid signing input"
+      }
+    }
+    variants: {
+      name: "Denied"
+      metadata: {
+        docs: "The workload or provider credential lacks permission to sign."
+        error: "signing denied"
+      }
+    }
+    variants: {
+      name: "Unavailable"
+      metadata: {
+        docs: "No signing operation was accepted by the provider."
+        error: "signing provider unavailable"
+      }
+    }
+    variants: {
+      name: "OutcomeUnknown"
+      metadata: {
+        docs: "The provider may have signed. The caller must reconcile before retrying."
+        error: "signing outcome unknown"
+      }
+    }
+    variants: {
+      name: "InvalidSignature"
+      metadata: {
+        docs: "The returned signature failed validation."
+        error: "invalid signature"
+      }
+    }
+  }
+  implementations: {
+    owner: "Algorithm"
+    operations: {
+      name: "signature_bytes"
+      metadata: {docs: "Length in bytes of the canonical signature encoding."}
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "Key"
+    operations: {
+      name: "new"
+      metadata: {
+        docs: "Bind an algorithm to a trusted DER SubjectPublicKeyInfo."
+        docs: ""
+        docs: "A signer must parse this public key, check the algorithm and verify the"
+        docs: "returned signature against it before yielding a result."
+      }
+      parameters: {
+        name: "algorithm"
+        rust_type: "Algorithm"
+      }
+      parameters: {
+        name: "spki"
+        rust_type: "&[u8]"
+      }
+      result: "Result<Self, Error>"
+    }
+    operations: {
+      name: "algorithm"
+      metadata: {docs: "Algorithm bound to this key."}
+      constant: true
+      receiver: "&self"
+      result: "Algorithm"
+      copy_field: "algorithm"
+    }
+    operations: {
+      name: "spki_der"
+      metadata: {docs: "DER SubjectPublicKeyInfo from deployment configuration."}
+      receiver: "&self"
+      result: "&[u8]"
+      borrow_field: "spki"
+    }
+    operations: {
+      name: "fingerprint"
+      metadata: {docs: "SHA-256 of the pinned DER."}
+      constant: true
+      receiver: "&self"
+      result: "&[u8; 32]"
+      borrow_field: "fingerprint"
+    }
+  }
+  implementations: {
+    owner: "Input<'_>"
+    operations: {
+      name: "validate"
+      metadata: {docs: "Reject incompatible modes before contacting a provider."}
+      receiver: "self"
+      parameters: {
+        name: "algorithm"
+        rust_type: "Algorithm"
+      }
+      result: "Result<(), Error>"
+    }
+  }
+  implementations: {
+    owner: "Signature"
+    operations: {
+      name: "from_bytes"
+      metadata: {docs: "Check the encoding length for the requested algorithm."}
+      parameters: {
+        name: "algorithm"
+        rust_type: "Algorithm"
+      }
+      parameters: {
+        name: "bytes"
+        rust_type: "&[u8]"
+      }
+      result: "Result<Self, Error>"
+    }
+    operations: {
+      name: "as_bytes"
+      metadata: {docs: "Canonical signature bytes for the consuming protocol."}
+      receiver: "&self"
+      result: "&[u8]"
+      borrow_field: "0"
+    }
+  }
+  implementations: {
+    owner: "Error"
+    operations: {
+      name: "reason"
+      metadata: {docs: "Classify an operation failure."}
+      constant: true
+      receiver: "self"
+      result: "ErrorReason"
+      copy_field: "reason"
+    }
+  }
+  records: {
+    name: "Key"
+    metadata: {
+      docs: "Public identity pinned from a workload's trusted configuration."
+      derives: "Clone"
+      derives: "Eq"
+      derives: "PartialEq"
+    }
+    fields: {
+      name: "algorithm"
+      rust_type: "Algorithm"
+    }
+    fields: {
+      name: "spki"
+      rust_type: "Arc<[u8]>"
+    }
+    fields: {
+      name: "fingerprint"
+      rust_type: "[u8; 32]"
+    }
+  }
+  records: {
+    name: "Signature"
+    metadata: {
+      docs: "Canonically encoded signature. Providers verify it before returning it."
+      derives: "ZeroizeOnDrop"
+    }
+    fields: {rust_type: "Zeroizing<Box<[u8]>>"}
+  }
+  records: {
+    name: "Error"
+    metadata: {
+      docs: "A signing error without input bytes, key configuration, or provider diagnostics."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+      derives: "thiserror::Error"
+      error: "HSM operation failed: {reason}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "ErrorReason"
+    }
+  }
+  aliases: {
+    name: "Signing"
+    metadata: {docs: "In-flight signing operation borrowing the original input."}
+    generics: "<'a>"
+    rust_type: "Pin<Box<dyn Future<Output = Result<Signature, Error>> + Send + 'a>>"
+  }
+  traits: {
+    name: "Signer"
+    metadata: {docs: "A capability to sign with exactly one configured key."}
+    bounds: "Send + Sync"
+    operations: {
+      name: "key"
+      metadata: {docs: "Public identity of the key bound to the capability."}
+      receiver: "&self"
+      result: "&Key"
+    }
+    operations: {
+      name: "sign"
+      metadata: {docs: "Sign and verify the result against the bound key."}
+      generics: "<'a>"
+      receiver: "&'a self"
+      parameters: {
+        name: "input"
+        rust_type: "Input<'a>"
+      }
+      result: "Signing<'a>"
+    }
+  }
+};

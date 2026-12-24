@@ -1,0 +1,97 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_mutual_tls"
+  implementations: {
+    owner: "VerifiedClientCertificate"
+    operations: {
+      name: "from_connection"
+      parameters: {
+        name: "connection"
+        rust_type: "&rustls::ServerConnection"
+      }
+      result: "Option<Self>"
+    }
+    operations: {
+      name: "leaf"
+      receiver: "&self"
+      result: "&CertificateDer<'static>"
+    }
+  }
+  implementations: {
+    owner: "ListenerMutualTls"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "provider"
+        rust_type: "Arc<CryptoProvider>"
+      }
+      parameters: {
+        name: "client_roots"
+        rust_type: "RootCertStore"
+      }
+      parameters: {
+        name: "chain"
+        rust_type: "Vec<CertificateDer<'static>>"
+      }
+      parameters: {
+        name: "key"
+        rust_type: "PrivateKeyDer<'static>"
+      }
+      result: "Result<Self, ListenerTlsErrorReason>"
+    }
+  }
+  enums: {
+    name: "ListenerTlsErrorReason"
+    metadata: {
+      docs: "Safe configuration failures before opening a listener."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+      derives: "thiserror::Error"
+    }
+    variants: {
+      name: "ClientTrust"
+      metadata: {
+        docs: "A nonempty client trust store is required."
+        error: "invalid listener client trust"
+      }
+    }
+    variants: {
+      name: "ServerIdentity"
+      metadata: {
+        docs: "The TLS provider or supplied server identity cannot be used."
+        error: "invalid listener identity"
+      }
+    }
+  }
+  implementations: {
+    owner: "ListenerServerTls"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "provider"
+        rust_type: "Arc<CryptoProvider>"
+      }
+      parameters: {
+        name: "chain"
+        rust_type: "Vec<CertificateDer<'static>>"
+      }
+      parameters: {
+        name: "key"
+        rust_type: "PrivateKeyDer<'static>"
+      }
+      result: "Result<Self, ListenerTlsErrorReason>"
+      server_feature: SERVER_FEATURE_HTTP3
+    }
+  }
+};

@@ -4,13 +4,10 @@
 use super::TestHttpErrorReason;
 use axum::http::{HeaderMap, StatusCode, response::Parts};
 use bytes::Bytes;
-use serde::de::DeserializeOwned;
 
-/// A bounded HTTP test response whose body storage is erased when its last owner drops.
-pub struct TestResponse {
-    parts: Parts,
-    body: Bytes,
-}
+include!("../../generated/native/sdk_http_testing_response.rs");
+
+include!("../../generated/native/sdk_http_testing_response_signatures.rs");
 
 impl TestResponse {
     pub(super) fn new(parts: Parts, body: Bytes) -> Self {
@@ -30,11 +27,6 @@ impl TestResponse {
     /// Borrows response bytes without copying them.
     pub const fn as_bytes(&self) -> &Bytes {
         &self.body
-    }
-
-    /// Decodes a JSON response into the requested type.
-    pub fn json<T: DeserializeOwned>(&self) -> Result<T, TestHttpErrorReason> {
-        serde_json::from_slice(&self.body).map_err(|_| TestHttpErrorReason::InvalidJson)
     }
 
     /// Borrows UTF-8 text without allocating another body copy.

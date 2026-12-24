@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { decodePreflight, encodePreflight } from "./generated/preflight.mjs";
 import {
   ReleaseAttestationError,
   selectLatestPreflightRun,
@@ -46,6 +47,24 @@ const listedWorkflowRun = (overrides = {}) => ({
   ...workflowRun(),
   display_title: `Preflight crates ${expected.releaseVersion} ${releaseSha}`,
   ...overrides,
+});
+
+test("preflight codec preserves the writer format and rejects ambiguous artifacts", () => {
+  const original = JSON.stringify(attestation(), null, 2) + "\n";
+  assert.equal(encodePreflight(attestation()), original);
+  assert.deepEqual(decodePreflight(original), attestation());
+  for (const invalid of [
+    original.replace("{", '{"run_id":42,'),
+    original.replace("123", "123.00000000000000001"),
+    original.replace("123", "9007199254740992"),
+    original.replace("123", "0"),
+    original.replace("123", '"123"'),
+    original.slice(0, -3),
+    "null",
+  ]) {
+    assert.equal(decodePreflight(invalid), undefined);
+  }
+  assert.equal(encodePreflight(attestation({ run_attempt: 2 ** 32 })), undefined);
 });
 
 test("reviewed attestation accepts the exact run, commit, and version", () => {

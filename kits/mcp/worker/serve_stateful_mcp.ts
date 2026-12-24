@@ -1,22 +1,14 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { guardEventStream, type McpEventStreamLimits, streamLimits } from './event_stream.ts';
+import { guardEventStream, streamLimits } from './event_stream.ts';
 import {
   checkMcpRequest,
   invalidArgumentsResponse,
-  type McpWorkerOptions,
   reject,
   withoutCaching,
 } from './request_guard.ts';
-
-/** An already admitted request and its host-owned session transport. */
-export interface StatefulMcpSession {
-  readonly transport: WebStandardStreamableHTTPServerTransport;
-  /** Limits for each SSE response, independent of the session lifetime. */
-  readonly streamLimits?: McpEventStreamLimits;
-}
+import type { McpWorkerOptions, StatefulMcpSession } from './src/generated/worker_api.ts';
 
 /**
  * Serve an opt-in legacy MCP session. The host authenticates every request

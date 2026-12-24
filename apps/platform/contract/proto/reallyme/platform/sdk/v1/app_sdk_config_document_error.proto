@@ -1,0 +1,195 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_config_document_error"
+  implementations: {
+    owner: "AppConfigDocumentError"
+    operations: {
+      name: "field"
+      constant: true
+      receiver: "self"
+      result: "AppConfigDocumentField"
+    }
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "AppConfigDocumentErrorReason"
+    }
+  }
+  records: {
+    name: "AppConfigDocumentError"
+    metadata: {
+      docs: "Standard app config document error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "standard app JSONC config field {field:?} failed validation: {reason:?}"
+    }
+    fields: {
+      name: "field"
+      rust_type: "AppConfigDocumentField"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "AppConfigDocumentErrorReason"
+    }
+  }
+  enums: {
+    name: "AppConfigDocumentField"
+    metadata: {
+      docs: "Fixed field paths used in config diagnostics without echoing input values."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Document"
+      metadata: {docs: "The document could not be parsed or its field is unavailable."}
+    }
+    variants: {
+      name: "PublicBaseUrl"
+      metadata: {docs: "`public_base_url`."}
+    }
+    variants: {
+      name: "CorsAllowedOrigins"
+      metadata: {docs: "`cors.allowed_origins`."}
+    }
+    variants: {
+      name: "CookiesSecure"
+      metadata: {docs: "`cookies.secure`."}
+    }
+    variants: {
+      name: "CookiesDomain"
+      metadata: {docs: "`cookies.domain`."}
+    }
+    variants: {
+      name: "CookiesSameSitePolicy"
+      metadata: {docs: "`cookies.same_site_policy`."}
+    }
+    variants: {
+      name: "ReflectionEnabled"
+      metadata: {docs: "`reflection_enabled`."}
+    }
+    variants: {
+      name: "Downstream"
+      metadata: {docs: "`downstream`."}
+    }
+  }
+  enums: {
+    name: "AppConfigDocumentErrorReason"
+    metadata: {
+      docs: "Standard app config document validation reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Parse"
+      metadata: {docs: "JSONC parsing failed."}
+      fields: {
+        name: "reason"
+        rust_type: "AppConfigParseErrorReason"
+        metadata: {docs: "Typed parse reason."}
+      }
+    }
+    variants: {
+      name: "InvalidUrlScheme"
+      metadata: {docs: "URL scheme was unsupported."}
+    }
+    variants: {
+      name: "EmptyUrl"
+      metadata: {docs: "URL value was empty."}
+    }
+    variants: {
+      name: "UrlTooLong"
+      metadata: {docs: "URL value exceeded the platform maximum length."}
+    }
+    variants: {
+      name: "MissingUrlHost"
+      metadata: {docs: "URL did not contain a host."}
+    }
+    variants: {
+      name: "ContainsWhitespace"
+      metadata: {docs: "URL contained whitespace."}
+    }
+    variants: {
+      name: "ContainsQuery"
+      metadata: {docs: "URL contained a query string."}
+    }
+    variants: {
+      name: "ContainsFragment"
+      metadata: {docs: "URL contained a fragment."}
+    }
+    variants: {
+      name: "InvalidUrlPort"
+      metadata: {docs: "URL port was invalid or out-of-range."}
+    }
+    variants: {
+      name: "ContainsUserInfo"
+      metadata: {docs: "URL contained credentials/userinfo."}
+    }
+    variants: {
+      name: "ContainsPath"
+      metadata: {docs: "URL contained a non-root path."}
+    }
+    variants: {
+      name: "InsecureNonLocalHttpOrigin"
+      metadata: {docs: "Plain HTTP was used for a public/non-local origin."}
+    }
+    variants: {
+      name: "InvalidCookieDomain"
+      metadata: {docs: "Cookie domain failed validation."}
+    }
+    variants: {
+      name: "InvalidCookieSameSitePolicy"
+      metadata: {docs: "Same-site cookie policy token was unsupported."}
+    }
+    variants: {
+      name: "CookieSameSiteNoneRequiresSecure"
+      metadata: {docs: "`SameSite=None` requires `Secure`."}
+    }
+    variants: {
+      name: "InvalidDownstreamName"
+      metadata: {docs: "Downstream endpoint name failed validation."}
+    }
+    variants: {
+      name: "InvalidServiceEndpointSource"
+      metadata: {docs: "Downstream endpoint source shape was invalid."}
+    }
+    variants: {
+      name: "InvalidEndpointSelection"
+      metadata: {docs: "Endpoint selection token was unsupported."}
+    }
+    variants: {
+      name: "InvalidLocatorMode"
+      metadata: {docs: "Service-locator mode was unsupported."}
+    }
+    variants: {
+      name: "InvalidLocatorIdentifier"
+      metadata: {docs: "Service-locator identifier token was invalid."}
+    }
+    variants: {
+      name: "InvalidLocatorTag"
+      metadata: {docs: "Service-locator tag set was invalid."}
+    }
+    variants: {
+      name: "ReflectionNotSupported"
+      metadata: {docs: "App-level reflection is not supported by the standard config envelope."}
+    }
+  }
+};

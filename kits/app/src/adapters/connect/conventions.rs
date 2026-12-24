@@ -1,129 +1,37 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Canonical schema source for Connect/gRPC/HTTP adapter contracts.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectSchemaSource {
-    /// Buf-managed protobuf contracts are canonical.
-    #[default]
-    BufProtobuf,
-}
+include!("../../generated/native/connect_schema_source.rs");
 
-/// Terminology boundary between protobuf and ReallyMe runtime architecture.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectServiceTerminologyPolicy {
-    /// A protobuf `service` is an app-owned RPC trait/surface, not a server process.
-    #[default]
-    ProtoServiceIsAppOwnedRpcSurface,
-}
+include!("../../generated/native/connect_service_terminology_policy.rs");
 
-/// Required Rust code-generation workflow for Connect-enabled apps.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectCodeGenerationWorkflow {
-    /// `buf generate` before Rust formatting and checks is the production workflow.
-    #[default]
-    BufGenerateBeforeRustChecks,
-}
+include!("../../generated/native/connect_code_generation_workflow.rs");
 
-/// Runtime integration posture for Connect adapters.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectRuntimeIntegrationPolicy {
-    /// App adapters return Tower-native Connect routers/services.
-    #[default]
-    TowerNativeRouter,
-}
+include!("../../generated/native/connect_runtime_integration_policy.rs");
 
-/// Framework coupling posture for app-owned Connect handlers.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectFrameworkPolicy {
-    /// Connect handlers should remain independent of Axum/Hyper listener ownership.
-    #[default]
-    FrameworkAgnosticHandlers,
-}
+include!("../../generated/native/connect_framework_policy.rs");
 
-/// Default Connect protocol encoding.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectProtocolEncoding {
-    /// Binary protobuf request/response bodies are the default.
-    #[default]
-    ProtobufBinary,
-}
+include!("../../generated/native/connect_protocol_encoding.rs");
 
-/// Public RPC encoding posture for Connect-enabled apps.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectPublicEncodingPolicy {
-    /// Public RPC clients should prefer binary protobuf over JSON encodings.
-    #[default]
-    BinaryProtobufFirst,
-}
+include!("../../generated/native/connect_public_encoding_policy.rs");
 
-/// JSON compatibility posture for Connect-enabled apps.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectJsonCompatibilityPolicy {
-    /// JSON is a reviewed compatibility/debug surface, not the default client path.
-    #[default]
-    CompatibilityOnlyByException,
-}
+include!("../../generated/native/connect_json_compatibility_policy.rs");
 
-/// Public error mapping posture for Connect adapters.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectErrorMappingPolicy {
-    /// App/internal errors must pass through typed public RPC error mapping.
-    #[default]
-    TypedPublicContractOnly,
-}
+include!("../../generated/native/connect_error_mapping_policy.rs");
 
-/// Request/response envelope posture for Connect adapters.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectRequestEnvelopePolicy {
-    /// Requests and responses should map directly to protobuf messages.
-    #[default]
-    ProtoMessagesAreCanonical,
-}
+include!("../../generated/native/connect_request_envelope_policy.rs");
 
-/// Deadline/timeout metadata posture.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectDeadlineMetadataPolicy {
-    /// Caller deadlines are respected within host/server maximums.
-    #[default]
-    RespectCallerDeadlineWithinHostMaximum,
-}
+include!("../../generated/native/connect_deadline_metadata_policy.rs");
 
-/// Authentication metadata posture.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectAuthMetadataPolicy {
-    /// Auth metadata is extracted by adapters and must never be logged.
-    #[default]
-    ExtractAndRedact,
-}
+include!("../../generated/native/connect_auth_metadata_policy.rs");
 
-/// Idempotency metadata posture.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectIdempotencyMetadataPolicy {
-    /// Mutating RPCs may define reviewed idempotency metadata.
-    #[default]
-    ReviewedPerMethod,
-}
+include!("../../generated/native/connect_idempotency_metadata_policy.rs");
 
-/// API versioning posture for Connect services.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectVersioningPolicy {
-    /// Versioning is encoded in protobuf package names, e.g. `reallyme.api.v1`.
-    #[default]
-    VersionedProtoPackages,
-}
+include!("../../generated/native/connect_versioning_policy.rs");
 
-/// Connect-Web compatibility posture.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum ConnectWebCompatibilityPolicy {
-    /// Connect-Web compatibility is allowed when it preserves the same protobuf contract.
-    #[default]
-    SameProtoContract,
-}
+include!("../../generated/native/connect_web_compatibility_policy.rs");
 
-/// Conventions for app-owned Connect RPC adapters.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ConnectAdapterConventions;
+include!("../../generated/native/sdk_adapters_connect_conventions.rs");
 
 impl ConnectAdapterConventions {
     /// Returns the canonical schema source.

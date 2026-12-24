@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "http/cors/preflight"
+    features: "http"
+    middleware {
+      layer: "PreflightCorsLayer"
+      service: "PreflightCorsService"
+      layer_derives: DERIVE_CLONE
+      completion: "PreflightCorsFuture"
+      cors: true
+    }
+  }
+  modules {
+    source: "http/layers/concurrency"
+    features: "http"
+    middleware {
+      layer: "HttpConcurrencyLimitLayer"
+      service: "HttpConcurrencyLimitService"
+      layer_derives: DERIVE_DEBUG
+      layer_derives: DERIVE_CLONE
+      completion: "HttpConcurrencyLimitResponseFuture"
+    }
+  }
+  modules {
+    source: "http/layers/listener"
+    features: "http"
+    middleware {
+      layer: "ListenerIdentityLayer"
+      service: "ListenerIdentityService"
+      layer_derives: DERIVE_DEBUG
+      layer_derives: DERIVE_CLONE
+    }
+  }
+  modules {
+    source: "http/layers/normalize"
+    features: "http"
+    middleware {
+      layer: "NormalizeHttpErrorResponsesLayer"
+      service: "NormalizeHttpErrorResponsesService"
+      completion: "NormalizeHttpErrorResponsesFuture"
+    }
+  }
+  modules {
+    source: "http/layers/request_id"
+    features: "http"
+    middleware {
+      layer: "RequestIdLayer"
+      service: "RequestIdService"
+      completion: "RequestIdResponseFuture"
+    }
+  }
+  modules {
+    source: "http/layers/route_visibility"
+    features: "http"
+    middleware {
+      layer: "RouteVisibilityLayer"
+      service: "RouteVisibilityService"
+      layer_derives: DERIVE_DEBUG
+      layer_derives: DERIVE_CLONE
+      completion: "RouteVisibilityResponseFuture"
+    }
+  }
+  modules {
+    source: "http/layers/security"
+    features: "http"
+    middleware {
+      layer: "HttpSecurityLayer"
+      service: "HttpSecurityService"
+      layer_derives: DERIVE_DEBUG
+      layer_derives: DERIVE_CLONE
+      completion: "HttpSecurityResponseFuture"
+    }
+  }
+  modules {
+    source: "http/layers/timeout"
+    features: "http"
+    middleware {
+      layer: "HttpTimeoutLayer"
+      service: "HttpTimeoutService"
+      completion: "HttpTimeoutResponseFuture"
+    }
+  }
+  modules {
+    source: "http/layers/trace"
+    features: "http"
+    middleware {
+      layer: "HttpTraceLayer"
+      service: "HttpTraceService"
+      layer_derives: DERIVE_DEBUG
+      layer_derives: DERIVE_CLONE
+      layer_derives: DERIVE_COPY
+      completion: "HttpTraceResponseFuture"
+    }
+  }
+  modules {
+    source: "http/layers/trace_id"
+    features: "http"
+    middleware {
+      layer: "TraceIdLayer"
+      service: "TraceIdService"
+      completion: "TraceIdResponseFuture"
+    }
+  }
+};

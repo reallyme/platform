@@ -16,10 +16,8 @@ mod metrics;
 mod origin;
 mod shutdown;
 
-pub use axum::extract::ws::{
-    CloseFrame, Message as WebSocketMessage, WebSocket, WebSocketUpgrade,
-    close_code as websocket_close_code,
-};
+include!("../../generated/native/sdk_http_websocket.rs");
+
 pub use connection::{
     ConnectionId, NoopWebSocketConnectionHooks, WebSocketApplicationMessage,
     WebSocketApplicationMessageOwned, WebSocketConnectionContext, WebSocketConnectionHandle,

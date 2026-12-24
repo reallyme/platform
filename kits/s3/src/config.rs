@@ -8,16 +8,7 @@ use crate::{S3ObjectKey, S3StorageError, S3StorageErrorReason};
 
 const MAX_SESSION_TOKEN_BYTES: usize = 16 * 1_024;
 
-/// Typed S3-compatible object storage configuration.
-pub struct S3StorageConfig {
-    endpoint: Url,
-    region: String,
-    bucket: String,
-    access_key_id: SecretString,
-    secret_access_key: SecretString,
-    session_token: Option<SecretString>,
-    key_prefix: S3ObjectKey,
-}
+include!("generated/native/sdk_config.rs");
 
 impl S3StorageConfig {
     /// Constructs validated S3-compatible storage configuration.
@@ -63,11 +54,6 @@ impl S3StorageConfig {
         })
     }
 
-    /// Returns the configured endpoint URL.
-    pub fn endpoint(&self) -> &Url {
-        &self.endpoint
-    }
-
     /// Returns the configured SigV4 signing region.
     pub fn region(&self) -> &str {
         self.region.as_str()
@@ -76,16 +62,6 @@ impl S3StorageConfig {
     /// Returns the configured bucket name.
     pub fn bucket(&self) -> &str {
         self.bucket.as_str()
-    }
-
-    /// Returns the configured access key identifier.
-    pub fn access_key_id(&self) -> &SecretString {
-        &self.access_key_id
-    }
-
-    /// Returns the configured secret access key.
-    pub fn secret_access_key(&self) -> &SecretString {
-        &self.secret_access_key
     }
 
     /// Adds the temporary-credential token used by AWS STS credentials.
@@ -106,11 +82,6 @@ impl S3StorageConfig {
     /// Returns the optional temporary-credential token without copying it.
     pub fn session_token(&self) -> Option<&SecretString> {
         self.session_token.as_ref()
-    }
-
-    /// Returns the configured default object key prefix.
-    pub fn key_prefix(&self) -> &S3ObjectKey {
-        &self.key_prefix
     }
 
     /// Resolves a validated relative key beneath the configured immutable prefix.

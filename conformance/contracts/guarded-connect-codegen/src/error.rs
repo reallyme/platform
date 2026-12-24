@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #[derive(Debug, thiserror::Error)]
-pub enum ErrorReason {
+pub(super) enum ErrorReason {
     #[error("plugin input exceeds its resource limit")]
     InputLimit,
     #[error("could not read the plugin input")]
@@ -26,7 +26,7 @@ pub enum ErrorReason {
 }
 
 impl ErrorReason {
-    pub const fn message(&self) -> &'static str {
+    pub(super) const fn message(&self) -> &'static str {
         match self {
             Self::InputLimit => "plugin input exceeds its resource limit",
             Self::Input => "could not read the plugin input",

@@ -14,9 +14,7 @@ use crate::fdb::{
 // The native API 730 client exposes the UID as an immutable special key.
 const CLUSTER_ID_KEY: &[u8] = b"\xff\xff/cluster_id";
 
-/// The FoundationDB cluster UID used to scope a durable delete record.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub struct TenantAdminClusterId([u8; 32]);
+include!("../../generated/native/sdk_fdb_tenant_recorded_delete.rs");
 
 impl TenantAdminClusterId {
     /// Parses the native client's 32-character hexadecimal UID representation.
@@ -54,15 +52,6 @@ pub async fn tenant_admin_cluster_id(
     })
     .await
     .map_err(|_| failed)?
-}
-
-/// The outcome of reconciling a durable intent against its original tenant ID.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TenantDeleteResolution {
-    /// The recorded ID is absent from the tenant name's current mapping.
-    OriginalAbsent,
-    /// A transaction confirmed or repaired the original tenant's metadata.
-    MetadataSafe,
 }
 
 /// Reconciles the original mapping or confirms metadata on the recorded tenant.

@@ -6,6 +6,8 @@ use tower_http::limit::RequestBodyLimitLayer;
 
 use crate::config::HttpServerConfig;
 
+include!("../../generated/native/sdk_http_layers_body_limit.rs");
+
 /// Creates a hard request body limit layer.
 pub fn body_limit_layer(config: &HttpServerConfig) -> RequestBodyLimitLayer {
     RequestBodyLimitLayer::new(config.body_limit().request_body_limit().as_usize())

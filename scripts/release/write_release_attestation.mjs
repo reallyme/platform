@@ -4,6 +4,8 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 
+import { encodePreflight } from "./generated/preflight.mjs";
+
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/u;
 const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
@@ -45,7 +47,7 @@ if (runAttempt !== 1) {
   fail("rerun-cannot-create-release-attestation");
 }
 
-const attestation = {
+const attestation = encodePreflight({
   schema: "reallyme.platform.crates_preflight.v1",
   repository,
   workflow: "crates-package-preflight.yml",
@@ -53,11 +55,12 @@ const attestation = {
   run_attempt: runAttempt,
   release_sha: releaseSha,
   version,
-};
+});
+if (attestation === undefined) fail("invalid-attestation-document");
 
 try {
   mkdirSync(OUTPUT_DIRECTORY, { recursive: true });
-  writeFileSync(OUTPUT_PATH, `${JSON.stringify(attestation, null, 2)}\n`, {
+  writeFileSync(OUTPUT_PATH, attestation, {
     encoding: "utf8",
     flag: "wx",
     mode: 0o600,

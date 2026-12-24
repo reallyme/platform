@@ -8,8 +8,11 @@
 //! here for HTTP-focused consumers that prefer `crate::http::*` imports.
 
 pub use crate::config::{
-    BodyLimitConfig, CorsConfig, ExactCorsOrigin, HttpServerConfig, RequestBodyLimitBytes,
-    RequestTimeout, TimeoutConfig,
+    BodyLimitConfig, CorsConfig, ExactCorsOrigin, ExactCorsOrigins, HostAuthority,
+    HostAuthorityPolicy, HttpHeaderBytesLimit, HttpHeaderCountLimit, HttpHeaderLimitConfig,
+    HttpSecurityConfig, HttpServerConfig, OperationalRouteAccess, RequestBodyLimitBytes,
+    RequestTimeout, SecurityHeadersConfig, TimeoutConfig, TrustedProxyHeaderFamily,
+    TrustedProxyHeaders, TrustedProxyRange,
 };
 
 #[cfg(test)]

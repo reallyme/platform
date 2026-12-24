@@ -1,0 +1,183 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_testing"
+  records: {
+    name: "FakePublishCall"
+    metadata: {
+      docs: "Recorded fake publish invocation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "subject"
+      rust_type: "String"
+      exposed: true
+      metadata: {docs: "Recorded target subject."}
+    }
+    fields: {
+      name: "stream_name"
+      rust_type: "String"
+      exposed: true
+      metadata: {docs: "Recorded expected stream name."}
+    }
+    fields: {
+      name: "message_id"
+      rust_type: "Option<String>"
+      exposed: true
+      metadata: {docs: "Recorded optional message identifier."}
+    }
+    fields: {
+      name: "payload"
+      rust_type: "Bytes"
+      exposed: true
+      metadata: {docs: "Recorded payload bytes."}
+    }
+  }
+  records: {
+    name: "FakeJetStreamPublisherBackend"
+    metadata: {
+      docs: "Fake publisher backend for tests."
+      derives: "Default"
+    }
+    fields: {
+      name: "calls"
+      rust_type: "Mutex<Vec<FakePublishCall>>"
+    }
+    fields: {
+      name: "results"
+      rust_type: "Mutex<VecDeque<Result<JetStreamPublishAck, JetStreamError>>>"
+    }
+  }
+  records: {
+    name: "FakeJetStreamDelivery"
+    metadata: {
+      docs: "Fake delivery fixture for consumer tests."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "subject"
+      rust_type: "String"
+    }
+    fields: {
+      name: "headers"
+      rust_type: "Option<async_nats::HeaderMap>"
+    }
+    fields: {
+      name: "payload"
+      rust_type: "Bytes"
+    }
+  }
+  records: {
+    name: "FakeJetStreamConsumerBackend"
+    metadata: {
+      docs: "Fake consumer backend for tests."
+      derives: "Default"
+    }
+    fields: {
+      name: "state"
+      rust_type: "Arc<FakeConsumerState>"
+    }
+  }
+  implementations: {
+    owner: "FakeJetStreamPublisherBackend"
+    operations: {
+      name: "push_success_ack"
+      metadata: {docs: "Pushes a successful publish acknowledgment to be returned by the next publish."}
+      receiver: "&self"
+      parameters: {
+        name: "stream_name"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "sequence"
+        rust_type: "u64"
+      }
+      parameters: {
+        name: "duplicate"
+        rust_type: "bool"
+      }
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "push_error"
+      metadata: {docs: "Pushes a deterministic failure to be returned by the next publish."}
+      receiver: "&self"
+      parameters: {
+        name: "error"
+        rust_type: "JetStreamError"
+      }
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "calls"
+      metadata: {docs: "Returns the recorded calls."}
+      receiver: "&self"
+      result: "Result<Vec<FakePublishCall>, JetStreamError>"
+    }
+  }
+  implementations: {
+    owner: "FakeJetStreamDelivery"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a fake delivery fixture."}
+      parameters: {
+        name: "subject"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "payload"
+        rust_type: "impl Into<Bytes>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_headers"
+      metadata: {docs: "Constructs a fake delivery fixture with headers."}
+      parameters: {
+        name: "subject"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "payload"
+        rust_type: "impl Into<Bytes>"
+      }
+      parameters: {
+        name: "headers"
+        rust_type: "async_nats::HeaderMap"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "FakeJetStreamConsumerBackend"
+    operations: {
+      name: "push_delivery"
+      metadata: {docs: "Enqueues a fake delivery to be returned on the next pull."}
+      receiver: "&self"
+      parameters: {
+        name: "delivery"
+        rust_type: "FakeJetStreamDelivery"
+      }
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "dispositions"
+      metadata: {docs: "Returns all recorded acknowledgment dispositions."}
+      receiver: "&self"
+      result: "Result<Vec<JetStreamAckDisposition>, JetStreamError>"
+    }
+  }
+};

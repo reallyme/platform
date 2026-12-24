@@ -30,13 +30,7 @@ const METRIC_NATS_PUBLISHER_ACK_TOTAL: &str = "reallyme_nats_kit_publisher_ack_t
 const METRIC_NATS_PUBLISHER_ACK_DURATION_SECONDS: &str =
     "reallyme_nats_kit_publisher_ack_duration_seconds";
 
-/// Stable JetStream publish acknowledgment details.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct JetStreamPublishAck {
-    stream_name: String,
-    sequence: u64,
-    duplicate: bool,
-}
+include!("generated/native/sdk_publisher.rs");
 
 impl JetStreamPublishAck {
     /// Constructs a publish acknowledgment.
@@ -56,34 +50,6 @@ impl JetStreamPublishAck {
     pub fn stream_name(&self) -> &str {
         self.stream_name.as_str()
     }
-
-    /// Returns the acknowledged stream sequence.
-    pub const fn sequence(&self) -> u64 {
-        self.sequence
-    }
-
-    /// Returns whether JetStream marked the publish as a duplicate.
-    pub const fn duplicate(&self) -> bool {
-        self.duplicate
-    }
-}
-
-/// Backend abstraction used by the shared JetStream publisher.
-#[allow(async_fn_in_trait)]
-pub trait JetStreamPublisherBackend: Send + Sync {
-    /// Validates that the backend can reach the configured stream.
-    async fn validate_startup(
-        &self,
-        config: &JetStreamPublisherConfig,
-    ) -> Result<(), JetStreamError>;
-
-    /// Publishes bytes and waits for a JetStream publish acknowledgment.
-    async fn publish(
-        &self,
-        config: &JetStreamPublisherConfig,
-        payload: Bytes,
-        message_id: Option<String>,
-    ) -> Result<JetStreamPublishAck, JetStreamError>;
 }
 
 impl<T> JetStreamPublisherBackend for std::sync::Arc<T>
@@ -107,19 +73,8 @@ where
     }
 }
 
-/// Shared JetStream publisher with ack handling and payload limits.
-#[derive(Clone)]
-pub struct JetStreamPublisher<B = ContextPublisherBackend>
-where
-    B: JetStreamPublisherBackend,
-{
-    config: Arc<JetStreamPublisherConfig>,
-    backend: B,
-}
-
 impl JetStreamPublisher<ContextPublisherBackend> {
-    /// Connects a publisher-backed JetStream context using the provided config.
-    pub async fn connect(config: JetStreamPublisherConfig) -> Result<Self, JetStreamError> {
+    async fn connect_impl(config: JetStreamPublisherConfig) -> Result<Self, JetStreamError> {
         if !config.enabled() {
             return Err(JetStreamError::Disabled);
         }
@@ -152,11 +107,7 @@ impl JetStreamPublisher<ContextPublisherBackend> {
         Ok(Self::from_client(client, config))
     }
 
-    /// Constructs a publisher from an existing NATS client and validated config.
-    ///
-    /// `publish_timeout` is used for both the client request timeout and the public publish
-    /// operation timeout, so stalled publish requests are bounded by one explicit budget.
-    pub fn from_client(client: async_nats::Client, config: JetStreamPublisherConfig) -> Self {
+    fn from_client_impl(client: async_nats::Client, config: JetStreamPublisherConfig) -> Self {
         let context = create_context(client, config.publish_timeout(), config.publish_timeout());
         Self {
             config: Arc::new(config),
@@ -169,21 +120,18 @@ impl<B> JetStreamPublisher<B>
 where
     B: JetStreamPublisherBackend,
 {
-    /// Constructs a publisher from a validated config and custom backend.
-    pub fn new_with_backend(config: JetStreamPublisherConfig, backend: B) -> Self {
+    fn new_with_backend_impl(config: JetStreamPublisherConfig, backend: B) -> Self {
         Self {
             config: Arc::new(config),
             backend,
         }
     }
 
-    /// Returns the validated config.
-    pub fn config(&self) -> &JetStreamPublisherConfig {
+    fn config_impl(&self) -> &JetStreamPublisherConfig {
         self.config.as_ref()
     }
 
-    /// Validates startup access to the configured stream.
-    pub async fn validate_startup(&self) -> Result<(), JetStreamError> {
+    async fn validate_startup_impl(&self) -> Result<(), JetStreamError> {
         if !self.config.enabled() {
             return Err(JetStreamError::Disabled);
         }
@@ -218,8 +166,7 @@ where
         result
     }
 
-    /// Publishes a protobuf or other binary payload and waits for publish ack.
-    pub async fn publish_bytes(
+    async fn publish_bytes_impl(
         &self,
         payload: impl Into<Bytes>,
         message_id: Option<&str>,
@@ -286,9 +233,7 @@ where
         result
     }
 
-    /// Publishes bytes using a deterministic message id derived from the
-    /// configured subject and payload, enabling JetStream publish dedupe.
-    pub async fn publish_bytes_deduplicated(
+    async fn publish_bytes_deduplicated_impl(
         &self,
         payload: impl Into<Bytes>,
     ) -> Result<JetStreamPublishAck, JetStreamError> {
@@ -332,13 +277,6 @@ where
             .field("max_payload_bytes", &self.config.max_payload_bytes())
             .finish()
     }
-}
-
-#[derive(Clone)]
-/// Internal JetStream context-backed publisher with stream max-size caching.
-pub struct ContextPublisherBackend {
-    context: async_nats::jetstream::Context,
-    max_message_sizes: Arc<tokio::sync::RwLock<std::collections::HashMap<String, Option<usize>>>>,
 }
 
 impl ContextPublisherBackend {

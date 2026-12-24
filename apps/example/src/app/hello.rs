@@ -10,8 +10,9 @@ const EXAMPLE_METRIC_NAMESPACE: &str = "reallyme_example";
 const HELLO_REQUESTS_METRIC: &str = "hello_requests";
 const HELLO_RESPONSE_BODY: &str = "hello from example-app";
 
-/// Runs the example hello use-case through the shared app context.
-pub fn hello(
+reallyme_example_contract::bind_example_api!(hello);
+
+fn hello_impl(
     context: &ExampleAppContext,
     request: HelloRequest,
     deadline: Option<std::time::Duration>,

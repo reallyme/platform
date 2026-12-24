@@ -1,0 +1,345 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_error"
+  implementations: {
+    owner: "WebSocketCloseReason"
+    operations: {
+      name: "code"
+      constant: true
+      receiver: "self"
+      result: "u16"
+    }
+    operations: {
+      name: "reason_text"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+    operations: {
+      name: "to_close_frame"
+      receiver: "self"
+      result: "CloseFrame"
+    }
+  }
+  implementations: {
+    owner: "WebSocketConnectionLimitError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "WebSocketConnectionLimitErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "WebSocketConnectionLimitErrorReason"
+    }
+  }
+  implementations: {
+    owner: "WebSocketSendError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "WebSocketSendErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "WebSocketSendErrorReason"
+    }
+  }
+  enums: {
+    name: "WebSocketLimitField"
+    metadata: {
+      docs: "Limit fields validated by the WebSocket foundation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MaxMessageSizeBytes"
+      metadata: {docs: "The maximum inbound message size."}
+    }
+    variants: {
+      name: "MaxFrameSizeBytes"
+      metadata: {docs: "The maximum inbound frame size."}
+    }
+    variants: {
+      name: "OutboundQueueCapacity"
+      metadata: {docs: "The bounded outbound queue capacity."}
+    }
+  }
+  enums: {
+    name: "WebSocketHeartbeatConfigField"
+    metadata: {
+      docs: "Heartbeat fields validated by the WebSocket foundation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HeartbeatInterval"
+      metadata: {docs: "The ping heartbeat interval."}
+    }
+    variants: {
+      name: "IdleTimeout"
+      metadata: {docs: "The idle timeout."}
+    }
+  }
+  enums: {
+    name: "WebSocketShutdownConfigField"
+    metadata: {
+      docs: "Shutdown fields validated by the WebSocket foundation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "CloseGracePeriod"
+      metadata: {docs: "The close grace period used during graceful shutdown."}
+    }
+  }
+  enums: {
+    name: "WebSocketValidationErrorReason"
+    metadata: {
+      docs: "Why a WebSocket configuration value is invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The value must be greater than zero."}
+    }
+    variants: {
+      name: "MustBeAtLeastMinimum"
+      metadata: {docs: "The value must be at least the configured minimum."}
+    }
+    variants: {
+      name: "MustBeLessThanOrEqualToMaximum"
+      metadata: {docs: "The value must be less than or equal to the configured maximum."}
+    }
+    variants: {
+      name: "MaxFrameSizeMustNotExceedMaxMessageSize"
+      metadata: {docs: "The maximum frame size must not exceed the maximum message size."}
+    }
+    variants: {
+      name: "IdleTimeoutMustExceedHeartbeatInterval"
+      metadata: {docs: "The idle timeout must exceed the heartbeat interval."}
+    }
+  }
+  enums: {
+    name: "WebSocketConfigError"
+    metadata: {
+      docs: "Typed configuration validation failures for WebSocket infrastructure."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidLimits"
+      metadata: {
+        docs: "The limit configuration was invalid."
+        error: "websocket limits are invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "WebSocketLimitField"
+        metadata: {docs: "The invalid field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "WebSocketValidationErrorReason"
+        metadata: {docs: "Why the field was invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidHeartbeatConfig"
+      metadata: {
+        docs: "The heartbeat configuration was invalid."
+        error: "websocket heartbeat configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "WebSocketHeartbeatConfigField"
+        metadata: {docs: "The invalid field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "WebSocketValidationErrorReason"
+        metadata: {docs: "Why the field was invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidShutdownConfig"
+      metadata: {
+        docs: "The shutdown configuration was invalid."
+        error: "websocket shutdown configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "WebSocketShutdownConfigField"
+        metadata: {docs: "The invalid field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "WebSocketValidationErrorReason"
+        metadata: {docs: "Why the field was invalid."}
+      }
+    }
+  }
+  enums: {
+    name: "WebSocketCloseReason"
+    metadata: {
+      docs: "Typed close reasons emitted by the WebSocket infrastructure layer."
+      docs: ""
+      docs: "These reasons are transport-safe and intentionally generic. They must never"
+      docs: "be used to encode product/business message semantics."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "NormalClosure"
+      metadata: {docs: "Normal orderly closure initiated by the server."}
+    }
+    variants: {
+      name: "GoingAway"
+      metadata: {docs: "The endpoint is going away."}
+    }
+    variants: {
+      name: "ServerShutdown"
+      metadata: {docs: "Graceful server-runtime shutdown is in progress."}
+    }
+    variants: {
+      name: "IdleTimeout"
+      metadata: {docs: "The connection has been idle for too long."}
+    }
+    variants: {
+      name: "MessageTooLarge"
+      metadata: {docs: "The message exceeded the configured size limits."}
+    }
+    variants: {
+      name: "InvalidMessage"
+      metadata: {docs: "The message violated the expected transport policy."}
+    }
+    variants: {
+      name: "ProtocolError"
+      metadata: {docs: "The peer violated the WebSocket framing protocol."}
+    }
+    variants: {
+      name: "InvalidPayload"
+      metadata: {docs: "The peer sent invalid UTF-8 text data."}
+    }
+    variants: {
+      name: "PolicyViolation"
+      metadata: {docs: "The endpoint rejected the connection due to a generic policy issue."}
+    }
+    variants: {
+      name: "InternalError"
+      metadata: {docs: "An internal transport failure occurred."}
+    }
+  }
+  enums: {
+    name: "WebSocketSendErrorReason"
+    metadata: {
+      docs: "Why an outbound send request could not be queued."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "OutboundQueueFull"
+      metadata: {docs: "The bounded outbound queue is full."}
+    }
+    variants: {
+      name: "ConnectionClosed"
+      metadata: {docs: "The connection is no longer accepting outbound work."}
+    }
+  }
+  enums: {
+    name: "WebSocketConnectionLimitErrorReason"
+    metadata: {
+      docs: "Why a WebSocket connection could not be accepted by the runtime."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "TooManyActiveConnections"
+      metadata: {docs: "The configured active-connection capacity has been reached."}
+    }
+    variants: {
+      name: "Internal"
+      metadata: {docs: "Admission state could not be read safely."}
+    }
+  }
+  records: {
+    name: "WebSocketConnectionLimitError"
+    metadata: {
+      docs: "Typed failure returned when WebSocket overload protection rejects a connection."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "websocket connection limit exceeded"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "WebSocketConnectionLimitErrorReason"
+    }
+  }
+  records: {
+    name: "WebSocketSendError"
+    metadata: {
+      docs: "Typed outbound-send failures for managed WebSocket connections."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "websocket outbound send failed"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "WebSocketSendErrorReason"
+    }
+  }
+};

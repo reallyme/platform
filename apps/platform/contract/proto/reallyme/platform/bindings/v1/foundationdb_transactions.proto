@@ -1,0 +1,436 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_FOUNDATIONDB
+  modules {
+    source: "fdb/connector"
+    imports: "::std::sync::Arc"
+    owners {
+      name: "FoundationDbConnector"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "connect"
+        qualifier: QUALIFIER_UNSAFE
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "config"
+          rust_type: "&FdbConfig"
+        }
+        result: "FdbResult<Self>"
+      }
+      methods {
+        name: "connect_and_check"
+        qualifier: QUALIFIER_ASYNC_UNSAFE
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "config"
+          rust_type: "&FdbConfig"
+        }
+        result: "FdbResult<Self>"
+      }
+      methods {
+        name: "health_check"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        result: "FdbResult<()>"
+      }
+      methods {
+        name: "health_report"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        result: "FdbResult<FdbHealthReport>"
+      }
+      methods {
+        name: "open_tenant"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "tenant"
+          rust_type: "FoundationDbTenantName"
+        }
+        result: "FdbResult<Arc<TenantHandle>>"
+      }
+    }
+  }
+  modules {
+    source: "fdb/startup"
+    functions {
+      name: "verify_ready"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "context"
+        rust_type: "&FdbContext"
+      }
+      arguments {
+        name: "tenants"
+        rust_type: "&[FoundationDbTenantName]"
+      }
+      result: "FdbResult<FdbHealthReport>"
+    }
+    functions {
+      name: "verify_tenants_provisioned"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "context"
+        rust_type: "&FdbContext"
+      }
+      arguments {
+        name: "tenants"
+        rust_type: "&[FoundationDbTenantName]"
+      }
+      result: "FdbResult<()>"
+    }
+  }
+  modules {
+    source: "fdb/tuple"
+    imports: "::bytes::Bytes"
+    imports: "::foundationdb::tuple::TuplePack"
+    imports: "crate::fdb::tuple::pack_bytes"
+    functions {
+      name: "pack_bytes"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "value"
+        rust_type: "&T"
+      }
+      result: "Bytes"
+      inline_bound {
+        parameter: "T"
+        constraints: "TuplePack"
+      }
+    }
+  }
+  modules {
+    source: "fdb/tenant"
+    imports: "::std::future::Future"
+    imports: "::std::pin::Pin"
+    imports: "::std::sync::Arc"
+    imports: "::foundationdb::TransactError"
+    imports: "crate::fdb::transaction::TenantTransactionPolicy"
+    owners {
+      name: "TenantHandle"
+      opaque {
+      }
+      methods {
+        name: "transact_boxed"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        parameters: "'trx"
+        parameters: "F"
+        parameters: "D"
+        parameters: "T"
+        parameters: "E"
+        arguments {
+          name: "data"
+          rust_type: "D"
+        }
+        arguments {
+          name: "f"
+          rust_type: "F"
+        }
+        arguments {
+          name: "policy"
+          rust_type: "TenantTransactionPolicy"
+        }
+        result: "Result<T, E>"
+        bounds {
+          parameter: "F"
+          constraints: "for<'a> FnMut(&'a TenantDataTransaction<'a>, &'a mut D,) -> "
+            "Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>"
+        }
+        bounds {
+          parameter: "E"
+          constraints: "TransactError"
+          constraints: "Send"
+          constraints: "'trx"
+        }
+        bounds {
+          parameter: "T"
+          constraints: "Send"
+          constraints: "'trx"
+        }
+        bounds {
+          parameter: "D"
+          constraints: "Send"
+          constraints: "'trx"
+        }
+        bounds {
+          parameter: "F"
+          constraints: "Send"
+          constraints: "'trx"
+        }
+        lifetime: "'trx"
+      }
+      methods {
+        name: "transact_boxed_arc"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        parameters: "'trx"
+        parameters: "F"
+        parameters: "D"
+        parameters: "T"
+        parameters: "E"
+        arguments {
+          name: "data"
+          rust_type: "Arc<D>"
+        }
+        arguments {
+          name: "f"
+          rust_type: "F"
+        }
+        arguments {
+          name: "policy"
+          rust_type: "TenantTransactionPolicy"
+        }
+        result: "Result<T, E>"
+        bounds {
+          parameter: "F"
+          constraints: "for<'a> FnMut(&'a TenantDataTransaction<'a>, &'a Arc<D>,) -> "
+            "Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>"
+        }
+        bounds {
+          parameter: "E"
+          constraints: "TransactError"
+          constraints: "Send"
+          constraints: "'trx"
+        }
+        bounds {
+          parameter: "T"
+          constraints: "Send"
+          constraints: "'trx"
+        }
+        bounds {
+          parameter: "D"
+          constraints: "Send"
+          constraints: "Sync"
+          constraints: "'trx"
+        }
+        bounds {
+          parameter: "F"
+          constraints: "Send"
+          constraints: "'trx"
+        }
+        lifetime: "'trx"
+      }
+    }
+  }
+  modules {
+    source: "fdb/tenant/data"
+    imports: "::foundationdb::future::FdbSlice"
+    imports: "::foundationdb::future::FdbValues"
+    imports: "::foundationdb::options::MutationType"
+    imports: "crate::fdb::tenant::TenantTransactionSizeLimit"
+    imports: "crate::fdb::tenant::TenantDataRangeTargetBytes"
+    owners {
+      name: "TenantDataKey"
+      parameters: "'a"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "bytes"
+          rust_type: "&'a [u8]"
+        }
+        result: "Result<Self, TenantDataAccessErrorReason>"
+      }
+    }
+    owners {
+      name: "TenantDataRange"
+      parameters: "'a"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "begin"
+          rust_type: "&'a [u8]"
+        }
+        arguments {
+          name: "end"
+          rust_type: "&'a [u8]"
+        }
+        result: "Result<Self, TenantDataAccessErrorReason>"
+      }
+      methods {
+        name: "begin"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        result: "&[u8]"
+      }
+      methods {
+        name: "end"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        result: "&[u8]"
+      }
+    }
+    owners {
+      name: "TenantDataTransaction"
+      parameters: "'a"
+      opaque {
+      }
+      methods {
+        name: "set_size_limit"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "limit"
+          rust_type: "TenantTransactionSizeLimit"
+        }
+        result: "foundationdb::FdbResult<()>"
+      }
+      methods {
+        name: "get"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "key"
+          rust_type: "TenantDataKey<'_>"
+        }
+        arguments {
+          name: "snapshot"
+          rust_type: "bool"
+        }
+        result: "foundationdb::FdbResult<Option<FdbSlice>>"
+      }
+      methods {
+        name: "set"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "key"
+          rust_type: "TenantDataKey<'_>"
+        }
+        arguments {
+          name: "value"
+          rust_type: "&[u8]"
+        }
+        result: "Result<(), TenantDataAccessErrorReason>"
+      }
+      methods {
+        name: "clear"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "key"
+          rust_type: "TenantDataKey<'_>"
+        }
+      }
+      methods {
+        name: "try_clear"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "key"
+          rust_type: "TenantDataKey<'_>"
+        }
+        result: "Result<(), TenantDataAccessErrorReason>"
+      }
+      methods {
+        name: "clear_range"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "range"
+          rust_type: "&TenantDataRange<'_>"
+        }
+      }
+      methods {
+        name: "try_clear_range"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "range"
+          rust_type: "&TenantDataRange<'_>"
+        }
+        result: "Result<(), TenantDataAccessErrorReason>"
+      }
+      methods {
+        name: "atomic_op"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "key"
+          rust_type: "TenantDataKey<'_>"
+        }
+        arguments {
+          name: "parameter"
+          rust_type: "&[u8]"
+        }
+        arguments {
+          name: "mutation"
+          rust_type: "MutationType"
+        }
+        result: "Result<(), TenantDataAccessErrorReason>"
+      }
+      methods {
+        name: "set_versionstamped_key"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "key_template"
+          rust_type: "&[u8]"
+        }
+        arguments {
+          name: "value"
+          rust_type: "&[u8]"
+        }
+        result: "Result<(), TenantDataAccessErrorReason>"
+      }
+      methods {
+        name: "get_range"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "range"
+          rust_type: "&TenantDataRange<'_>"
+        }
+        arguments {
+          name: "limit"
+          rust_type: "TenantDataRangeLimit"
+        }
+        arguments {
+          name: "snapshot"
+          rust_type: "bool"
+        }
+        result: "foundationdb::FdbResult<FdbValues>"
+      }
+      methods {
+        name: "get_range_with_target"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "range"
+          rust_type: "&TenantDataRange<'_>"
+        }
+        arguments {
+          name: "limit"
+          rust_type: "TenantDataRangeLimit"
+        }
+        arguments {
+          name: "target_bytes"
+          rust_type: "TenantDataRangeTargetBytes"
+        }
+        arguments {
+          name: "snapshot"
+          rust_type: "bool"
+        }
+        result: "foundationdb::FdbResult<FdbValues>"
+      }
+    }
+  }
+};

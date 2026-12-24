@@ -19,9 +19,7 @@ const MAX_FILTER_DEPTH: u8 = 16;
 const MAX_FILTER_NODES: u16 = 64;
 const MAX_TEXT_FILTER_BYTES: usize = 256;
 
-/// Validated string literal for filter expressions.
-#[derive(Clone)]
-pub struct TextFilterValue(Zeroizing<String>);
+include!("../generated/native/sdk_typesense_filter.rs");
 
 impl PartialEq for TextFilterValue {
     fn eq(&self, other: &Self) -> bool {
@@ -34,8 +32,7 @@ impl Eq for TextFilterValue {}
 impl ZeroizeOnDrop for TextFilterValue {}
 
 impl TextFilterValue {
-    /// Parses a string value for use in a Typesense filter.
-    pub fn parse(raw: impl Into<String>) -> TypesenseResult<Self> {
+    fn parse_impl(raw: impl Into<String>) -> TypesenseResult<Self> {
         let value = Zeroizing::new(raw.into());
 
         if value.is_empty()
@@ -59,10 +56,6 @@ impl TextFilterValue {
     }
 }
 
-/// Finite floating-point value allowed in a filter expression.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct FiniteFilterFloat(f64);
-
 impl FiniteFilterFloat {
     /// Rejects NaN and infinities before they reach the wire expression.
     pub fn new(value: f64) -> TypesenseResult<Self> {
@@ -73,24 +66,6 @@ impl FiniteFilterFloat {
         }
         Ok(Self(value))
     }
-
-    /// Returns the finite value.
-    pub const fn get(self) -> f64 {
-        self.0
-    }
-}
-
-/// Typed value for an exact-match filter clause.
-#[derive(Clone, PartialEq)]
-pub enum FilterValue {
-    /// Exact string match.
-    Text(TextFilterValue),
-    /// Boolean match.
-    Bool(bool),
-    /// 64-bit integer match.
-    Int64(i64),
-    /// 64-bit floating point match.
-    Float(FiniteFilterFloat),
 }
 
 impl FilterValue {
@@ -153,15 +128,6 @@ enum RangeComparison {
     GreaterThanOrEqual,
     LessThan,
     LessThanOrEqual,
-}
-
-/// Prevalidated Typesense filter expression.
-#[derive(Clone)]
-pub struct SearchFilter {
-    expression: SearchFilterExpression,
-    filter_by_parameter: OnceLock<Zeroizing<String>>,
-    depth: u8,
-    nodes: u16,
 }
 
 impl PartialEq for SearchFilter {
@@ -274,12 +240,6 @@ impl SearchFilter {
 }
 
 impl SearchFilter {
-    /// Maximum number of literals in one exact text-list predicate.
-    pub const MAX_TEXT_LIST_VALUES: usize = TextListClause::MAX_VALUES;
-
-    /// Maximum byte length of one exact text-list clause before transport encoding.
-    pub const MAX_TEXT_LIST_BYTES: usize = TextListClause::MAX_BYTES;
-
     /// Creates an exact-match filter clause from typed inputs.
     #[must_use]
     pub fn exact(field: SearchFieldName, value: FilterValue) -> Self {

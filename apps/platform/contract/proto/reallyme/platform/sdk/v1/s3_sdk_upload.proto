@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_upload"
+  constants: {
+    name: "MAX_S3_UPLOAD_BYTES"
+    rust_type: "usize"
+    metadata: {docs: "Maximum body accepted by a single buffered object upload."}
+    number: 67108864
+  }
+  implementations: {
+    owner: "S3PutObjectRequest"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a validated object upload request."}
+      parameters: {
+        name: "object_key"
+        rust_type: "S3ObjectKey"
+      }
+      parameters: {
+        name: "content_type"
+        rust_type: "String"
+      }
+      parameters: {
+        name: "body"
+        rust_type: "Vec<u8>"
+      }
+      result: "Result<Self, S3StorageError>"
+    }
+    operations: {
+      name: "object_key"
+      metadata: {docs: "Returns the destination object key."}
+      receiver: "&self"
+      result: "&S3ObjectKey"
+      borrow_field: "object_key"
+    }
+    operations: {
+      name: "content_type"
+      metadata: {docs: "Returns the upload content type."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "body"
+      metadata: {docs: "Returns the upload body bytes."}
+      receiver: "&self"
+      result: "&[u8]"
+    }
+  }
+};

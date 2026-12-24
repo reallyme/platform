@@ -25,14 +25,7 @@ use crate::{
 
 const UPLOAD_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Nonblocking lookup of a provisioned destination for a verified dispatcher
-/// and an application-selected method. Authorize both on every lookup.
-/// Return the same Arc while the registration is live. Replacing or removing
-/// it stops pending uploads and withholds replies still in flight. A delivery
-/// already sent to the receiver cannot be recalled.
-pub type WebhookDirectory = Arc<
-    dyn Fn(&VerifiedClientCertificate, &'static str) -> Option<Arc<WebhookEndpoint>> + Send + Sync,
->;
+include!("../generated/native/sdk_webhook_relay.rs");
 
 /// Build a POST handler for one generated unary callback. Mount this handler
 /// only on a private or internal listener with verified client certificates.

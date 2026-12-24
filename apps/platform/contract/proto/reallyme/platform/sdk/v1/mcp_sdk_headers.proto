@@ -1,0 +1,132 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "mcp/sdk_headers"
+  records: {
+    name: "McpEndpointPolicy"
+    metadata: {
+      docs: "Host and browser origins allowed to reach the native MCP endpoint."
+      docs: ""
+      docs: "Browser origins are matched exactly against their serialized HTTP(S) form."
+      docs: "Requests without an Origin header may proceed to the host's authentication"
+      docs: "policy. The native transport separately validates the destination authority."
+      derives: "Clone"
+      derives: "Default"
+    }
+    fields: {
+      name: "origins"
+      rust_type: "Vec<String>"
+      crate_visible: true
+    }
+    fields: {
+      name: "hosts"
+      rust_type: "Option<Vec<Authority>>"
+      crate_visible: true
+    }
+    fields: {
+      name: "limit"
+      rust_type: "McpRequestLimit"
+      crate_visible: true
+    }
+    fields: {
+      name: "body_read_timeout"
+      rust_type: "BodyReadTimeout"
+      crate_visible: true
+    }
+    fields: {
+      name: "invalid_arguments"
+      rust_type: "Option<Arc<InvalidArguments>>"
+      crate_visible: true
+    }
+  }
+  implementations: {
+    owner: "McpEndpointPolicy"
+    operations: {
+      name: "with_origins"
+      receiver: "self"
+      parameters: {
+        name: "origins"
+        rust_type: "&[&str]"
+      }
+      result: "Result<Self, McpPolicyError>"
+    }
+    operations: {
+      name: "with_hosts"
+      receiver: "self"
+      parameters: {
+        name: "hosts"
+        rust_type: "&[&str]"
+      }
+      result: "Result<Self, McpPolicyError>"
+    }
+    operations: {
+      name: "with_request_limit"
+      receiver: "self"
+      parameters: {
+        name: "limit"
+        rust_type: "McpRequestLimit"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_body_read_timeout"
+      receiver: "self"
+      parameters: {
+        name: "timeout"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, McpPolicyError>"
+    }
+  }
+  records: {
+    name: "McpPolicyError"
+    metadata: {
+      docs: "A rejected host-owned MCP configuration setting."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "Invalid MCP endpoint policy ({0:?})"
+    }
+    fields: {
+      rust_type: "McpPolicyErrorReason"
+      exposed: true
+    }
+  }
+  enums: {
+    name: "McpPolicyErrorReason"
+    metadata: {
+      docs: "Finite reasons for rejecting an MCP endpoint configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidOrigin"
+      metadata: {docs: "A configured browser origin is not a serialized HTTP(S) origin."}
+    }
+    variants: {
+      name: "InvalidAuthority"
+      metadata: {docs: "An authority is invalid or the destination allowlist is empty."}
+    }
+    variants: {
+      name: "TooManyEntries"
+      metadata: {docs: "The allowlist exceeds the maximum number of entries."}
+    }
+    variants: {
+      name: "InvalidBodyReadTimeout"
+      metadata: {docs: "The whole-body deadline is outside the supported range."}
+    }
+  }
+};

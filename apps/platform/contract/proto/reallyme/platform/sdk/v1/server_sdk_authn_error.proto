@@ -1,0 +1,111 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_authn_error"
+  implementations: {
+    owner: "AuthnError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "kind"
+        rust_type: "AuthnErrorKind"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "invalid_principal_id"
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "PrincipalIdValidationErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "kind"
+      constant: true
+      receiver: "self"
+      result: "AuthnErrorKind"
+    }
+  }
+  enums: {
+    name: "PrincipalIdValidationErrorReason"
+    metadata: {
+      docs: "Why a principal identifier is invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "The value was empty."}
+    }
+    variants: {
+      name: "TooLong"
+      metadata: {docs: "The value exceeded the supported maximum length."}
+    }
+    variants: {
+      name: "InvalidCharacters"
+      metadata: {docs: "The value contained unsupported characters."}
+    }
+  }
+  enums: {
+    name: "AuthnErrorKind"
+    metadata: {
+      docs: "Authentication infrastructure failure kinds."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "BackendUnavailable"
+      metadata: {docs: "The backend dependency required for authentication is unavailable."}
+    }
+    variants: {
+      name: "InvalidConfiguration"
+      metadata: {docs: "The authentication runtime is misconfigured."}
+    }
+    variants: {
+      name: "InvalidPrincipalId"
+      metadata: {docs: "The principal identifier is invalid."}
+      fields: {rust_type: "PrincipalIdValidationErrorReason"}
+    }
+    variants: {
+      name: "Internal"
+      metadata: {docs: "Internal infrastructure failure."}
+    }
+  }
+  records: {
+    name: "AuthnError"
+    metadata: {
+      docs: "Typed authentication infrastructure failures."
+      docs: ""
+      docs: "These failures are distinct from ordinary credential rejection. Transport"
+      docs: "layers should map them intentionally and should not leak internal"
+      docs: "diagnostics or credential details publicly."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "authentication infrastructure failed"
+    }
+    fields: {
+      name: "kind"
+      rust_type: "AuthnErrorKind"
+    }
+  }
+};

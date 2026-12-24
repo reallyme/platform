@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_routes"
+  functions: {
+    name: "healthz_route"
+    result: "MethodRouter"
+  }
+  functions: {
+    name: "readyz_route"
+    parameters: {
+      name: "readiness"
+      rust_type: "Readiness"
+    }
+    result: "MethodRouter"
+  }
+  functions: {
+    name: "version_route"
+    parameters: {
+      name: "build_info"
+      rust_type: "BuildInfo"
+    }
+    result: "MethodRouter"
+  }
+  functions: {
+    name: "metrics_route"
+    parameters: {
+      name: "exporter"
+      rust_type: "MetricsExporter"
+    }
+    result: "MethodRouter"
+  }
+  functions: {
+    name: "operational_routes"
+    parameters: {
+      name: "readiness"
+      rust_type: "Readiness"
+    }
+    parameters: {
+      name: "build_info"
+      rust_type: "BuildInfo"
+    }
+    parameters: {
+      name: "exporter"
+      rust_type: "MetricsExporter"
+    }
+    result: "Router"
+  }
+  constants: {
+    name: "HEALTHZ_PATH"
+    rust_type: "&str"
+    metadata: {docs: "Canonical liveness path."}
+    text: "/healthz"
+  }
+  constants: {
+    name: "READYZ_PATH"
+    rust_type: "&str"
+    metadata: {docs: "Canonical readiness path."}
+    text: "/readyz"
+  }
+  constants: {
+    name: "VERSION_PATH"
+    rust_type: "&str"
+    metadata: {docs: "Canonical version path."}
+    text: "/version"
+  }
+  constants: {
+    name: "METRICS_PATH"
+    rust_type: "&str"
+    metadata: {docs: "Canonical Prometheus metrics path."}
+    text: "/metrics"
+  }
+};

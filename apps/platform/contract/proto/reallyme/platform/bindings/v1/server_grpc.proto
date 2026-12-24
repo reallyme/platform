@@ -1,0 +1,235 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "grpc/deadline"
+    features: "tonic-grpc"
+    imports: "crate::grpc::apply_client_timeout"
+    imports: "crate::grpc::caller_timeout"
+    imports: "crate::grpc::effective_timeout"
+    imports: "crate::grpc::run_with_timeout"
+    imports: "crate::grpc::GrpcDeadlineError"
+    imports: "crate::grpc::GrpcTimeout"
+    imports: "::tonic::Request"
+    imports: "::std::future::Future"
+    functions {
+      name: "apply_client_timeout"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "request"
+        rust_type: "&mut Request<T>"
+      }
+      arguments {
+        name: "timeout"
+        rust_type: "GrpcTimeout"
+      }
+    }
+    functions {
+      name: "caller_timeout"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "request"
+        rust_type: "&Request<T>"
+      }
+      result: "Result<Option<GrpcTimeout>, GrpcDeadlineError>"
+    }
+    functions {
+      name: "effective_timeout"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "request"
+        rust_type: "&Request<T>"
+      }
+      arguments {
+        name: "maximum_timeout"
+        rust_type: "GrpcTimeout"
+      }
+      result: "Result<GrpcTimeout, GrpcDeadlineError>"
+    }
+    functions {
+      name: "run_with_timeout"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      parameters: "F"
+      parameters: "T"
+      arguments {
+        name: "timeout"
+        rust_type: "GrpcTimeout"
+      }
+      arguments {
+        name: "future"
+        rust_type: "F"
+      }
+      result: "Result<T, GrpcDeadlineError>"
+      bounds {
+        parameter: "F"
+        constraints: "Future<Output = T>"
+      }
+    }
+  }
+  modules {
+    source: "grpc/health"
+    features: "tonic-grpc"
+    imports: "crate::grpc::set_named_service_status"
+    imports: "crate::grpc::set_readiness_status"
+    imports: "crate::grpc::GrpcHealthReporter"
+    imports: "::tonic::server::NamedService"
+    imports: "crate::health::HealthResponse"
+    imports: "crate::health::Readiness"
+    functions {
+      name: "set_named_service_status"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      parameters: "Service"
+      arguments {
+        name: "reporter"
+        rust_type: "&mut GrpcHealthReporter"
+      }
+      arguments {
+        name: "response"
+        rust_type: "HealthResponse"
+      }
+      bounds {
+        parameter: "Service"
+        constraints: "NamedService"
+      }
+      explicit_parameters: true
+    }
+    functions {
+      name: "set_readiness_status"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      parameters: "Service"
+      arguments {
+        name: "reporter"
+        rust_type: "&mut GrpcHealthReporter"
+      }
+      arguments {
+        name: "readiness"
+        rust_type: "&Readiness"
+      }
+      bounds {
+        parameter: "Service"
+        constraints: "NamedService"
+      }
+      explicit_parameters: true
+    }
+  }
+  modules {
+    source: "grpc/interceptors"
+    features: "tonic-grpc"
+    imports: "crate::grpc::GrpcSecurityInterceptor"
+    owners {
+      name: "GrpcSecurityInterceptor"
+      parameters: "Authentication"
+      parameters: "Authorization"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "authentication"
+          rust_type: "Authentication"
+        }
+        arguments {
+          name: "authorization"
+          rust_type: "Authorization"
+        }
+        result: "Self"
+      }
+    }
+  }
+  modules {
+    source: "grpc/metadata"
+    features: "tonic-grpc"
+    imports: "crate::grpc::correlation_ids_from_request"
+    imports: "crate::grpc::request_id_from_request"
+    imports: "crate::grpc::trace_id_from_request"
+    imports: "crate::grpc::attach_correlation_ids"
+    imports: "crate::grpc::GrpcCorrelationIds"
+    imports: "crate::grpc::GrpcMetadataError"
+    imports: "::tonic::Request"
+    imports: "crate::transport::RequestId"
+    imports: "crate::transport::TraceId"
+    functions {
+      name: "correlation_ids_from_request"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "request"
+        rust_type: "&Request<T>"
+      }
+      result: "Option<GrpcCorrelationIds>"
+    }
+    functions {
+      name: "request_id_from_request"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "request"
+        rust_type: "&Request<T>"
+      }
+      result: "Option<RequestId>"
+    }
+    functions {
+      name: "trace_id_from_request"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "request"
+        rust_type: "&Request<T>"
+      }
+      result: "Option<TraceId>"
+    }
+    functions {
+      name: "attach_correlation_ids"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "request"
+        rust_type: "&mut Request<T>"
+      }
+      result: "Result<GrpcCorrelationIds, GrpcMetadataError>"
+    }
+  }
+  modules {
+    source: "grpc/reflection"
+    features: "tonic-grpc"
+    imports: "crate::grpc::ReflectionServiceBuilder"
+    owners {
+      name: "ReflectionServiceBuilder"
+      opaque {
+      }
+      methods {
+        name: "build_v1"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED
+        result: "Result<"
+          "tonic_reflection::pb::v1::server_reflection_server::ServerReflectionServer<"
+          "impl tonic_reflection::server::v1::ServerReflection,>, "
+          "tonic_reflection::server::Error,>"
+      }
+    }
+  }
+};

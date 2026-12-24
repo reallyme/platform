@@ -12,7 +12,9 @@ messages share the ReallyMe Buffa runtime. The lockfiles record the tested
 runtime and Buffa Types versions. The Buffa patch connects upstream hooks to
 the handwritten guarded request and response adapters in `src/guarded` and
 `src/guarded_client`. The [guarded Connect generator](../../guarded-connect-codegen)
-runs separately. Guarded methods use Connect POST with binary protobuf and
+runs separately. The private transport omits the upstream `include_generated!`
+macro because Platform compiles reviewed bindings from source control and
+does not load contracts from `OUT_DIR`. Guarded methods use Connect POST with binary protobuf and
 identity encoding so compression providers do not retain unwiped payload copies.
 
 From the Platform root, reproduce and test the patched source:

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_interfaces.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/authn/authenticator.rs",
+      "declaration": "pub trait Authentication: Send + Sync { type Error: StdError + Send + Sync + 'static; type AuthenticateFuture<'a>: Future<Output = Result<AuthenticationDecision, Self::Error>> + Send + 'a where Self: 'a, Credentials: 'a; fn authenticate<'a>(&'a self, credentials: &'a Credentials) -> Self::AuthenticateFuture<'a>; }",
+      "guard": "",
+      "probe": "use crate::authn::Authentication;\nuse crate::authn::Credentials;\nuse crate::authn::AuthenticationDecision;\nfn verify<'a, Handler>(receiver: &'a Handler, credentials: &'a Credentials) -> impl ::core::future::Future<Output = Result<AuthenticationDecision, Handler::Error>> + Send + 'a where Handler: Authentication, { fn check_error<E: ::std::error::Error + Send + Sync + 'static>() {} check_error::<Handler::Error>(); <Handler as Authentication>::authenticate(receiver, credentials) }\n"
+    },
+    {
+      "source": "kits/server/src/authz/authorizer.rs",
+      "declaration": "pub trait Authorization<RequestedPermission, Resource>: Send + Sync where RequestedPermission: Permission, { type Error: StdError + Send + Sync + 'static; type AuthorizeFuture<'a>: Future<Output = Result<AuthorizationDecision, Self::Error>> + Send + 'a where Self: 'a, RequestedPermission: 'a, Resource: 'a; fn authorize<'a>(&'a self, principal: &'a Principal, permission: &'a RequestedPermission, resource: &'a Resource) -> Self::AuthorizeFuture<'a>; }",
+      "guard": "",
+      "probe": "use crate::authz::Authorization;\nuse crate::authn::Principal;\nuse crate::authz::AuthorizationDecision;\nuse crate::authz::Permission;\nfn verify<'a, RequestedPermission, Resource, Handler>(receiver: &'a Handler, principal: &'a Principal, permission: &'a RequestedPermission, resource: &'a Resource) -> impl ::core::future::Future<Output = Result<AuthorizationDecision, Handler::Error>> + Send + 'a where RequestedPermission: Permission, Handler: Authorization<RequestedPermission, Resource>, { fn check_error<E: ::std::error::Error + Send + Sync + 'static>() {} check_error::<Handler::Error>(); <Handler as Authorization<RequestedPermission, Resource>>::authorize(receiver, principal, permission, resource) }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "pub trait WebSocketMessageHandler: Send + 'static { type Error: StdError + Send + Sync + 'static; type HandleFuture<'a>: Future<Output = Result<WebSocketHandlerAction, Self::Error>> + Send + 'a where Self: 'a; fn on_message<'a>(&'a mut self, context: WebSocketConnectionContext, message: WebSocketApplicationMessage, outbound: &'a WebSocketConnectionHandle) -> Self::HandleFuture<'a>; }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketMessageHandler;\nuse crate::http::WebSocketConnectionContext;\nuse crate::http::WebSocketApplicationMessage;\nuse crate::http::WebSocketConnectionHandle;\nuse crate::http::WebSocketHandlerAction;\nfn verify<'a, Handler>(receiver: &'a mut Handler, context: WebSocketConnectionContext, message: WebSocketApplicationMessage, outbound: &'a WebSocketConnectionHandle) -> impl ::core::future::Future<Output = Result<WebSocketHandlerAction, Handler::Error>> + Send + 'a where Handler: WebSocketMessageHandler, { fn check_error<E: ::std::error::Error + Send + Sync + 'static>() {} check_error::<Handler::Error>(); <Handler as WebSocketMessageHandler>::on_message(receiver, context, message, outbound) }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection/model.rs",
+      "declaration": "pub trait WebSocketConnectionHooks: Send + Sync + 'static { fn on_open(&self, _context: WebSocketConnectionContext) {} fn on_close(&self, _context: WebSocketConnectionContext, _outcome: WebSocketConnectionOutcome) {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionHooks;\nuse crate::http::WebSocketConnectionContext;\nuse crate::http::WebSocketConnectionOutcome;\nfn verify<Handler>(receiver: &Handler, arg_0_0: WebSocketConnectionContext, arg_1_0: WebSocketConnectionContext, arg_1_1: WebSocketConnectionOutcome) where Handler: WebSocketConnectionHooks, { <Handler as WebSocketConnectionHooks>::on_open(receiver, arg_0_0); <Handler as WebSocketConnectionHooks>::on_close(receiver, arg_1_0, arg_1_1); }\n"
+    }
+  ]
+}

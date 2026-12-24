@@ -8,13 +8,10 @@ use crate::typesense::{TypesenseError, TypesenseRequestReason, error::TypesenseR
 const MIN_QUERY_LENGTH: usize = 2;
 const MAX_QUERY_LENGTH: usize = 64;
 
-/// Validated search-as-you-type query.
-#[derive(Clone, PartialEq, Eq)]
-pub struct SearchQuery(String);
+include!("../generated/native/sdk_typesense_query.rs");
 
 impl SearchQuery {
-    /// Parses and normalizes user search text.
-    pub fn parse(raw: impl AsRef<str>) -> TypesenseResult<Self> {
+    fn parse_impl(raw: impl AsRef<str>) -> TypesenseResult<Self> {
         let trimmed = raw.as_ref().trim();
 
         if trimmed.is_empty() {
@@ -45,12 +42,6 @@ impl SearchQuery {
         }
 
         Ok(Self(normalized.to_owned()))
-    }
-
-    /// Returns the query value.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
     }
 }
 

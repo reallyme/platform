@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_middleware.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/http/cors/preflight.rs",
+      "declaration": "#[derive(Clone)] pub struct PreflightCorsLayer {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::PreflightCorsLayer;\nuse self::PreflightCorsService;\nfn verify<S: Clone>(value: <PreflightCorsLayer as ::tower::Layer<S>>::Service) -> PreflightCorsService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/cors/preflight.rs",
+      "declaration": "#[derive(Clone)] pub struct PreflightCorsService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::PreflightCorsLayer;\nuse self::PreflightCorsService;\nfn verify<S: Clone>(value: <PreflightCorsLayer as ::tower::Layer<S>>::Service) -> PreflightCorsService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/cors/preflight.rs",
+      "declaration": "pin_project! { pub struct PreflightCorsFuture<F, G> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::PreflightCorsLayer;\nuse self::PreflightCorsFuture;\nfn verify<S>(value: <<PreflightCorsLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> PreflightCorsFuture<S::Future, ::tower_http::cors::ResponseFuture<S::Future>> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/concurrency.rs",
+      "declaration": "#[derive(Debug, Clone)] pub struct HttpConcurrencyLimitLayer {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpConcurrencyLimitLayer;\nuse self::HttpConcurrencyLimitService;\nfn verify<S: Clone>(value: <HttpConcurrencyLimitLayer as ::tower::Layer<S>>::Service) -> HttpConcurrencyLimitService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/concurrency.rs",
+      "declaration": "#[derive(Clone)] pub struct HttpConcurrencyLimitService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpConcurrencyLimitLayer;\nuse self::HttpConcurrencyLimitService;\nfn verify<S: Clone>(value: <HttpConcurrencyLimitLayer as ::tower::Layer<S>>::Service) -> HttpConcurrencyLimitService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/concurrency.rs",
+      "declaration": "pin_project! { pub struct HttpConcurrencyLimitResponseFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpConcurrencyLimitLayer;\nuse self::HttpConcurrencyLimitResponseFuture;\nfn verify<S>(value: <<HttpConcurrencyLimitLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> HttpConcurrencyLimitResponseFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/listener.rs",
+      "declaration": "#[derive(Debug, Clone)] pub struct ListenerIdentityLayer {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::ListenerIdentityLayer;\nuse self::ListenerIdentityService;\nfn verify<S: Clone>(value: <ListenerIdentityLayer as ::tower::Layer<S>>::Service) -> ListenerIdentityService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/listener.rs",
+      "declaration": "#[derive(Clone)] pub struct ListenerIdentityService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::ListenerIdentityLayer;\nuse self::ListenerIdentityService;\nfn verify<S: Clone>(value: <ListenerIdentityLayer as ::tower::Layer<S>>::Service) -> ListenerIdentityService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/normalize.rs",
+      "declaration": "#[derive(Clone)] pub struct NormalizeHttpErrorResponsesService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::NormalizeHttpErrorResponsesLayer;\nuse self::NormalizeHttpErrorResponsesService;\nfn verify<S: Clone>(value: <NormalizeHttpErrorResponsesLayer as ::tower::Layer<S>>::Service) -> NormalizeHttpErrorResponsesService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/normalize.rs",
+      "declaration": "pin_project! { pub struct NormalizeHttpErrorResponsesFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::NormalizeHttpErrorResponsesLayer;\nuse self::NormalizeHttpErrorResponsesFuture;\nfn verify<S>(value: <<NormalizeHttpErrorResponsesLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> NormalizeHttpErrorResponsesFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/request_id.rs",
+      "declaration": "#[derive(Clone)] pub struct RequestIdService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::RequestIdLayer;\nuse self::RequestIdService;\nfn verify<S: Clone>(value: <RequestIdLayer as ::tower::Layer<S>>::Service) -> RequestIdService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/request_id.rs",
+      "declaration": "pin_project! { pub struct RequestIdResponseFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::RequestIdLayer;\nuse self::RequestIdResponseFuture;\nfn verify<S>(value: <<RequestIdLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> RequestIdResponseFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/route_visibility.rs",
+      "declaration": "#[derive(Debug, Clone)] pub struct RouteVisibilityLayer {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::RouteVisibilityLayer;\nuse self::RouteVisibilityService;\nfn verify<S: Clone>(value: <RouteVisibilityLayer as ::tower::Layer<S>>::Service) -> RouteVisibilityService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/route_visibility.rs",
+      "declaration": "#[derive(Clone)] pub struct RouteVisibilityService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::RouteVisibilityLayer;\nuse self::RouteVisibilityService;\nfn verify<S: Clone>(value: <RouteVisibilityLayer as ::tower::Layer<S>>::Service) -> RouteVisibilityService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/route_visibility.rs",
+      "declaration": "pin_project! { pub struct RouteVisibilityResponseFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::RouteVisibilityLayer;\nuse self::RouteVisibilityResponseFuture;\nfn verify<S>(value: <<RouteVisibilityLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> RouteVisibilityResponseFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/security.rs",
+      "declaration": "#[derive(Debug, Clone)] pub struct HttpSecurityLayer {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpSecurityLayer;\nuse self::HttpSecurityService;\nfn verify<S: Clone>(value: <HttpSecurityLayer as ::tower::Layer<S>>::Service) -> HttpSecurityService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/security.rs",
+      "declaration": "#[derive(Clone)] pub struct HttpSecurityService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpSecurityLayer;\nuse self::HttpSecurityService;\nfn verify<S: Clone>(value: <HttpSecurityLayer as ::tower::Layer<S>>::Service) -> HttpSecurityService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/security.rs",
+      "declaration": "pin_project! { pub struct HttpSecurityResponseFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpSecurityLayer;\nuse self::HttpSecurityResponseFuture;\nfn verify<S>(value: <<HttpSecurityLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> HttpSecurityResponseFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/timeout.rs",
+      "declaration": "#[derive(Clone)] pub struct HttpTimeoutService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpTimeoutLayer;\nuse self::HttpTimeoutService;\nfn verify<S: Clone>(value: <HttpTimeoutLayer as ::tower::Layer<S>>::Service) -> HttpTimeoutService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/timeout.rs",
+      "declaration": "pin_project! { pub struct HttpTimeoutResponseFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpTimeoutLayer;\nuse self::HttpTimeoutResponseFuture;\nfn verify<S>(value: <<HttpTimeoutLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> HttpTimeoutResponseFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/trace.rs",
+      "declaration": "#[derive(Debug, Clone, Copy)] pub struct HttpTraceLayer {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpTraceLayer;\nuse self::HttpTraceService;\nfn verify<S: Clone>(value: <HttpTraceLayer as ::tower::Layer<S>>::Service) -> HttpTraceService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/trace.rs",
+      "declaration": "#[derive(Clone)] pub struct HttpTraceService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpTraceLayer;\nuse self::HttpTraceService;\nfn verify<S: Clone>(value: <HttpTraceLayer as ::tower::Layer<S>>::Service) -> HttpTraceService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/trace.rs",
+      "declaration": "pin_project! { pub struct HttpTraceResponseFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::HttpTraceLayer;\nuse self::HttpTraceResponseFuture;\nfn verify<S>(value: <<HttpTraceLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> HttpTraceResponseFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/trace_id.rs",
+      "declaration": "#[derive(Clone)] pub struct TraceIdService<S> {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::TraceIdLayer;\nuse self::TraceIdService;\nfn verify<S: Clone>(value: <TraceIdLayer as ::tower::Layer<S>>::Service) -> TraceIdService<S> { value }\n",
+      "scope": "module"
+    },
+    {
+      "source": "kits/server/src/http/layers/trace_id.rs",
+      "declaration": "pin_project! { pub struct TraceIdResponseFuture<F> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use self::TraceIdLayer;\nuse self::TraceIdResponseFuture;\nfn verify<S>(value: <<TraceIdLayer as ::tower::Layer<S>>::Service as ::tower::Service<::axum::http::Request<::axum::body::Body>>>::Future) -> TraceIdResponseFuture<S::Future> where S: ::tower::Service<::axum::http::Request<::axum::body::Body>, Response = ::axum::response::Response, Error = ::std::convert::Infallible> + Clone + Send + 'static, S::Future: Send + 'static { value }\n",
+      "scope": "module"
+    }
+  ]
+}

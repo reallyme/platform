@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_tasks.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/shutdown/signal.rs",
+      "declaration": "pub async fn shutdown_signal() -> Result<ShutdownReason, ShutdownError> {}",
+      "guard": "",
+      "probe": "use crate::shutdown::shutdown_signal;\nuse crate::shutdown::ShutdownReason;\nuse crate::shutdown::ShutdownError;\nfn verify() -> impl ::std::future::Future<Output = Result<ShutdownReason, ShutdownError>> { shutdown_signal() }\n"
+    },
+    {
+      "source": "kits/server/src/task/channel.rs",
+      "declaration": "pub fn bounded_task_channel<T>(capacity: TaskChannelCapacity) -> (mpsc::Sender<T>, mpsc::Receiver<T>) {}",
+      "guard": "",
+      "probe": "use crate::task::TaskChannelCapacity;\nuse crate::task::bounded_task_channel;\nuse ::tokio::sync::mpsc;\nfn verify<T>(capacity: TaskChannelCapacity) -> (mpsc::Sender<T>, mpsc::Receiver<T>) { bounded_task_channel(capacity) }\n"
+    },
+    {
+      "source": "kits/server/src/task/channel.rs",
+      "declaration": "pub fn try_send_bounded_task<T>(sender: &mpsc::Sender<T>, value: T) -> Result<(), mpsc::error::TrySendError<T>> {}",
+      "guard": "",
+      "probe": "use crate::task::try_send_bounded_task;\nuse ::tokio::sync::mpsc;\nfn verify<T>(sender: &mpsc::Sender<T>, value: T) -> Result<(), mpsc::error::TrySendError<T>> { try_send_bounded_task(sender, value) }\n"
+    },
+    {
+      "source": "kits/server/src/task/shutdown.rs",
+      "declaration": "#[derive(Debug)] pub struct ShutdownController {}",
+      "guard": "",
+      "probe": "use crate::task::ShutdownController;\nfn verify(value: ShutdownController) -> ShutdownController { value }\n"
+    },
+    {
+      "source": "kits/server/src/task/shutdown.rs",
+      "declaration": "#[derive(Debug, Clone)] pub struct ShutdownToken {}",
+      "guard": "",
+      "probe": "use crate::task::ShutdownToken;\nfn verify(value: ShutdownToken) -> ShutdownToken { value }\n"
+    },
+    {
+      "source": "kits/server/src/task/shutdown.rs",
+      "declaration": "impl ShutdownToken { pub async fn cancelled(&mut self) -> ShutdownReason {} }",
+      "guard": "",
+      "probe": "use crate::task::ShutdownToken;\nuse crate::shutdown::ShutdownReason;\nfn verify(receiver: &mut ShutdownToken) -> impl ::std::future::Future<Output = ShutdownReason> { ShutdownToken::cancelled(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/task/supervisor.rs",
+      "declaration": "pub struct BackgroundTaskSet {}",
+      "guard": "",
+      "probe": "use crate::task::BackgroundTaskSet;\nfn verify(value: BackgroundTaskSet) -> BackgroundTaskSet { value }\n"
+    },
+    {
+      "source": "kits/server/src/task/supervisor.rs",
+      "declaration": "impl BackgroundTaskSet { pub fn spawn<F, Fut>(&mut self, task_name: TaskName, task: F) -> Result<(), ShutdownError> where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = ()> + Send + 'static, {} }",
+      "guard": "",
+      "probe": "use crate::task::BackgroundTaskSet;\nuse crate::task::ShutdownToken;\nuse crate::shutdown::ShutdownError;\nuse ::std::future::Future;\nuse crate::startup::TaskName;\nfn verify<F, Fut>(receiver: &mut BackgroundTaskSet, task_name: TaskName, task: F) -> Result<(), ShutdownError> where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = ()> + Send + 'static, { BackgroundTaskSet::spawn(receiver, task_name, task) }\n"
+    },
+    {
+      "source": "kits/server/src/task/supervisor.rs",
+      "declaration": "impl BackgroundTaskSet { pub fn spawn_fallible<F, Fut>(&mut self, task_name: TaskName, task: F) -> Result<(), ShutdownError> where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "",
+      "probe": "use crate::task::BackgroundTaskSet;\nuse crate::task::ShutdownToken;\nuse crate::task::TaskExecutionError;\nuse crate::shutdown::ShutdownError;\nuse ::std::future::Future;\nuse crate::startup::TaskName;\nfn verify<F, Fut>(receiver: &mut BackgroundTaskSet, task_name: TaskName, task: F) -> Result<(), ShutdownError> where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { BackgroundTaskSet::spawn_fallible(receiver, task_name, task) }\n"
+    },
+    {
+      "source": "kits/server/src/task/supervisor.rs",
+      "declaration": "impl BackgroundTaskSet { pub async fn shutdown(&mut self, reason: ShutdownReason, timeout: ShutdownTimeout) -> Result<(), ShutdownError> {} }",
+      "guard": "",
+      "probe": "use crate::task::BackgroundTaskSet;\nuse crate::task::ShutdownTimeout;\nuse crate::shutdown::ShutdownReason;\nuse crate::shutdown::ShutdownError;\nfn verify(receiver: &mut BackgroundTaskSet, reason: ShutdownReason, timeout: ShutdownTimeout) -> impl ::std::future::Future<Output = Result<(), ShutdownError>> { BackgroundTaskSet::shutdown(receiver, reason, timeout) }\n"
+    },
+    {
+      "source": "kits/server/src/task/supervisor.rs",
+      "declaration": "impl BackgroundTaskSet { pub async fn wait_for_tasks(&mut self, timeout: ShutdownTimeout) -> Result<(), ShutdownError> {} }",
+      "guard": "",
+      "probe": "use crate::task::BackgroundTaskSet;\nuse crate::task::ShutdownTimeout;\nuse crate::shutdown::ShutdownError;\nfn verify(receiver: &mut BackgroundTaskSet, timeout: ShutdownTimeout) -> impl ::std::future::Future<Output = Result<(), ShutdownError>> { BackgroundTaskSet::wait_for_tasks(receiver, timeout) }\n"
+    },
+    {
+      "source": "kits/server/src/task/supervisor.rs",
+      "declaration": "impl BackgroundTaskSet { pub async fn reap_finished_tasks(&mut self) -> Result<(), ShutdownError> {} }",
+      "guard": "",
+      "probe": "use crate::task::BackgroundTaskSet;\nuse crate::shutdown::ShutdownError;\nfn verify(receiver: &mut BackgroundTaskSet) -> impl ::std::future::Future<Output = Result<(), ShutdownError>> { BackgroundTaskSet::reap_finished_tasks(receiver) }\n"
+    }
+  ]
+}

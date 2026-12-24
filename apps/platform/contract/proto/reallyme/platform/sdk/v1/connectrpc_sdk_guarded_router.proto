@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "connectrpc/sdk_guarded_router"
+  records: {
+    name: "GuardedViewHandler"
+    metadata: {docs: "Unary router adapter retaining a private wiping request owner across await."}
+    generics: "<F>"
+    fields: {rust_type: "Arc<F>"}
+  }
+  records: {
+    name: "GuardedStreamingHandler"
+    metadata: {docs: "Server-streaming router adapter with the same request ownership policy."}
+    generics: "<F>"
+    fields: {rust_type: "Arc<F>"}
+  }
+  functions: {
+    name: "view_handler_fn"
+    metadata: {docs: "Adapt a generated unary handler without granting standard owned-view APIs."}
+    generics: "<F, Fut, V>"
+    constraints: "F: Fn(RequestContext, GuardedOwnedView<V>, CodecFormat) -> Fut + Send + Sync + 'static"
+    constraints: "Fut: Future<Output = Result<EncodedResponse, ConnectError>> + Send + 'static"
+    constraints: "V: ViewLifetimeParametric + ZeroizeOnDrop + Send + Sync + 'static"
+    parameters: {
+      name: "f"
+      rust_type: "F"
+    }
+    result: "GuardedViewHandler<F>"
+  }
+  functions: {
+    name: "view_streaming_handler_fn"
+    metadata: {docs: "Adapt generated server-streaming handlers to wiping request owners."}
+    generics: "<F, Fut, V, M, B>"
+    constraints: "F: Fn(RequestContext, GuardedOwnedView<V>) -> Fut + Send + Sync + 'static"
+    constraints: "Fut: Future<Output = ServiceResult<ServiceStream<B>>> + Send + 'static"
+    constraints: "V: ViewLifetimeParametric + ZeroizeOnDrop + Send + Sync + 'static"
+    constraints: "M: Message + Send + 'static"
+    constraints: "B: Encodable<M> + Send + 'static"
+    parameters: {
+      name: "f"
+      rust_type: "F"
+    }
+    result: "GuardedStreamingHandler<F>"
+  }
+};

@@ -8,6 +8,8 @@ use crate::http::ExternalRequestOrigin;
 
 const MAX_WEBSOCKET_ORIGIN_BYTES: usize = 2_048;
 
+include!("../../generated/native/sdk_http_websocket_origin.rs");
+
 /// Checks browser WebSocket origins against the externally visible endpoint.
 ///
 /// Browsers send `Origin` on WebSocket handshakes. Requests without it can be

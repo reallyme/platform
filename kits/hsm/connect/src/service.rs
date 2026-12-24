@@ -24,12 +24,7 @@ use reallyme_hsm_kit::{Algorithm, Error as SigningError, ErrorReason, Input, Sig
 // limit while bounding how much the transport can buffer before input validation.
 const MAX_SIGN_REQUEST_BYTES: usize = 524_288;
 
-/// A host-authenticated workload's key grant.
-///
-/// The transport middleware inserts this value after verifying workload
-/// credentials and resolving the authorized key from deployment policy.
-#[derive(Clone)]
-pub struct SigningGrant([u8; 32]);
+include!("generated/native/sdk_service.rs");
 
 impl SigningGrant {
     /// Grant one authenticated workload access to the pinned key fingerprint.
@@ -38,22 +33,21 @@ impl SigningGrant {
     }
 }
 
-struct KeyService(Arc<dyn Signer>);
+struct SigningAdapter {
+    signer: Arc<dyn Signer>,
+}
 
-/// Mount a signing capability. Requests without the authenticated host grant fail closed.
-/// The signing procedure has an explicit transport limit. Hosts requiring a smaller limit
-/// can set it on this procedure after registration.
-pub fn register(router: Router, signer: Arc<dyn Signer>) -> Router {
+fn register_impl(router: Router, signer: Arc<dyn Signer>) -> Router {
     let limits = Limits::default()
         .with_max_request_body_size(MAX_SIGN_REQUEST_BYTES)
         .with_max_message_size(MAX_SIGN_REQUEST_BYTES);
-    Arc::new(KeyService(signer))
+    Arc::new(SigningAdapter { signer })
         .register(router)
         .with_route_limits(SIGNING_SERVICE_SIGN_SPEC.procedure, limits)
 }
 
 #[allow(refining_impl_trait)]
-impl SigningService for KeyService {
+impl SigningService for SigningAdapter {
     async fn sign(
         &self,
         ctx: RequestContext,
@@ -63,7 +57,7 @@ impl SigningService for KeyService {
             .extensions()
             .get::<SigningGrant>()
             .ok_or_else(|| ConnectError::unauthenticated("signing authorization required"))?;
-        let key = self.0.key();
+        let key = self.signer.key();
         if &grant.0 != key.fingerprint() || request.key_fingerprint != key.fingerprint() {
             return Err(ConnectError::permission_denied(
                 "signing key is outside the grant",
@@ -91,7 +85,7 @@ impl SigningService for KeyService {
             None => return Err(ConnectError::invalid_argument("missing signing input")),
         };
         input.validate(algorithm).map_err(connect_error)?;
-        let signature = self.0.sign(input).await.map_err(connect_error)?;
+        let signature = self.signer.sign(input).await.map_err(connect_error)?;
         if signature.as_bytes().len() != algorithm.signature_bytes() {
             return Err(connect_error(ErrorReason::InvalidSignature.into()));
         }

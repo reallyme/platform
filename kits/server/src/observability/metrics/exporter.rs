@@ -9,22 +9,12 @@ use crate::config::ObservabilityConfig;
 use super::super::error::ObservabilityError;
 use super::describe::describe_standard_metrics;
 
+include!("../../generated/native/sdk_observability_metrics_exporter.rs");
+
 /// Render helper returned after Prometheus recorder installation.
 #[derive(Clone)]
 pub struct MetricsExporter {
     handle: PrometheusHandle,
-}
-
-/// Prometheus exposure model used by server-kit.
-///
-/// The runtime intentionally exposes metrics by rendering a handle from the
-/// standard `/metrics` operational route. It does not run a separate embedded
-/// Prometheus HTTP server, which keeps listener ownership and access policy in
-/// one audited server-runtime path.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PrometheusExposureModel {
-    /// Metrics are rendered through the runtime-owned operational route.
-    RenderHandleOperationalRoute,
 }
 
 impl MetricsExporter {

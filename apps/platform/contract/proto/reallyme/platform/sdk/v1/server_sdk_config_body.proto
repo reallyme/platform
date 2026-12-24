@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_body"
+  implementations: {
+    owner: "RequestBodyLimitBytes"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_usize"
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "BodyLimitConfig"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "request_body_limit"
+        rust_type: "RequestBodyLimitBytes"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "request_body_limit"
+      receiver: "&self"
+      result: "RequestBodyLimitBytes"
+    }
+  }
+  records: {
+    name: "RequestBodyLimitBytes"
+    metadata: {
+      docs: "Validated request body limit."
+      docs: ""
+      docs: "Requires a limit greater than zero. Hosts must choose an appropriate upper"
+      docs: "bound for each service or endpoint; this type imposes no shared maximum"
+      docs: "because acceptable body sizes depend on the workload."
+      docs: ""
+      docs: "# Examples"
+      docs: ""
+      docs: "```rust"
+      docs: "use reallyme_server_kit::config::{BodyLimitConfig, RequestBodyLimitBytes};"
+      docs: ""
+      docs: "let body_limit = RequestBodyLimitBytes::new(1024 * 1024)?;"
+      docs: "let config = BodyLimitConfig::new(body_limit);"
+      docs: ""
+      docs: "assert_eq!(config.request_body_limit().as_usize(), 1024 * 1024);"
+      docs: "# Ok::<(), reallyme_server_kit::config::ConfigError>(())"
+      docs: "```"
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "NonZeroUsize"}
+  }
+  records: {
+    name: "BodyLimitConfig"
+    metadata: {
+      docs: "Shared request body limit configuration."
+      docs: ""
+      docs: "This type intentionally does not implement `Default`. Apps should"
+      docs: "either choose an explicit limit themselves or opt into the documented"
+      docs: "server-kit baseline via `DEFAULT_REQUEST_BODY_LIMIT_BYTES` during their own"
+      docs: "config loading path."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "request_body_limit"
+      rust_type: "RequestBodyLimitBytes"
+    }
+  }
+};

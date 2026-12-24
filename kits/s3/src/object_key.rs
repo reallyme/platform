@@ -5,9 +5,7 @@ use crate::{S3StorageError, S3StorageErrorReason};
 
 const MAX_OBJECT_KEY_BYTES: usize = 1_024;
 
-/// Validated S3 object key.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct S3ObjectKey(String);
+include!("generated/native/sdk_object_key.rs");
 
 impl S3ObjectKey {
     /// Constructs a validated object key from caller-controlled input.

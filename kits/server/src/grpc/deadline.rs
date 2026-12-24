@@ -11,15 +11,7 @@ use super::error::{
     GrpcDeadlineConfigField, GrpcDeadlineError, GrpcDeadlineErrorReason, GrpcDeadlineMetadataField,
 };
 
-/// Standard gRPC timeout metadata key.
-pub const GRPC_TIMEOUT_METADATA_KEY: &str = "grpc-timeout";
-
-/// Validated gRPC timeout used for caller deadlines and server-side maximums.
-///
-/// This type intentionally rejects zero values so services fail closed rather
-/// than accidentally running unbounded requests.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct GrpcTimeout(Duration);
+include!("../generated/native/sdk_grpc_deadline.rs");
 
 impl GrpcTimeout {
     /// Creates a validated gRPC timeout.

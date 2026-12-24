@@ -5,9 +5,7 @@ use super::error::{AuthzError, PermissionValidationErrorReason};
 
 const MAXIMUM_PERMISSION_NAME_LENGTH: usize = 128;
 
-/// Strongly typed permission name.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct PermissionName(String);
+include!("../generated/native/sdk_authz_permission.rs");
 
 impl PermissionName {
     /// Constructs a validated permission name.
@@ -39,22 +37,6 @@ impl PermissionName {
     pub fn as_str(&self) -> &str {
         self.0.as_str()
     }
-}
-
-/// Permission descriptor trait.
-///
-/// Service or domain crates should define their own permission enums or
-/// newtypes and implement this trait rather than passing raw strings through
-/// authorization boundaries.
-pub trait Permission: Send + Sync {
-    /// Returns the stable permission name.
-    fn permission_name(&self) -> &PermissionName;
-}
-
-/// Simple named permission helper for callers that do not need a richer type.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NamedPermission {
-    permission_name: PermissionName,
 }
 
 impl NamedPermission {

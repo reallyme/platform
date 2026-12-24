@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_env"
+  traits: {
+    name: "EnvironmentProvider"
+    metadata: {
+      docs: "Abstraction over a source of environment values."
+      docs: ""
+      docs: "Service-specific configuration types own their variable names and loading"
+      docs: "policy. This trait allows them to remain testable without coupling unit"
+      docs: "tests to process-global environment mutation."
+      docs: ""
+      docs: "This is a startup-time configuration boundary, not a runtime shared-state"
+      docs: "service trait. It intentionally does not require `Send + Sync`; callers that"
+      docs: "need to share an environment provider can wrap a concrete provider in their"
+      docs: "own startup code without widening the server-kit API."
+    }
+    operations: {
+      name: "get"
+      metadata: {docs: "Returns the raw environment value if present."}
+      receiver: "&self"
+      parameters: {
+        name: "name"
+        rust_type: "EnvVarName"
+      }
+      result: "Result<Option<String>, ConfigError>"
+    }
+  }
+  traits: {
+    name: "FromEnvironment"
+    metadata: {
+      docs: "Implemented by app-specific configuration types that load themselves"
+      docs: "from an environment provider."
+      docs: ""
+      docs: "Implementations are expected to map parse and validation failures into"
+      docs: "documented `ConfigError` variants without echoing raw environment values."
+      docs: "This keeps the public error surface stable and safe for startup logs while"
+      docs: "still allowing services to classify failures with typed reasons."
+    }
+    bounds: "Sized"
+    operations: {
+      name: "from_environment"
+      metadata: {docs: "Constructs the configuration object from the provided environment source."}
+      generics: "< E>"
+      constraints: "E: EnvironmentProvider"
+      parameters: {
+        name: "environment"
+        rust_type: "&E"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+  }
+  traits: {
+    name: "ValidateConfig"
+    metadata: {
+      docs: "Implemented by configuration types that perform explicit post-load"
+      docs: "validation or cross-field checks."
+    }
+    bounds: "Sized"
+    operations: {
+      name: "validate"
+      metadata: {docs: "Validates the configuration and returns the validated value."}
+      receiver: "self"
+      result: "Result<Self, ConfigError>"
+    }
+  }
+  records: {
+    name: "ProcessEnvironment"
+    metadata: {
+      docs: "Real process environment provider."
+      derives: "Debug"
+      derives: "Default"
+      derives: "Clone"
+      derives: "Copy"
+    }
+  }
+};

@@ -7,28 +7,7 @@ use std::{num::NonZeroU32, time::Duration};
 pub(super) const MAX_GRPC_TIMEOUT: Duration = Duration::from_secs(359_999_996_400);
 const MAX_WIRE_BYTES: usize = 9;
 
-/// Why a timeout configuration or metadata value was invalid.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GrpcDeadlineErrorReason {
-    /// The timeout must be greater than zero.
-    MustBeGreaterThanZero,
-    /// The metadata field is empty.
-    Empty,
-    /// The metadata field is not valid visible ASCII.
-    InvalidAscii,
-    /// The metadata field did not contain a numeric value.
-    MissingValue,
-    /// The numeric portion could not be parsed.
-    InvalidInteger,
-    /// The metadata unit suffix is not supported by gRPC.
-    InvalidUnit,
-    /// The numeric portion exceeded the supported eight-digit format.
-    TooManyDigits,
-    /// The value overflowed the supported duration range.
-    Overflow,
-    /// More than one timeout was supplied for the call.
-    DuplicateTimeout,
-}
+include!("../generated/native/sdk_grpc_deadline_wire.rs");
 
 pub(super) fn parse_grpc_timeout_value(value: &[u8]) -> Result<Duration, GrpcDeadlineErrorReason> {
     let (digits, unit) = parse_timeout_shape(value)?;

@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/app_configuration.proto",
+  "root": "kits/app/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/app/src/auth/capability.rs",
+      "declaration": "impl AppCapabilityName { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppCapabilityName, AppKitError> { AppCapabilityName::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/auth/permission.rs",
+      "declaration": "impl AppPermissionName { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppPermissionName, AppKitError> { AppPermissionName::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/cookies.rs",
+      "declaration": "impl AppCookieDomain { pub fn new(value: impl Into<String>) -> Result<Self, AppConfigDocumentError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppCookieDomain, AppConfigDocumentError> { AppCookieDomain::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/service_endpoint.rs",
+      "declaration": "impl AppServiceEndpointUrl { pub fn new(value: impl Into<String>) -> Result<Self, AppConfigDocumentError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppServiceEndpointUrl, AppConfigDocumentError> { AppServiceEndpointUrl::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/url.rs",
+      "declaration": "impl AppBaseUrl { pub fn new(value: impl Into<String>) -> Result<Self, AppConfigDocumentError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppBaseUrl, AppConfigDocumentError> { AppBaseUrl::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/url.rs",
+      "declaration": "impl AppDownstreamBaseUrl { pub fn new(value: impl Into<String>) -> Result<Self, AppConfigDocumentError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppDownstreamBaseUrl, AppConfigDocumentError> { AppDownstreamBaseUrl::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/contract/name.rs",
+      "declaration": "impl AppContractName { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppContractName, AppKitError> { AppContractName::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/error/contract.rs",
+      "declaration": "impl AppErrorCode { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppErrorCode, AppKitError> { AppErrorCode::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/lifecycle/name.rs",
+      "declaration": "impl AppLifecycleName { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppLifecycleName, AppKitError> { AppLifecycleName::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/metadata/app_name.rs",
+      "declaration": "impl AppName { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppName, AppKitError> { AppName::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/metadata/app_version.rs",
+      "declaration": "impl AppVersion { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppVersion, AppKitError> { AppVersion::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/metrics/metric_name.rs",
+      "declaration": "impl AppMetricName { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppMetricName, AppKitError> { AppMetricName::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/metrics/namespace.rs",
+      "declaration": "impl AppMetricNamespace { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppMetricNamespace, AppKitError> { AppMetricNamespace::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/ports/port_name.rs",
+      "declaration": "impl AppPortName { pub fn new(value: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(value: impl Into<String>) -> Result<AppPortName, AppKitError> { AppPortName::new(value) }\n"
+    },
+    {
+      "source": "kits/app/src/config/source.rs",
+      "declaration": "impl AppConfigSource { pub fn new(format: AppConfigFormat, name: impl Into<String>) -> Result<Self, AppKitError> {} }",
+      "guard": "",
+      "probe": "fn verify(format: AppConfigFormat, name: impl Into<String>) -> Result<AppConfigSource, AppKitError> { AppConfigSource::new(format, name) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/downstream.rs",
+      "declaration": "impl AppDownstreamConfig { pub fn endpoint(&self, name: &AppPortName) -> Option<&AppDownstreamEndpointConfig> {} }",
+      "guard": "",
+      "probe": "fn verify<'borrow>(receiver: &'borrow AppDownstreamConfig, name: &AppPortName) -> Option<&'borrow AppDownstreamEndpointConfig> { AppDownstreamConfig::endpoint(receiver, name) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/downstream.rs",
+      "declaration": "impl AppDownstreamConfig { pub fn resolve_with_endpoint_resolver(&self, endpoint_resolver: &dyn AppServiceEndpointResolver) -> Result<Self, AppServiceEndpointResolutionError> {} }",
+      "guard": "",
+      "probe": "fn verify(receiver: &AppDownstreamConfig, endpoint_resolver: &dyn AppServiceEndpointResolver) -> Result<AppDownstreamConfig, AppServiceEndpointResolutionError> { AppDownstreamConfig::resolve_with_endpoint_resolver(receiver, endpoint_resolver) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/downstream.rs",
+      "declaration": "impl AppDownstreamEndpointConfig { pub fn resolve_with_endpoint_resolver(&self, endpoint_resolver: &dyn AppServiceEndpointResolver) -> Result<Self, AppServiceEndpointResolutionError> {} }",
+      "guard": "",
+      "probe": "fn verify(receiver: &AppDownstreamEndpointConfig, endpoint_resolver: &dyn AppServiceEndpointResolver) -> Result<AppDownstreamEndpointConfig, AppServiceEndpointResolutionError> { AppDownstreamEndpointConfig::resolve_with_endpoint_resolver(receiver, endpoint_resolver) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/model.rs",
+      "declaration": "impl<TCustom> AppJsoncConfigDocument<TCustom> { pub fn from_jsonc_str(value: &str) -> Result<Self, AppConfigDocumentError> where TCustom: DeserializeOwned, {} }",
+      "guard": "",
+      "probe": "use ::serde::de::DeserializeOwned;\nfn verify<TCustom>(value: &str) -> Result<AppJsoncConfigDocument<TCustom>, AppConfigDocumentError> where TCustom: DeserializeOwned, { AppJsoncConfigDocument::from_jsonc_str(value) }\n"
+    },
+    {
+      "source": "kits/app/src/config/document/model.rs",
+      "declaration": "pub fn parse_app_jsonc_config_document<TCustom>(value: &str) -> Result<AppJsoncConfigDocument<TCustom>, AppConfigDocumentError> where TCustom: DeserializeOwned, {}",
+      "guard": "",
+      "probe": "use ::serde::de::DeserializeOwned;\nfn verify<TCustom>(value: &str) -> Result<AppJsoncConfigDocument<TCustom>, AppConfigDocumentError> where TCustom: DeserializeOwned, { parse_app_jsonc_config_document(value) }\n"
+    }
+  ]
+}

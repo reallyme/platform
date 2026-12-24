@@ -1,22 +1,7 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/** Positive whole milliseconds, each bounded to one day. */
-export interface McpEventStreamLimits {
-  /** Absolute response lifetime. Defaults to ten minutes. */
-  readonly lifetimeMs: number;
-  /** Maximum wait for bytes while the reader has demand. Defaults to two minutes. */
-  readonly idleMs: number;
-  /** Maximum time without downstream demand. Defaults to thirty seconds. */
-  readonly stallMs: number;
-}
-
-const defaults: McpEventStreamLimits = Object.freeze({
-  lifetimeMs: 600_000,
-  idleMs: 120_000,
-  stallMs: 30_000,
-});
-const maximumMs = 86_400_000;
+import { defaults, type McpEventStreamLimits, maximumMs } from './src/generated/worker_api.ts';
 
 export function streamLimits(
   configured: McpEventStreamLimits = defaults,

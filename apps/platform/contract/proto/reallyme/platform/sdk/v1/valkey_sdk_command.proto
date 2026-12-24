@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "valkey/sdk_command"
+  records: {
+    name: "ValkeyCommand"
+    metadata: {docs: "A command constructed with an app-owned, compile-time command name."}
+    fields: {
+      name: "inner"
+      rust_type: "Cmd"
+    }
+  }
+  records: {
+    name: "ValkeyPipeline"
+    metadata: {docs: "A pipeline containing only commands constructed through [`valkey_command`]."}
+    fields: {
+      name: "inner"
+      rust_type: "Pipeline"
+    }
+  }
+  implementations: {
+    owner: "ValkeyCommand"
+    operations: {
+      name: "arg"
+      metadata: {docs: "Appends an encoded argument without changing the selected command."}
+      generics: "<T: ToRedisArgs>"
+      receiver: "&mut self"
+      parameters: {
+        name: "value"
+        rust_type: "T"
+      }
+      result: "&mut Self"
+    }
+  }
+  implementations: {
+    owner: "ValkeyPipeline"
+    operations: {
+      name: "add_command"
+      metadata: {docs: "Appends a fully constructed command."}
+      receiver: "&mut self"
+      parameters: {
+        name: "command"
+        rust_type: "ValkeyCommand"
+      }
+      result: "&mut Self"
+    }
+    operations: {
+      name: "atomic"
+      metadata: {docs: "Runs the pipeline atomically as one transaction."}
+      receiver: "&mut self"
+      result: "&mut Self"
+    }
+  }
+  functions: {
+    name: "valkey_command"
+    metadata: {
+      docs: "Starts a command with a compile-time command name."
+      docs: ""
+      docs: "Restricting the name to a static string ensures external input cannot select"
+      docs: "administrative commands. Applications should add untrusted values only as"
+      docs: "encoded arguments and namespace every application-owned key with"
+      docs: "[`crate::ValkeyConnector::namespaced_key`]."
+    }
+    parameters: {
+      name: "name"
+      rust_type: "&'static str"
+    }
+    result: "ValkeyCommand"
+  }
+  functions: {
+    name: "valkey_pipeline"
+    metadata: {
+      docs: "Starts a non-atomic command pipeline."
+      docs: ""
+      docs: "Call [`ValkeyPipeline::atomic`] when all commands must execute as one Valkey"
+      docs: "transaction. Pipeline construction stays app-owned because only the app can"
+      docs: "define the operation's atomicity and idempotency requirements."
+    }
+    result: "ValkeyPipeline"
+  }
+};

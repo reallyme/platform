@@ -1,0 +1,238 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_app"
+  implementations: {
+    owner: "AppName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "AppHttpMountPath"
+    operations: {
+      name: "root"
+      result: "Self"
+    }
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "RuntimeAppHandle"
+    operations: {
+      name: "name"
+      receiver: "&self"
+      result: "&AppName"
+    }
+  }
+  implementations: {
+    owner: "RuntimeAppDependency"
+    operations: {
+      name: "from_handle"
+      parameters: {
+        name: "handle"
+        rust_type: "&RuntimeAppHandle"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "from_app_name"
+      parameters: {
+        name: "name"
+        rust_type: "AppName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "name"
+      receiver: "&self"
+      result: "&AppName"
+    }
+  }
+  implementations: {
+    owner: "RuntimeApp"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "name"
+        rust_type: "AppName"
+      }
+      parameters: {
+        name: "http_router"
+        rust_type: "Router"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "from_app_metadata"
+      parameters: {
+        name: "metadata"
+        rust_type: "&AppMetadata"
+      }
+      parameters: {
+        name: "http_router"
+        rust_type: "Router"
+      }
+      result: "Result<Self, StartupError>"
+    }
+    operations: {
+      name: "name"
+      receiver: "&self"
+      result: "&AppName"
+    }
+    operations: {
+      name: "handle"
+      receiver: "&self"
+      result: "RuntimeAppHandle"
+    }
+    operations: {
+      name: "with_http_mount"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppHttpMountPath"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_cors"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppCorsConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_dependency"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeAppDependency"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_startup_check"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeStartupCheck"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_background_task"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeBackgroundTask"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_critical_task"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeCriticalTask"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_cleanup_hook"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeCleanupHook"
+      }
+      result: "Self"
+    }
+  }
+  records: {
+    name: "AppName"
+    metadata: {
+      docs: "Validated name for a logical app hosted by a server runtime."
+      docs: ""
+      docs: "An app is a logical service unit inside one server process. App names flow"
+      docs: "into startup diagnostics and composition validation, so they use the same"
+      docs: "conservative DNS-label-style shape as server and task names."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "AppHttpMountPath"
+    metadata: {
+      docs: "Validated HTTP mount point for an app router."
+      docs: ""
+      docs: "Mount paths are server-composition concerns rather than app behavior. The"
+      docs: "root mount `/` merges the app router directly into the process router."
+      docs: "Non-root mounts are static absolute path prefixes such as `/api` or"
+      docs: "`/internal-admin`; query strings, fragments, whitespace, and wildcard-like"
+      docs: "patterns are rejected so route composition remains deterministic and"
+      docs: "reviewable."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "RuntimeAppHandle"
+    metadata: {
+      docs: "Opaque handle to a runtime app for typed dependency declarations."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "name"
+      rust_type: "AppName"
+    }
+  }
+  records: {
+    name: "RuntimeAppDependency"
+    metadata: {
+      docs: "Required dependency on another app hosted by the same runtime."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "name"
+      rust_type: "AppName"
+    }
+  }
+  implementations: {
+    owner: "RuntimeApp"
+    operations: {
+      name: "with_mcp_oauth"
+      receiver: "self"
+      parameters: {
+        name: "oauth"
+        rust_type: "crate::authn::mcp_oauth::McpOAuth"
+      }
+      result: "Self"
+      server_feature: SERVER_FEATURE_MCP_OAUTH
+    }
+  }
+};

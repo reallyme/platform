@@ -1,0 +1,225 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Native interfaces include references, lifetimes and opaque runtime handles.
+// File options keep these bindings separate from the serializable wire model.
+// Only type expressions belong here. Operations delegate to the owning kit.
+extend google.protobuf.FileOptions {
+  NativeModule native_module = 52781;
+}
+
+message NativeModule {
+  string target = 1;
+  repeated NativeRecord records = 2;
+  repeated NativeEnum enums = 3;
+  repeated NativeTrait traits = 4;
+  repeated NativeAlias aliases = 5;
+  repeated NativeImplementation implementations = 6;
+  repeated NativeOperation functions = 7;
+  repeated NativeConstant constants = 8;
+  repeated NativeKit kits = 9;
+  NativeJsonBinding json_binding = 10;
+  WorkerApi worker_api = 11;
+  repeated AppBinding app_bindings = 12;
+  repeated TransportExport transport_exports = 13;
+}
+
+// Preserve third-party type identity for consumers of the native transport APIs.
+enum TransportExport {
+  TRANSPORT_EXPORT_UNSPECIFIED = 0;
+  TRANSPORT_EXPORT_GRPC_HEALTH_SERVING_STATUS = 1;
+  TRANSPORT_EXPORT_GRPC_HEALTH_REPORTER = 2;
+  TRANSPORT_EXPORT_HEALTH_REPORTER = 3;
+  TRANSPORT_EXPORT_CLOSE_FRAME = 4;
+  TRANSPORT_EXPORT_WEB_SOCKET_MESSAGE = 5;
+  TRANSPORT_EXPORT_WEB_SOCKET = 6;
+  TRANSPORT_EXPORT_WEB_SOCKET_UPGRADE = 7;
+  TRANSPORT_EXPORT_WEB_SOCKET_CLOSE_CODE = 8;
+}
+
+// The contract owns the public signatures. The app supplies the operations
+// and its host dependencies, which cannot be linked into the contract crate.
+message AppBinding {
+  string name = 1;
+  oneof binding {
+    NativeOperation function = 2;
+    NativeRecord adapter = 3;
+  }
+  optional string constructor_doc = 4;
+}
+
+message WorkerApi {
+  string resource_metadata_path = 1;
+  repeated string rejection = 2;
+  repeated WorkerLimit stream_limits = 3;
+  uint32 max_stream_limit_ms = 4;
+  repeated WorkerCapability capabilities = 5;
+  repeated WorkerMethod operations = 6;
+}
+
+message WorkerLimit {
+  string name = 1;
+  uint32 default_ms = 2;
+  string description = 3;
+}
+
+message WorkerCapability {
+  string name = 1;
+  repeated WorkerMethod methods = 2;
+}
+
+message WorkerMethod {
+  string name = 1;
+  repeated WorkerParameter parameters = 2;
+  string result = 3;
+  bool optional = 4;
+  string description = 5;
+}
+
+message WorkerParameter {
+  string name = 1;
+  string type = 2;
+  bool optional = 3;
+}
+
+// Only these adapters accept caller-supplied JSON types. Each owns a
+// different bounded buffer and error classification.
+enum NativeJsonBinding {
+  NATIVE_JSON_BINDING_UNSPECIFIED = 0;
+  NATIVE_JSON_BINDING_TEST_REQUEST = 1;
+  NATIVE_JSON_BINDING_TEST_RESPONSE = 2;
+  NATIVE_JSON_BINDING_WORKER_RESPONSE = 3;
+  NATIVE_JSON_BINDING_APP_JSONC = 4;
+}
+
+message NativeKit {
+  string name = 1;
+  string documentation = 2;
+  optional string feature = 3;
+}
+
+message NativeMetadata {
+  repeated string docs = 1;
+  repeated string derives = 2;
+  optional string error = 3;
+  bool non_exhaustive = 4;
+  bool default_variant = 5;
+  bool must_use = 6;
+  bool validate_string = 7;
+  optional string js_name = 8;
+  optional string must_use_reason = 9;
+}
+
+message NativeRecord {
+  string name = 1;
+  NativeMetadata metadata = 2;
+  optional string generics = 3;
+  repeated string constraints = 4;
+  repeated NativeField fields = 5;
+  // Only plain generic containers may expose a direct field-move constructor.
+  PlainConstructor plain_constructor = 6;
+}
+
+message PlainConstructor {
+  optional bool constant = 1;
+  repeated string docs = 2;
+}
+
+message NativeField {
+  optional string name = 1;
+  string rust_type = 2;
+  oneof visibility {
+    bool exposed = 3;
+    bool crate_visible = 5;
+    bool parent_visible = 6;
+  }
+  NativeMetadata metadata = 4;
+}
+
+message NativeEnum {
+  string name = 1;
+  NativeMetadata metadata = 2;
+  optional string generics = 3;
+  repeated NativeRecord variants = 4;
+  bool crate_visible = 5;
+}
+
+message NativeTrait {
+  string name = 1;
+  NativeMetadata metadata = 2;
+  optional string bounds = 3;
+  repeated NativeOperation operations = 4;
+  optional string error_bounds = 5;
+}
+
+message NativeAlias {
+  string name = 1;
+  NativeMetadata metadata = 2;
+  optional string generics = 3;
+  string rust_type = 4;
+}
+
+message NativeImplementation {
+  string owner = 1;
+  optional string generics = 2;
+  repeated string constraints = 3;
+  repeated NativeOperation operations = 4;
+  repeated NativeConstant constants = 5;
+}
+
+message NativeConstant {
+  string name = 1;
+  NativeMetadata metadata = 2;
+  string rust_type = 3;
+  oneof value {
+    uint64 number = 4;
+    string text = 5;
+    string reference = 6;
+    uint64 newtype_value = 7;
+    uint64 duration_seconds = 8;
+    string header_name = 9;
+    string limit_source = 10;
+    bool flag = 11;
+  }
+}
+
+enum ServerFeature {
+  SERVER_FEATURE_UNSPECIFIED = 0;
+  SERVER_FEATURE_HTTP = 1;
+  SERVER_FEATURE_HTTP3 = 2;
+  SERVER_FEATURE_MTLS = 3;
+  SERVER_FEATURE_MCP_OAUTH = 4;
+  SERVER_FEATURE_TONIC_GRPC = 5;
+}
+
+message NativeOperation {
+  string name = 1;
+  NativeMetadata metadata = 2;
+  optional string generics = 3;
+  repeated string constraints = 4;
+  bool asynchronous = 5;
+  bool constant = 6;
+  optional string receiver = 7;
+  repeated NativeParameter parameters = 8;
+  optional string result = 9;
+  // Trivial projections need no second implementation in the adapter.
+  oneof projection {
+    string copy_field = 10;
+    string borrow_field = 11;
+    string set_field = 12;
+  }
+  optional ServerFeature server_feature = 13;
+}
+
+message NativeParameter {
+  string name = 1;
+  string rust_type = 2;
+  bool unknown_js_value = 3;
+  bool typesense_document = 4;
+}

@@ -6,44 +6,14 @@ use crate::typesense::{
     CollectionName, PageNumber, PageSize, SearchFields, SearchFilter, SearchProjectionFields,
     SearchQuery, SearchQueryWeights, SortBy, TypesenseError, TypesenseRequestReason,
 };
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::borrow::Cow;
 
-/// Search request parameters sent to Typesense.
-#[derive(Serialize)]
-pub struct SearchRequest<'a> {
-    q: &'a str,
-    query_by: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    filter_by: Option<Cow<'a, str>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    sort_by: Option<&'a str>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    use_cache: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cache_ttl: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    query_by_weights: Option<&'a str>,
-    prefix: bool,
-    page: u32,
-    per_page: u8,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    include_fields: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    exclude_fields: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    highlight_fields: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    num_typos: Option<u8>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    drop_tokens_threshold: Option<f32>,
-}
+include!("../../generated/search.rs");
+
+include!("../../generated/native/sdk_typesense_client_search.rs");
 
 impl<'a> SearchRequest<'a> {
-    /// Creates a search-as-you-type request.
-    #[must_use]
-    pub fn search_as_you_type(
+    fn search_as_you_type_impl(
         query: &'a SearchQuery,
         query_by: &'a SearchFields,
         page_size: PageSize,
@@ -69,9 +39,7 @@ impl<'a> SearchRequest<'a> {
         }
     }
 
-    /// Creates a search request using exact query matching.
-    #[must_use]
-    pub fn search_exact_match(
+    fn search_exact_match_impl(
         query: &'a SearchQuery,
         query_by: &'a SearchFields,
         page_size: PageSize,
@@ -83,130 +51,59 @@ impl<'a> SearchRequest<'a> {
         request
     }
 
-    /// Enables or disables Typesense response cache usage.
-    #[must_use]
-    pub fn with_cache(mut self, use_cache: bool) -> Self {
-        self.use_cache = use_cache;
-        self
-    }
-
-    /// Sets the requested page.
-    #[must_use]
-    pub fn with_page(mut self, page: PageNumber) -> Self {
+    fn with_page_impl(mut self, page: PageNumber) -> Self {
         self.page = page.get();
         self
     }
 
-    /// Sets cache TTL in seconds.
-    #[must_use]
-    pub fn with_cache_ttl(mut self, cache_ttl: u32) -> Self {
+    fn with_cache_ttl_impl(mut self, cache_ttl: u32) -> Self {
         self.cache_ttl = Some(cache_ttl);
         self
     }
 
-    /// Enables or disables prefix matching.
-    #[must_use]
-    pub fn with_prefix(mut self, prefix: bool) -> Self {
-        self.prefix = prefix;
-        self
-    }
-
-    /// Sets per-field query weighting.
-    #[must_use]
-    pub fn with_query_by_weights(mut self, query_by_weights: &'a SearchQueryWeights) -> Self {
+    fn with_query_by_weights_impl(mut self, query_by_weights: &'a SearchQueryWeights) -> Self {
         self.query_by_weights = Some(query_by_weights.as_str());
         self
     }
 
-    /// Limits fields returned in the payload.
-    ///
-    /// Use [Self::with_include_projection] for larger field lists.
-    #[must_use]
-    pub fn with_include_fields(mut self, include_fields: &'a SearchFields) -> Self {
+    fn with_include_fields_impl(mut self, include_fields: &'a SearchFields) -> Self {
         self.include_fields = Some(include_fields.to_query_by_parameter());
         self
     }
 
-    /// Excludes fields from the payload.
-    ///
-    /// Use [Self::with_exclude_projection] for larger field lists.
-    #[must_use]
-    pub fn with_exclude_fields(mut self, exclude_fields: &'a SearchFields) -> Self {
+    fn with_exclude_fields_impl(mut self, exclude_fields: &'a SearchFields) -> Self {
         self.exclude_fields = Some(exclude_fields.to_query_by_parameter());
         self
     }
 
-    /// Includes only the document fields named in the [projection](SearchProjectionFields).
-    #[must_use]
-    pub fn with_include_projection(mut self, fields: &'a SearchProjectionFields) -> Self {
+    fn with_include_projection_impl(mut self, fields: &'a SearchProjectionFields) -> Self {
         self.include_fields = Some(fields.as_str());
         self
     }
 
-    /// Excludes the document fields named in the [projection](SearchProjectionFields).
-    #[must_use]
-    pub fn with_exclude_projection(mut self, fields: &'a SearchProjectionFields) -> Self {
+    fn with_exclude_projection_impl(mut self, fields: &'a SearchProjectionFields) -> Self {
         self.exclude_fields = Some(fields.as_str());
         self
     }
 
-    /// Explicitly sets highlighted fields.
-    #[must_use]
-    pub fn with_highlight_fields(mut self, highlight_fields: &'a SearchFields) -> Self {
+    fn with_highlight_fields_impl(mut self, highlight_fields: &'a SearchFields) -> Self {
         self.highlight_fields = Some(highlight_fields.to_query_by_parameter());
         self
     }
 
-    /// Sets typos threshold.
-    #[must_use]
-    pub fn with_num_typos(mut self, num_typos: u8) -> Self {
+    fn with_num_typos_impl(mut self, num_typos: u8) -> Self {
         self.num_typos = Some(num_typos);
         self
     }
 
-    /// Sets drop-tokens threshold.
-    #[must_use]
-    pub fn with_drop_tokens_threshold(mut self, drop_tokens_threshold: f32) -> Self {
+    fn with_drop_tokens_threshold_impl(mut self, drop_tokens_threshold: f32) -> Self {
         self.drop_tokens_threshold = Some(drop_tokens_threshold);
         self
     }
 }
 
-/// One search request item inside a merged multi-search payload.
-#[derive(Serialize)]
-pub struct MultiSearchRequestItem<'a> {
-    collection: &'a str,
-    q: &'a str,
-    query_by: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    filter_by: Option<Cow<'a, str>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    sort_by: Option<&'a str>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    use_cache: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cache_ttl: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    query_by_weights: Option<&'a str>,
-    prefix: bool,
-    page: u32,
-    per_page: u8,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    include_fields: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    exclude_fields: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    highlight_fields: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    num_typos: Option<u8>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    drop_tokens_threshold: Option<f32>,
-}
-
 impl<'a> MultiSearchRequestItem<'a> {
-    /// Creates one merged query.
-    #[must_use]
-    pub fn new(
+    fn new_impl(
         collection: &'a CollectionName,
         q: &'a SearchQuery,
         query_by: &'a SearchFields,
@@ -235,9 +132,7 @@ impl<'a> MultiSearchRequestItem<'a> {
         }
     }
 
-    /// Converts a standard request into a merge-search request item.
-    #[must_use]
-    pub fn from_request(collection: &'a CollectionName, request: &'a SearchRequest<'a>) -> Self {
+    fn from_request_impl(collection: &'a CollectionName, request: &'a SearchRequest<'a>) -> Self {
         Self {
             collection: collection.as_str(),
             q: request.q,
@@ -259,18 +154,8 @@ impl<'a> MultiSearchRequestItem<'a> {
     }
 }
 
-/// Typesense multi-search request payload.
-#[derive(Serialize)]
-pub struct MultiSearchRequest<'a> {
-    searches: Vec<MultiSearchRequestItem<'a>>,
-}
-
 impl<'a> MultiSearchRequest<'a> {
-    /// Maximum number of searches in a single request.
-    pub const MAX_SEARCHES: usize = 16;
-
-    /// Creates a multi-search payload.
-    pub fn new(searches: Vec<MultiSearchRequestItem<'a>>) -> TypesenseResult<Self> {
+    fn new_impl(searches: Vec<MultiSearchRequestItem<'a>>) -> TypesenseResult<Self> {
         if searches.is_empty() {
             return Err(TypesenseError::InvalidRequest {
                 reason: TypesenseRequestReason::EmptyMultiSearch,
@@ -283,20 +168,6 @@ impl<'a> MultiSearchRequest<'a> {
         }
         Ok(Self { searches })
     }
-
-    /// Returns the list of queries.
-    #[must_use]
-    pub fn searches(&self) -> &[MultiSearchRequestItem<'a>] {
-        &self.searches
-    }
-}
-
-/// One multi-search result container.
-#[derive(Deserialize)]
-pub struct MultiSearchResponse {
-    /// Search payloads in request order.
-    #[serde(default)]
-    pub results: Vec<MultiSearchResult>,
 }
 
 impl MultiSearchResponse {
@@ -333,79 +204,6 @@ impl MultiSearchResponse {
         }
         Ok(self)
     }
-}
-
-/// A request bucket returned from multi-search.
-#[derive(Deserialize)]
-pub struct MultiSearchResult {
-    /// Matched hits for a sub-search request.
-    #[serde(default)]
-    pub hits: Vec<MultiSearchHit>,
-    /// Number of matches found by Typesense before paging.
-    #[serde(default)]
-    pub found: u64,
-    /// Current one-based result page.
-    #[serde(default)]
-    pub page: u32,
-    /// Per-search HTTP-style failure code returned by Typesense.
-    #[serde(default)]
-    pub code: Option<u16>,
-    #[serde(
-        rename = "error",
-        default,
-        deserialize_with = "error_field_was_present"
-    )]
-    error_present: bool,
-}
-
-fn error_field_was_present<'de, D>(deserializer: D) -> Result<bool, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let _ = serde::de::IgnoredAny::deserialize(deserializer)?;
-    Ok(true)
-}
-
-/// A search hit from multi-search.
-#[derive(Deserialize)]
-pub struct MultiSearchHit {
-    /// Raw search document payload.
-    pub document: Value,
-    /// Opaque Typesense text-match score used only for relative ordering.
-    #[serde(default)]
-    pub text_match: Option<u64>,
-}
-
-/// Typesense search response.
-#[derive(Deserialize)]
-#[serde(bound(deserialize = "T: Deserialize<'de>"))]
-pub struct SearchResults<T> {
-    /// Matching hits.
-    #[serde(default)]
-    pub hits: Vec<SearchResultHit<T>>,
-    /// Number of matches found by Typesense before paging.
-    #[serde(default)]
-    pub found: u64,
-    /// Number of documents considered by the query engine.
-    #[serde(default)]
-    pub out_of: u64,
-    /// Current page returned by Typesense.
-    #[serde(default)]
-    pub page: u32,
-    /// Search latency in milliseconds as reported by Typesense.
-    #[serde(default)]
-    pub search_time_ms: u64,
-    /// Optional facet counts returned by Typesense.
-    #[serde(default)]
-    pub facet_counts: Option<Vec<Value>>,
-}
-
-/// One Typesense search hit.
-#[derive(Deserialize)]
-#[serde(bound(deserialize = "T: Deserialize<'de>"))]
-pub struct SearchResultHit<T> {
-    /// Document payload.
-    pub document: T,
 }
 
 #[cfg(test)]

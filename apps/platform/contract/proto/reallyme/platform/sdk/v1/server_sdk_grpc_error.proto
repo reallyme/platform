@@ -1,0 +1,191 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_error"
+  enums: {
+    name: "GrpcMetadataField"
+    metadata: {
+      docs: "gRPC metadata fields controlled by the server kit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "RequestId"
+      metadata: {docs: "The propagated request identifier."}
+    }
+    variants: {
+      name: "TraceId"
+      metadata: {docs: "The propagated trace identifier."}
+    }
+  }
+  enums: {
+    name: "GrpcMetadataErrorReason"
+    metadata: {
+      docs: "Why gRPC metadata could not be validated or emitted safely."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidAscii"
+      metadata: {docs: "The metadata value is not valid visible ASCII."}
+    }
+    variants: {
+      name: "InvalidUuid"
+      metadata: {docs: "The metadata value is not a valid UUID."}
+    }
+    variants: {
+      name: "InvalidMetadataValue"
+      metadata: {docs: "The metadata value could not be emitted as gRPC metadata."}
+    }
+  }
+  enums: {
+    name: "GrpcMetadataError"
+    metadata: {
+      docs: "Typed failures for gRPC metadata handling."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidMetadata"
+      metadata: {
+        docs: "The metadata field was invalid."
+        error: "grpc metadata field is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "GrpcMetadataField"
+        metadata: {docs: "The invalid field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "GrpcMetadataErrorReason"
+        metadata: {docs: "Why the field was invalid."}
+      }
+    }
+  }
+  enums: {
+    name: "GrpcDeadlineConfigField"
+    metadata: {
+      docs: "Timeout configuration fields controlled by the server kit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MaximumTimeout"
+      metadata: {docs: "The maximum timeout applied by the server."}
+    }
+  }
+  enums: {
+    name: "GrpcDeadlineMetadataField"
+    metadata: {
+      docs: "Timeout-related metadata fields controlled by the gRPC protocol."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "GrpcTimeout"
+      metadata: {docs: "The `grpc-timeout` metadata field."}
+    }
+  }
+  enums: {
+    name: "GrpcDeadlineError"
+    metadata: {
+      docs: "Typed deadline and timeout failures."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidTimeoutConfiguration"
+      metadata: {
+        docs: "The configured server-side timeout was invalid."
+        error: "grpc timeout configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "GrpcDeadlineConfigField"
+        metadata: {docs: "The invalid configuration field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "GrpcDeadlineErrorReason"
+        metadata: {docs: "Why the field was invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidTimeoutMetadata"
+      metadata: {
+        docs: "The inbound `grpc-timeout` metadata was invalid."
+        error: "grpc timeout metadata is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "GrpcDeadlineMetadataField"
+        metadata: {docs: "The invalid metadata field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "GrpcDeadlineErrorReason"
+        metadata: {docs: "Why the field was invalid."}
+      }
+    }
+    variants: {
+      name: "DeadlineExceeded"
+      metadata: {
+        docs: "The request exceeded its effective deadline."
+        error: "grpc request deadline was exceeded"
+      }
+    }
+  }
+  enums: {
+    name: "GrpcReflectionError"
+    metadata: {
+      docs: "Typed reflection-toggle failures."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ReflectionNotAllowedInEnvironment"
+      metadata: {
+        docs: "Reflection was requested in an environment where the selected mode does"
+        docs: "not permit it."
+        error: "grpc reflection is not enabled for this environment"
+      }
+      fields: {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+        metadata: {docs: "The environment in which reflection was requested."}
+      }
+    }
+  }
+};

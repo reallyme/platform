@@ -1,0 +1,307 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_filter"
+  records: {
+    name: "TextFilterValue"
+    metadata: {
+      docs: "Validated string literal for filter expressions."
+      derives: "Clone"
+    }
+    fields: {rust_type: "Zeroizing<String>"}
+  }
+  records: {
+    name: "FiniteFilterFloat"
+    metadata: {
+      docs: "Finite floating-point value allowed in a filter expression."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+    }
+    fields: {rust_type: "f64"}
+  }
+  records: {
+    name: "SearchFilter"
+    metadata: {
+      docs: "Prevalidated Typesense filter expression."
+      derives: "Clone"
+    }
+    fields: {
+      name: "expression"
+      rust_type: "SearchFilterExpression"
+    }
+    fields: {
+      name: "filter_by_parameter"
+      rust_type: "OnceLock<Zeroizing<String>>"
+    }
+    fields: {
+      name: "depth"
+      rust_type: "u8"
+    }
+    fields: {
+      name: "nodes"
+      rust_type: "u16"
+    }
+  }
+  implementations: {
+    owner: "TextFilterValue"
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses a string value for use in a Typesense filter."}
+      parameters: {
+        name: "raw"
+        rust_type: "impl Into<String>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+  }
+  implementations: {
+    owner: "FiniteFilterFloat"
+    operations: {
+      name: "new"
+      metadata: {docs: "Rejects NaN and infinities before they reach the wire expression."}
+      parameters: {
+        name: "value"
+        rust_type: "f64"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "get"
+      metadata: {docs: "Returns the finite value."}
+      constant: true
+      receiver: "self"
+      result: "f64"
+      copy_field: "0"
+    }
+  }
+  implementations: {
+    owner: "SearchFilter"
+    operations: {
+      name: "to_filter_by_parameter"
+      metadata: {docs: "Returns the Typesense wire value."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "has_cached_filter_by_parameter"
+      metadata: {
+        docs: "Returns true when filter cache has already been emitted."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "SearchFilter"
+    constants: {
+      name: "MAX_TEXT_LIST_VALUES"
+      rust_type: "usize"
+      metadata: {docs: "Maximum number of literals in one exact text-list predicate."}
+      reference: "TextListClause::MAX_VALUES"
+    }
+    constants: {
+      name: "MAX_TEXT_LIST_BYTES"
+      rust_type: "usize"
+      metadata: {docs: "Maximum byte length of one exact text-list clause before transport encoding."}
+      reference: "TextListClause::MAX_BYTES"
+    }
+    operations: {
+      name: "exact"
+      metadata: {
+        docs: "Creates an exact-match filter clause from typed inputs."
+        must_use: true
+      }
+      parameters: {
+        name: "field"
+        rust_type: "SearchFieldName"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "FilterValue"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "not_exact"
+      metadata: {
+        docs: "Creates an exact inequality clause from typed inputs."
+        must_use: true
+      }
+      parameters: {
+        name: "field"
+        rust_type: "SearchFieldName"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "FilterValue"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "exact_text_in"
+      metadata: {
+        docs: "Matches any of the listed values with Typesense's exact string operator."
+        docs: ""
+        docs: "A non-empty list contributes one node to the Boolean expression. Use"
+        docs: "the multi-search JSON body for filters that exceed the GET query limit."
+        docs: ""
+        docs: "Typesense's list parser reinterprets surrounding ASCII spaces, a trailing"
+        docs: "wildcard or backslash, and fully double-quoted phrases. Such values return"
+        docs: "[TypesenseRequestReason::InvalidFilterValue]."
+      }
+      parameters: {
+        name: "field"
+        rust_type: "&SearchFieldName"
+      }
+      parameters: {
+        name: "values"
+        rust_type: "&[TextFilterValue]"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "exact_text_not_in"
+      metadata: {
+        docs: "Excludes documents matching any of the listed values exactly."
+        docs: ""
+        docs: "Uses the same literal and size checks as [Self::exact_text_in]."
+      }
+      parameters: {
+        name: "field"
+        rust_type: "&SearchFieldName"
+      }
+      parameters: {
+        name: "values"
+        rust_type: "&[TextFilterValue]"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "greater_than_or_equal"
+      metadata: {
+        docs: "Creates an inclusive lower bound for a signed integer field."
+        must_use: true
+      }
+      parameters: {
+        name: "field"
+        rust_type: "SearchFieldName"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "i64"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "less_than"
+      metadata: {
+        docs: "Creates an exclusive upper bound for a signed integer field."
+        must_use: true
+      }
+      parameters: {
+        name: "field"
+        rust_type: "SearchFieldName"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "i64"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "less_than_or_equal"
+      metadata: {
+        docs: "Creates an inclusive upper bound for a signed integer field."
+        must_use: true
+      }
+      parameters: {
+        name: "field"
+        rust_type: "SearchFieldName"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "i64"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "within_radius_meters"
+      metadata: {docs: "Creates a bounded geospatial radius clause."}
+      parameters: {
+        name: "field"
+        rust_type: "SearchFieldName"
+      }
+      parameters: {
+        name: "latitude"
+        rust_type: "f64"
+      }
+      parameters: {
+        name: "longitude"
+        rust_type: "f64"
+      }
+      parameters: {
+        name: "radius_meters"
+        rust_type: "u32"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "and"
+      metadata: {docs: "Combines two filters with `&&` under the depth and size bounds."}
+      receiver: "self"
+      parameters: {
+        name: "other"
+        rust_type: "Self"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "or"
+      metadata: {docs: "Combines two filters with `||` under the depth and size bounds."}
+      receiver: "self"
+      parameters: {
+        name: "other"
+        rust_type: "Self"
+      }
+      result: "TypesenseResult<Self>"
+    }
+  }
+  enums: {
+    name: "FilterValue"
+    metadata: {
+      docs: "Typed value for an exact-match filter clause."
+      derives: "Clone"
+      derives: "PartialEq"
+    }
+    variants: {
+      name: "Text"
+      metadata: {docs: "Exact string match."}
+      fields: {rust_type: "TextFilterValue"}
+    }
+    variants: {
+      name: "Bool"
+      metadata: {docs: "Boolean match."}
+      fields: {rust_type: "bool"}
+    }
+    variants: {
+      name: "Int64"
+      metadata: {docs: "64-bit integer match."}
+      fields: {rust_type: "i64"}
+    }
+    variants: {
+      name: "Float"
+      metadata: {docs: "64-bit floating point match."}
+      fields: {rust_type: "FiniteFilterFloat"}
+    }
+  }
+};

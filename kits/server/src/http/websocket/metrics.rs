@@ -13,18 +13,7 @@ const METRIC_NAME_CONNECTIONS_CLOSED_TOTAL: &str = "reallyme_websocket_connectio
 const METRIC_NAME_CONNECTION_ERRORS_TOTAL: &str = "reallyme_websocket_connection_errors_total";
 const METRIC_NAME_CONNECTION_TIMEOUTS_TOTAL: &str = "reallyme_websocket_connection_timeouts_total";
 
-/// Low-cardinality connection close outcome label.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WebSocketConnectionOutcomeLabel {
-    /// The peer closed the socket.
-    PeerClosed,
-    /// The server closed the socket intentionally.
-    ServerClosed,
-    /// The handler failed internally.
-    HandlerError,
-    /// The transport failed unexpectedly.
-    TransportError,
-}
+include!("../../generated/native/sdk_http_websocket_metrics.rs");
 
 impl WebSocketConnectionOutcomeLabel {
     /// Returns the stable label value.
@@ -36,15 +25,6 @@ impl WebSocketConnectionOutcomeLabel {
             Self::TransportError => "transport_error",
         }
     }
-}
-
-/// Low-cardinality connection error label.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WebSocketConnectionErrorLabel {
-    /// The user handler failed.
-    HandlerError,
-    /// The underlying socket transport failed.
-    TransportError,
 }
 
 impl WebSocketConnectionErrorLabel {

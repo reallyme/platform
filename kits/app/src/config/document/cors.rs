@@ -5,11 +5,7 @@ use super::error::AppConfigDocumentError;
 use super::raw::RawCorsConfig;
 use super::url::AppBaseUrl;
 
-/// Standard app CORS config.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppCorsConfig {
-    allowed_origins: Vec<AppBaseUrl>,
-}
+include!("../../generated/native/sdk_config_document_cors.rs");
 
 impl AppCorsConfig {
     /// Returns allowed CORS origins.

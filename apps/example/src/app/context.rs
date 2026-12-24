@@ -1,39 +1,16 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_app_kit::{StandardAppContext, StandardAppCore, StandardAppState};
-
-use crate::ports::ExamplePorts;
-
-use super::{ExampleAppConfig, ExampleAppConfigDocument};
-
-/// Host-neutral example app state.
-pub type ExampleAppState = StandardAppState<ExampleAppConfig>;
-
-/// Host-neutral example app core.
-pub type ExampleAppCore = StandardAppCore<ExampleAppState>;
-
-/// Shared app context used by all example app transport adapters.
-pub type ExampleAppContext = StandardAppContext<ExampleAppCore, ExamplePorts>;
-
-/// Constructs app context from validated app config and typed ports.
-pub fn new_context(config: ExampleAppConfig, ports: ExamplePorts) -> ExampleAppContext {
-    ExampleAppContext::new(ExampleAppCore::new(ExampleAppState::new(config)), ports)
-}
-
-/// Constructs a local test context with no downstream dependencies.
 #[cfg(feature = "testing")]
-pub fn for_tests_only_local_context() -> ExampleAppContext {
-    new_context(ExampleAppConfig::new(true), ExamplePorts::unconfigured())
-}
+use reallyme_example_contract::{ExampleAppConfig, ExamplePorts};
+pub use reallyme_example_contract::{
+    ExampleAppContext, ExampleAppCore, ExampleAppState, context_from_config_document, new_context,
+};
 
-/// Constructs context from a validated standard app JSONC config document.
-pub fn context_from_config_document(
-    document: &ExampleAppConfigDocument,
-    ports: ExamplePorts,
-) -> ExampleAppContext {
-    new_context(
-        ExampleAppConfig::new(document.custom().hello_enabled()),
-        ports,
-    )
+#[cfg(feature = "testing")]
+reallyme_example_contract::bind_example_api!(for_tests_only_local_context);
+
+#[cfg(feature = "testing")]
+fn for_tests_only_local_context_impl() -> ExampleAppContext {
+    new_context(ExampleAppConfig::new(true), ExamplePorts::unconfigured())
 }

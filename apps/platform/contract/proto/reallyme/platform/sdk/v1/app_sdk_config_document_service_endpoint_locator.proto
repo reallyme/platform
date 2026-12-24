@@ -1,0 +1,149 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_config_document_service_endpoint_locator"
+  implementations: {
+    owner: "AppServiceLocator"
+    operations: {
+      name: "from_document"
+      parameters: {
+        name: "document"
+        rust_type: "AppServiceLocatorDocument"
+      }
+      result: "Result<Self, AppConfigDocumentError>"
+    }
+    operations: {
+      name: "provider"
+      constant: true
+      receiver: "&self"
+      result: "AppServiceLocatorProvider"
+    }
+    operations: {
+      name: "tailscale"
+      constant: true
+      receiver: "&self"
+      result: "Option<&TailscaleServiceLocator>"
+    }
+  }
+  implementations: {
+    owner: "AppServiceLocatorProvider"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "TailscaleServiceLocator"
+    operations: {
+      name: "service"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "tags"
+      receiver: "&self"
+      result: "&[String]"
+    }
+    operations: {
+      name: "port"
+      constant: true
+      receiver: "&self"
+      result: "Option<u16>"
+    }
+    operations: {
+      name: "scheme"
+      constant: true
+      receiver: "&self"
+      result: "Option<AppServiceEndpointScheme>"
+    }
+  }
+  implementations: {
+    owner: "AppServiceEndpointScheme"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  enums: {
+    name: "AppServiceLocator"
+    metadata: {
+      docs: "Validated service locator."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Tailscale"
+      metadata: {docs: "Tailscale service locator."}
+      fields: {rust_type: "TailscaleServiceLocator"}
+    }
+  }
+  enums: {
+    name: "AppServiceLocatorProvider"
+    metadata: {
+      docs: "Supported service-locator providers."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Tailscale"
+      metadata: {docs: "Tailscale Services MagicDNS."}
+    }
+  }
+  enums: {
+    name: "AppServiceEndpointScheme"
+    metadata: {
+      docs: "Supported URL schemes for Tailscale Service endpoints."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Https"
+      metadata: {docs: "HTTPS over the tailnet."}
+    }
+  }
+  records: {
+    name: "TailscaleServiceLocator"
+    metadata: {
+      docs: "Tailscale Service locator selector."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "service"
+      rust_type: "String"
+    }
+    fields: {
+      name: "tags"
+      rust_type: "Vec<String>"
+    }
+    fields: {
+      name: "port"
+      rust_type: "Option<u16>"
+    }
+    fields: {
+      name: "scheme"
+      rust_type: "Option<AppServiceEndpointScheme>"
+    }
+  }
+};

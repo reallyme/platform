@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_error_contract"
+  implementations: {
+    owner: "AppErrorCode"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "AppErrorContract"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "code"
+        rust_type: "AppErrorCode"
+      }
+      parameters: {
+        name: "category"
+        rust_type: "AppErrorCategory"
+      }
+      parameters: {
+        name: "retry"
+        rust_type: "AppErrorRetryDisposition"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "code"
+      constant: true
+      receiver: "&self"
+      result: "&AppErrorCode"
+    }
+    operations: {
+      name: "category"
+      constant: true
+      receiver: "&self"
+      result: "AppErrorCategory"
+    }
+    operations: {
+      name: "retry"
+      constant: true
+      receiver: "&self"
+      result: "AppErrorRetryDisposition"
+    }
+  }
+};

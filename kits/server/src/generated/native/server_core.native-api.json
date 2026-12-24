@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_core.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/acl_tags.rs",
+      "declaration": "impl AclTagSet { pub fn parse<'a>(values: impl IntoIterator<Item = &'a str>) -> Result<Self, AclTagError> {} }",
+      "guard": "",
+      "probe": "use crate::acl_tags::AclTagSet;\nuse crate::acl_tags::AclTagError;\nfn verify<'a>(values: impl IntoIterator<Item = &'a str>) -> Result<AclTagSet, AclTagError> { AclTagSet::parse(values) }\n"
+    },
+    {
+      "source": "kits/server/src/authn/credentials.rs",
+      "declaration": "impl BearerToken { pub fn new(value: impl Into<String>) -> Self {} }",
+      "guard": "",
+      "probe": "use crate::authn::BearerToken;\nfn verify(value: impl Into<String>) -> BearerToken { BearerToken::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/authn/credentials.rs",
+      "declaration": "impl ApiKey { pub fn new(value: impl Into<String>) -> Self {} }",
+      "guard": "",
+      "probe": "use crate::authn::ApiKey;\nfn verify(value: impl Into<String>) -> ApiKey { ApiKey::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/authn/credentials.rs",
+      "declaration": "impl ServiceToken { pub fn new(value: impl Into<String>) -> Self {} }",
+      "guard": "",
+      "probe": "use crate::authn::ServiceToken;\nfn verify(value: impl Into<String>) -> ServiceToken { ServiceToken::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/authn/mcp_oauth.rs",
+      "declaration": "pub struct McpOAuth {}",
+      "guard": "#[cfg(feature = \"mcp-oauth\")]",
+      "probe": "use crate::authn::mcp_oauth::McpOAuth;\nfn verify(value: McpOAuth) -> McpOAuth { value }\n"
+    },
+    {
+      "source": "kits/server/src/authn/principal.rs",
+      "declaration": "impl PrincipalId { pub fn new(value: impl Into<String>) -> Result<Self, AuthnError> {} }",
+      "guard": "",
+      "probe": "use crate::authn::PrincipalId;\nuse crate::authn::AuthnError;\nfn verify(value: impl Into<String>) -> Result<PrincipalId, AuthnError> { PrincipalId::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/authz/permission.rs",
+      "declaration": "impl PermissionName { pub fn new(value: impl Into<String>) -> Result<Self, AuthzError> {} }",
+      "guard": "",
+      "probe": "use crate::authz::PermissionName;\nuse crate::authz::AuthzError;\nfn verify(value: impl Into<String>) -> Result<PermissionName, AuthzError> { PermissionName::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/config/security.rs",
+      "declaration": "impl HostAuthority { pub fn new(value: impl Into<String>) -> Result<Self, ConfigError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::config::HostAuthority;\nuse crate::config::ConfigError;\nfn verify(value: impl Into<String>) -> Result<HostAuthority, ConfigError> { HostAuthority::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/config/env.rs",
+      "declaration": "pub fn load_from_environment<T, E>(environment: &E) -> Result<T, ConfigError> where T: FromEnvironment + ValidateConfig, E: EnvironmentProvider, {}",
+      "guard": "",
+      "probe": "use crate::config::EnvironmentProvider;\nuse crate::config::FromEnvironment;\nuse crate::config::ValidateConfig;\nuse crate::config::ConfigError;\nuse crate::config::load_from_environment;\nfn verify<T, E>(environment: &E) -> Result<T, ConfigError> where T: FromEnvironment + ValidateConfig, E: EnvironmentProvider, { load_from_environment(environment) }\n"
+    },
+    {
+      "source": "kits/server/src/config/env.rs",
+      "declaration": "pub fn load_env<T, E>(environment: &E) -> Result<T, ConfigError> where T: FromEnvironment + ValidateConfig, E: EnvironmentProvider, {}",
+      "guard": "",
+      "probe": "use crate::config::EnvironmentProvider;\nuse crate::config::FromEnvironment;\nuse crate::config::ValidateConfig;\nuse crate::config::ConfigError;\nuse crate::config::load_env;\nfn verify<T, E>(environment: &E) -> Result<T, ConfigError> where T: FromEnvironment + ValidateConfig, E: EnvironmentProvider, { load_env(environment) }\n"
+    },
+    {
+      "source": "kits/server/src/config/env.rs",
+      "declaration": "pub fn required_var<E>(environment: &E, name: EnvVarName) -> Result<String, ConfigError> where E: EnvironmentProvider, {}",
+      "guard": "",
+      "probe": "use crate::config::EnvironmentProvider;\nuse crate::config::ConfigError;\nuse crate::config::EnvVarName;\nuse crate::config::required_var;\nfn verify<E>(environment: &E, name: EnvVarName) -> Result<String, ConfigError> where E: EnvironmentProvider, { required_var(environment, name) }\n"
+    },
+    {
+      "source": "kits/server/src/config/env.rs",
+      "declaration": "pub fn optional_var<E>(environment: &E, name: EnvVarName) -> Result<Option<String>, ConfigError> where E: EnvironmentProvider, {}",
+      "guard": "",
+      "probe": "use crate::config::EnvironmentProvider;\nuse crate::config::ConfigError;\nuse crate::config::EnvVarName;\nuse crate::config::optional_var;\nfn verify<E>(environment: &E, name: EnvVarName) -> Result<Option<String>, ConfigError> where E: EnvironmentProvider, { optional_var(environment, name) }\n"
+    },
+    {
+      "source": "kits/server/src/config/env.rs",
+      "declaration": "pub fn load_var_with_criticality<E>(environment: &E, service_environment: ServiceEnvironment, name: EnvVarName, criticality: ConfigCriticality) -> Result<Option<String>, ConfigError> where E: EnvironmentProvider, {}",
+      "guard": "",
+      "probe": "use crate::config::EnvironmentProvider;\nuse crate::config::ConfigError;\nuse crate::config::EnvVarName;\nuse crate::config::ServiceEnvironment;\nuse crate::config::ConfigCriticality;\nuse crate::config::load_var_with_criticality;\nfn verify<E>(environment: &E, service_environment: ServiceEnvironment, name: EnvVarName, criticality: ConfigCriticality) -> Result<Option<String>, ConfigError> where E: EnvironmentProvider, { load_var_with_criticality(environment, service_environment, name, criticality) }\n"
+    },
+    {
+      "source": "kits/server/src/config/secret.rs",
+      "declaration": "pub struct Secret<T>() where T: Zeroize;",
+      "guard": "",
+      "probe": "use crate::config::Secret;\nuse ::zeroize::Zeroize;\nfn verify<T>(value: Secret<T>) -> Secret<T> where T: Zeroize, { value }\n"
+    },
+    {
+      "source": "kits/server/src/config/secret.rs",
+      "declaration": "impl<T> Secret<T> where T: Zeroize, { pub fn new(value: T) -> Self {} }",
+      "guard": "",
+      "probe": "use crate::config::Secret;\nuse ::zeroize::Zeroize;\nfn verify<T>(value: T) -> Secret<T> where T: Zeroize, { Secret::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/config/secret.rs",
+      "declaration": "impl<T> Secret<T> where T: Zeroize, { pub fn expose_secret(&self) -> &T {} }",
+      "guard": "",
+      "probe": "use crate::config::Secret;\nuse ::zeroize::Zeroize;\nfn verify<'borrow, T>(receiver: &'borrow Secret<T>) -> &'borrow T where T: Zeroize, { Secret::expose_secret(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/config/secret.rs",
+      "declaration": "impl<T> Secret<T> where T: Zeroize, { pub fn constant_time_eq(&self, candidate: &str) -> bool where T: AsRef<str>, {} }",
+      "guard": "",
+      "probe": "use crate::config::Secret;\nuse ::zeroize::Zeroize;\nfn verify<T>(receiver: &Secret<T>, candidate: &str) -> bool where T: Zeroize, T: AsRef<str>, { Secret::constant_time_eq(receiver, candidate) }\n"
+    },
+    {
+      "source": "kits/server/src/health/readiness.rs",
+      "declaration": "#[derive(Debug, Clone)] pub struct Readiness {}",
+      "guard": "",
+      "probe": "use crate::health::Readiness;\nfn verify(value: Readiness) -> Readiness { value }\n"
+    },
+    {
+      "source": "kits/server/src/health/readiness.rs",
+      "declaration": "pub struct ReadinessWatcher {}",
+      "guard": "",
+      "probe": "use crate::health::ReadinessWatcher;\nfn verify(value: ReadinessWatcher) -> ReadinessWatcher { value }\n"
+    },
+    {
+      "source": "kits/server/src/health/readiness.rs",
+      "declaration": "impl ReadinessWatcher { pub async fn changed(&mut self) -> Result<ReadinessState, ReadinessWatchError> {} }",
+      "guard": "",
+      "probe": "use crate::health::ReadinessWatcher;\nuse crate::health::ReadinessState;\nuse crate::health::ReadinessWatchError;\nfn verify(receiver: &mut ReadinessWatcher) -> impl ::std::future::Future<Output = Result<ReadinessState, ReadinessWatchError>> { ReadinessWatcher::changed(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/observability/metrics/exporter.rs",
+      "declaration": "#[derive(Clone)] pub struct MetricsExporter {}",
+      "guard": "#[cfg(feature = \"metrics\")]",
+      "probe": "use crate::observability::MetricsExporter;\nfn verify(value: MetricsExporter) -> MetricsExporter { value }\n"
+    },
+    {
+      "source": "kits/server/src/observability/tracing.rs",
+      "declaration": "pub fn opentelemetry_bridge_layer<T>(tracer: T) -> OpenTelemetryLayer<Registry, T> where T: Tracer + Send + Sync + 'static, T::Span: Send + Sync, {}",
+      "guard": "",
+      "probe": "use crate::observability::opentelemetry_bridge_layer;\nuse ::opentelemetry::trace::Tracer;\nuse ::tracing_opentelemetry::OpenTelemetryLayer;\nuse ::tracing_subscriber::Registry;\nfn verify<T>(tracer: T) -> OpenTelemetryLayer<Registry, T> where T: Tracer + Send + Sync + 'static, T::Span: Send + Sync, { opentelemetry_bridge_layer(tracer) }\n"
+    },
+    {
+      "source": "kits/server/src/startup/banner.rs",
+      "declaration": "pub fn write_startup_banner<W>(writer: &mut W, banner: StartupBanner, service_environment: ServiceEnvironment, log_format: LogFormat) -> io::Result<bool> where W: Write, {}",
+      "guard": "",
+      "probe": "use crate::startup::write_startup_banner;\nuse crate::startup::StartupBanner;\nuse ::std::io;\nuse ::std::io::Write;\nuse crate::config::LogFormat;\nuse crate::config::ServiceEnvironment;\nfn verify<W>(writer: &mut W, banner: StartupBanner, service_environment: ServiceEnvironment, log_format: LogFormat) -> io::Result<bool> where W: Write, { write_startup_banner(writer, banner, service_environment, log_format) }\n"
+    },
+    {
+      "source": "kits/server/src/startup/region.rs",
+      "declaration": "impl DeploymentRegion { pub fn new(value: impl Into<String>) -> Result<Self, StartupError> {} }",
+      "guard": "",
+      "probe": "use crate::startup::DeploymentRegion;\nuse crate::startup::StartupError;\nfn verify(value: impl Into<String>) -> Result<DeploymentRegion, StartupError> { DeploymentRegion::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/startup/server_name.rs",
+      "declaration": "impl ServerName { pub fn new(value: impl Into<String>) -> Result<Self, StartupError> {} }",
+      "guard": "",
+      "probe": "use crate::startup::ServerName;\nuse crate::startup::StartupError;\nfn verify(value: impl Into<String>) -> Result<ServerName, StartupError> { ServerName::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/startup/task_name.rs",
+      "declaration": "impl TaskName { pub fn new(value: impl Into<String>) -> Result<Self, StartupError> {} }",
+      "guard": "",
+      "probe": "use crate::startup::TaskName;\nuse crate::startup::StartupError;\nfn verify(value: impl Into<String>) -> Result<TaskName, StartupError> { TaskName::new(value) }\n"
+    }
+  ]
+}

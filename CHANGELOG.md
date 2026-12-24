@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0
+
+- Upgrade ReallyMe Codec to 0.5.2 and Crypto to 0.6.1.
+- Upgrade ReallyMe Buffa to 0.1.5. Use the matching Rust generator and packaging plugins
+  when regenerating contracts.
+- Limit encoded Typesense upserts and imports to 64 MiB per request, including NDJSON
+  line endings. Split larger imports into smaller batches.
+- Match listener bind failures through `reallyme_server_kit::runtime::RuntimeListenerBindErrorReason`.
+  Construct route policies with `allow_by_default` or `deny_by_default` instead of `new`.
+- FoundationDB tenant errors and debug output now omit tenant names.
+- On macOS, set `FDB_CLIENT_LIB_PATH` before building if your FoundationDB client is
+  outside `/usr/local/lib`, including Homebrew installations in `/opt/homebrew/lib`.
+- Run `example-server` as a binary. The example no longer exposes a library target.
+
 ## 0.5.5
 
 - Add opt-in HTTP/3 for native HTTP, Connect and MCP routes. Enable `http3`

@@ -22,16 +22,7 @@ const MAXIMUM_HTTPS_RESPONSE_BYTES: usize = 16 * 1_024 * 1_024;
 const MAXIMUM_RESPONSE_HEADER_BYTES: usize = 8 * 1_024;
 const MAXIMUM_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
-/// HTTP methods supported by the sensitive application transport.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum HttpsMethod {
-    /// Create or invoke a resource.
-    Post,
-    /// Replace an addressed resource.
-    Put,
-    /// Delete an addressed resource.
-    Delete,
-}
+include!("../../../generated/native/https_method.rs");
 
 impl HttpsMethod {
     pub(super) const fn as_reqwest(self) -> reqwest::Method {
@@ -43,19 +34,11 @@ impl HttpsMethod {
     }
 }
 
-/// Caller-selected limits constrained by platform hard ceilings.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct HttpsExchangeLimits {
-    maximum_request_bytes: usize,
-    maximum_response_bytes: usize,
-}
+include!("../../../generated/native/https_exchange_limits.rs");
+
+include!("../../../generated/native/sdk_adapters_http_native_request.rs");
 
 impl HttpsExchangeLimits {
-    /// Platform hard ceiling for a request body.
-    pub const MAXIMUM_REQUEST_BYTES: usize = MAXIMUM_HTTPS_REQUEST_BYTES;
-    /// Platform hard ceiling for a response body.
-    pub const MAXIMUM_RESPONSE_BYTES: usize = MAXIMUM_HTTPS_RESPONSE_BYTES;
-
     /// Validates request and response byte limits.
     pub fn new(
         maximum_request_bytes: usize,
@@ -85,12 +68,7 @@ impl HttpsExchangeLimits {
     }
 }
 
-/// One response header that an application adapter needs for protocol handling.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct CapturedResponseHeader {
-    name: &'static str,
-    maximum_bytes: usize,
-}
+include!("../../../generated/native/captured_response_header.rs");
 
 impl CapturedResponseHeader {
     /// Validates a response-header selection and its byte limit.
@@ -119,17 +97,7 @@ impl CapturedResponseHeader {
     }
 }
 
-/// A borrowed request whose sensitive body is copied only into zeroizing storage.
-pub struct BoundedHttpsRequest<'a> {
-    pub(super) method: Method,
-    pub(super) target: &'a str,
-    pub(super) body: &'a [u8],
-    pub(super) timeout: Duration,
-    pub(super) limits: HttpsExchangeLimits,
-    pub(super) content_type: Option<&'static str>,
-    pub(super) accept: Option<&'static str>,
-    pub(super) captured_response_header: Option<CapturedResponseHeader>,
-}
+include!("../../../generated/native/bounded_https_request.rs");
 
 impl std::fmt::Debug for BoundedHttpsRequest<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -151,9 +119,6 @@ impl std::fmt::Debug for BoundedHttpsRequest<'_> {
 }
 
 impl<'a> BoundedHttpsRequest<'a> {
-    /// Platform hard ceiling for an encoded relative request target.
-    pub const MAXIMUM_TARGET_BYTES: usize = MAXIMUM_ENCODED_TARGET_BYTES;
-
     /// Validates the bounded request envelope.
     pub fn new(
         method: HttpsMethod,

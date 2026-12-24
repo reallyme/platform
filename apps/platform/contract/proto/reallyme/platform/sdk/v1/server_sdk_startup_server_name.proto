@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_startup_server_name"
+  implementations: {
+    owner: "ServerName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "ServerName"
+    metadata: {
+      docs: "Validated server-process identity used in logs, metrics labels, and other"
+      docs: "cross-cutting infrastructure surfaces."
+      docs: ""
+      docs: "The validation rules intentionally mirror a conservative DNS-label style"
+      docs: "subset to avoid invalid or surprising values propagating into operational"
+      docs: "systems."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+};

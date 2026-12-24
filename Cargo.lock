@@ -965,6 +965,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
+name = "data-encoding-macro"
+version = "0.1.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c6a127ecbb3c4632e1525380e04c0c3fcf8dcb44d32a79ea290d8a36906edcd8"
+dependencies = [
+ "data-encoding",
+ "data-encoding-macro-internal",
+]
+
+[[package]]
+name = "data-encoding-macro-internal"
+version = "0.1.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c54e03a951783e8b327515db3f2a2fd0e3bed362a96b066f341ce66ed49b4ead"
+dependencies = [
+ "data-encoding",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "der"
 version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1219,7 +1239,7 @@ dependencies = [
 
 [[package]]
 name = "example-app"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "axum",
  "bytes",
@@ -1231,14 +1251,13 @@ dependencies = [
  "reallyme-server-kit",
  "serde",
  "serde_json",
- "thiserror",
  "tokio",
  "tokio-tungstenite 0.30.0",
 ]
 
 [[package]]
 name = "example-server"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "axum",
  "example-app",
@@ -1248,11 +1267,12 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
+ "zeroize",
 ]
 
 [[package]]
 name = "example-worker"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "example-app",
  "js-sys",
@@ -2710,7 +2730,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "platform-tls-provider-conformance"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "reallyme-nats-kit",
  "reallyme-typesense-kit",
@@ -2721,7 +2741,7 @@ dependencies = [
 
 [[package]]
 name = "platform-transport-conformance"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "axum",
  "bytes",
@@ -3157,7 +3177,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-app-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "bytes",
  "futures-util",
@@ -3187,9 +3207,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa"
-version = "0.1.3"
+version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68ea3931b565a10693d123041299ccd1ff3bd0ceb3ab76281a377242d24b0e71"
+checksum = "71477678c0152bf02a0441bc32a02cee22ed69dc2574e2407b334c305bf4057b"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -3206,9 +3226,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-descriptor"
-version = "0.1.3"
+version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3a9b0c306c3c6b2661dac3f9f65fce643252dc7999bc3e9627320d71b1e14ef"
+checksum = "1ff6703663f15837013851dbac61fe9de43d19e93ebee9080077929a98964409"
 dependencies = [
  "reallyme-buffa",
  "rustversion",
@@ -3217,9 +3237,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-types"
-version = "0.1.3"
+version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95ec9bd355e08a32e1297c628ab8dcc90d996da815f272328d7fe48fd78ad212"
+checksum = "af90c60730eb21d26c17a6ba6647ec24a9a40f5d963684ea3a517b1e255a5fd9"
 dependencies = [
  "bytes",
  "jiff",
@@ -3235,9 +3255,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "935931a9fa9bcbed5d136802a6fdbc3b036349e2071a2f732ec546281f203eec"
+checksum = "143a71d1d8708a2b9f7ae26f96edce84d323840ba71e8730a39706e1e044fe51"
 dependencies = [
  "der 0.8.3",
  "reallyme-codec-hex",
@@ -3247,9 +3267,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-base64url"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dc0026604e402ff0d06dec82a2a33debe0f7e7b7a83ad5c072bc200c4457a93"
+checksum = "add3a29d502a6eecdc7a17f14e3e884c269c8286a57d529619798261d4476f7b"
 dependencies = [
  "base64 0.23.1",
  "thiserror",
@@ -3258,9 +3278,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-hex"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77268e4a561bb9fdf994f9d3387f6352ecbcdc93322226a0a4a8c372251b1b62"
+checksum = "287019c79a574cbe40e551b66bade179835acfa352c610c42b5e656708484dd9"
 dependencies = [
  "thiserror",
  "zeroize",
@@ -3268,26 +3288,26 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-jcs"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d6d48582954746fbee2637338b4cedf2ae651fb72a077d5619ae7414a7f030a"
+checksum = "d53d409d632757dc846281fa6ef3bda059bd2279c90933086689ef94701352b3"
 dependencies = [
  "itoa",
  "ryu-js",
- "serde",
- "serde_json",
  "thiserror",
  "zeroize",
 ]
 
 [[package]]
 name = "reallyme-codec-multibase"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "882f5410d4d779431f12c50dad77ac528b347f4a293eef48261df2b7bfacae37"
+checksum = "7c2e750bb83ff082fa0de8a32270e5b9e58feeec07c64e7629fdd69eedcd4cc7"
 dependencies = [
  "base64 0.23.1",
  "bs58",
+ "data-encoding",
+ "data-encoding-macro",
  "reallyme-codec-base64url",
  "thiserror",
  "zeroize",
@@ -3295,18 +3315,18 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-multicodec"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a9314a7c68dacfd9ae0acc29db2b1e9388bd11e56cf60c985e1d77a4740b46b"
+checksum = "58444a1867ec19bffcb09e79d57c90a0499055b020bad2ae340ff873198ca658"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "reallyme-codec-multikey"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf274c096cf2b8213486a72e28e4180382ae141489085c3068ef68e3f37958fd"
+checksum = "258796c4ab3e333d0b7addc342477549522a28fc70d99fc07d4eca09721b299a"
 dependencies = [
  "reallyme-codec-multibase",
  "reallyme-codec-multicodec",
@@ -3316,9 +3336,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-pem"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2896fde190ae7175b50e293e91428559cf750a296d97f9352c55678aa27eed16"
+checksum = "33577c20f2ab1c71a430604e2d69a13ad60f753f08983f87fc5079356fc44513"
 dependencies = [
  "base64 0.23.1",
  "reallyme-codec-proto",
@@ -3328,9 +3348,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-proto"
-version = "0.4.9"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d44ff9816daf2ade7dfc118bcdfd0d2b4b60638faf0f03976dff39fef0271b64"
+checksum = "3270d70178dbcfd6a38915f3ec37967f559720f13ba666d2aaabb415072b50ad"
 dependencies = [
  "base64 0.23.1",
  "reallyme-buffa",
@@ -3342,9 +3362,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b707ee2b892c33d9ad5ce5f6e4d22f51f84c3a30c6dae8df69f4b65c0c144f17"
+checksum = "7ee5d424f54d9b627dcf0d5a992acf193de957bf1b56a22acc45ba5081b704ec"
 dependencies = [
  "reallyme-crypto-aes-kw",
  "reallyme-crypto-aes256-gcm",
@@ -3390,9 +3410,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes-kw"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d018345b6b1b347d20abe566f9e8f5d3dfc80b61c262d06535eb0c0ebed74c1"
+checksum = "fdec326f06ff751380a870b94052a15a7a2f74a6b7d73c221d114a34a7b3e7f1"
 dependencies = [
  "aes-kw",
  "reallyme-crypto-core",
@@ -3401,9 +3421,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes256-gcm"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "067f7e6d35498f3948d083d4bc7338a1350a14446ed690b6289c097ccb91c4c8"
+checksum = "fcab4b77f6b893e0e32a3e4b41608319bb55bc860bfb8a6545367f903060fb73"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -3414,9 +3434,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes256-gcm-siv"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04dcbd7c92f7768371437553f6a7039233a1ffeb82f85e7d6286d7010c1c2708"
+checksum = "3f5cc6a67d3007af945e79830a73bf6198c2398bdae2edab0b902be03c1f8865"
 dependencies = [
  "aes",
  "aes-gcm-siv",
@@ -3428,9 +3448,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-argon2id"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f5d40effb31246b51c05cdd704c6d1253f63b6d1216d5c06bed488ebfa7e096"
+checksum = "d823c738b399db740c154e2bc91894b8056353b86d87364d79114d25d4fb2622"
 dependencies = [
  "argon2",
  "getrandom 0.4.4",
@@ -3440,9 +3460,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-chacha20-poly1305"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22e25b0a3400fb8bea7a3c8328e2cfa94e631ccd744a6d9b0389d00618141bec"
+checksum = "258725c2af34e2aeac49a2482494f10df20e7144bd9cfd1d3843438ca108efd5"
 dependencies = [
  "chacha20poly1305",
  "getrandom 0.4.4",
@@ -3453,9 +3473,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-concat-kdf"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09d13663189c5ae7561e8450cc263c452a41fc53548597be36399c95fac838c7"
+checksum = "236ee74e7ea349e98ecb20960f19ab257cb2b93ecacd0334e86506e0fbfca5f0"
 dependencies = [
  "reallyme-crypto-core",
  "sha2",
@@ -3464,9 +3484,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-constant-time"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ce794ca17915dea358fc2d0116d481db6380525f3ac17a794db8fccd4ac9b4a"
+checksum = "4d2116ee9010ed91d7b9e85ef72b3043bff4d7041828614228dd01b65e6d6fdf"
 dependencies = [
  "reallyme-crypto-core",
  "subtle",
@@ -3474,9 +3494,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-core"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f7a3fa2b23c1123a97c666c64db2713caefe2980eefe0948d4f5f553d69b1de"
+checksum = "8f3145d1c1367d6e68421a931b65de842706f256b3699483beb5f8b1e9c763e8"
 dependencies = [
  "cpufeatures 0.3.2",
  "reallyme-crypto-proto",
@@ -3485,9 +3505,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-csprng"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0886b9134730c653b89886981cad00da1e3c266f5cbb4d3112d0fe5351e61882"
+checksum = "763a487ea577bb23b19ef11f271e0393e237e74c1831c9a0e06c36c6e6e9706b"
 dependencies = [
  "getrandom 0.4.4",
  "reallyme-crypto-core",
@@ -3498,9 +3518,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-dispatch"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38a1cb91178787f155325af43add315f2780dc7c53b44055d8996854685d6d4d"
+checksum = "72ec6309ba6caeeccebb11abbdc052eca1f3e173c032712d0983c271763be84c"
 dependencies = [
  "reallyme-codec-multikey",
  "reallyme-crypto-core",
@@ -3524,9 +3544,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ed25519"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f623b0b7d6d957b1a58abe7779025bc6651d4aa7241e4733605853fd7584acba"
+checksum = "1265f71d0550f74aa4fa1bbf74654c0a3837c41acfd20d1d31469a1bf3f690aa"
 dependencies = [
  "curve25519-dalek",
  "ed25519-dalek",
@@ -3537,9 +3557,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hkdf"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "180487bc199a2841f97388a0599c9af1dc75a7c54fe9c415b31c216a10c374ae"
+checksum = "6063907527de5dccabf61d0efb0d40c9309aa515f62e51ec11c4da93350ee0ae"
 dependencies = [
  "getrandom 0.4.4",
  "hkdf",
@@ -3551,9 +3571,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hmac"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f37d2069116df111e97ea962ac760cd74bdc2d9c1f8392f0ec3b0630b36965ce"
+checksum = "46325f31447fe4fba0c19e5ff3e9a9d5f0be444614a33ab9d9ddc1b3eebca0ef"
 dependencies = [
  "hmac",
  "reallyme-crypto-core",
@@ -3564,9 +3584,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hpke"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ff7f3841f95f4d21893642aed2a973d464cece0c14fcea9d6c6f4ae94311d6b"
+checksum = "ab7170def8bec309f088ca0c7ac37d13baf238dabdc5d0477e2408de2c7639fe"
 dependencies = [
  "getrandom 0.4.4",
  "hpke",
@@ -3576,12 +3596,11 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-jwk"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0206b5149c0d2faa856f6d8f8b3a4cc17c15add6cb99604660d4f32e725e3c2c"
+checksum = "4120a7b55cf42952ea5b6917a329b4b63f6e2a8973d5ce43ef46b1deaafab587"
 dependencies = [
  "reallyme-buffa",
- "reallyme-buffa-types",
  "reallyme-codec-base64url",
  "reallyme-codec-jcs",
  "reallyme-crypto-core",
@@ -3596,9 +3615,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-jwk-multikey"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89fa2fa6ce08feb4b52f79b0aa6a9181f167b531993f74f7455126cd3bb4ffa0"
+checksum = "c4342bfe5519e24f35f81cb9a90816f78710e6ab1cb072074bef8209f66534f9"
 dependencies = [
  "reallyme-codec-multikey",
  "reallyme-crypto-core",
@@ -3608,9 +3627,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-kmac"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1269fc3fb550ff02a8748701eab0216e222fc022596c8ae2f64d8b866935d849"
+checksum = "236bcc64c96a450c03d00fb6ea5e02373ec01134b26f766b8f910370196d195b"
 dependencies = [
  "cshake",
  "reallyme-crypto-core",
@@ -3619,9 +3638,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-44"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "03a21beb280c0005d806dd44c4e3f8f20eb8f6d84126bd23c40449f6a3e9239f"
+checksum = "14face9d6f896cbe23209ec0380eb70fd73def39a33358227beddc72b0c0a0dd"
 dependencies = [
  "getrandom 0.4.4",
  "ml-dsa",
@@ -3631,9 +3650,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-65"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b10456e6bfd8b7090c68292ba899369a1e85f0c3871c5b681062da2da6e04514"
+checksum = "32f386a1dda59cade253b5e16d12235aa0201b8d14391fa081180621573ada4a"
 dependencies = [
  "getrandom 0.4.4",
  "ml-dsa",
@@ -3643,9 +3662,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-87"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef40dcc93849f26bf348f0a4af255ceac124c431ccf0d4b6448232fb0c75be04"
+checksum = "4ed737d356b2ce955d2268b56a26e549da422ac84b1bae2c6a2632cadc2c5ca8"
 dependencies = [
  "getrandom 0.4.4",
  "ml-dsa",
@@ -3655,9 +3674,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-1024"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8210ced2460ce6fe4434cf70f90919b12a25aa63e54bc4e2816fdc16d9ee9980"
+checksum = "bd07e09ad7fcb6f0ee2d1711cddcc4964e03e42fca9d1679b68711f00a992d05"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -3667,9 +3686,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-512"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d39aeca6796721c9808bc70ef5c1a90f558b909e6875126b25fcdb49369431e8"
+checksum = "4d25f54078e6e0835425d3ec36a70c50f20f1ee7274ed1a77e1970373a2f8649"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -3679,9 +3698,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-768"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51eecd6687372045d9db4ef7148224082e5d51b1a326812e97f76ec0871f4dca"
+checksum = "1802765d299d0ebce2af627af144a6d13a62da19abe7812c3d3f41044af5dde9"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -3691,10 +3710,11 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p256"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e81fb3dfda8351d514299c779627661b1c10c38d8a1f8bb8b0dd063d9065eed1"
+checksum = "9cdb1ea1c65c8a972e73f10d1e031e96bd9168cc770c6f045b5d6f320e575f24"
 dependencies = [
+ "der 0.8.3",
  "ecdsa",
  "getrandom 0.4.4",
  "p256",
@@ -3707,9 +3727,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p384"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3866692eff15cec4ca9843529a9d0f35d47a24ebac367dc39dbc6d6875560f9"
+checksum = "43db8eb90c6ba99153ac4ebb58ac7ad61bffbf1d6b460bbcf7b3e4e0debc8f7f"
 dependencies = [
  "ecdsa",
  "getrandom 0.4.4",
@@ -3721,9 +3741,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p521"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d51900dacb374152ff1b404c557900081ad709eb4a23fa422f2f59db96a99ca6"
+checksum = "d3f3500ea3e6b9cd277d590a3a684873c59ee06f19c3055d1788153928eb4403"
 dependencies = [
  "ecdsa",
  "getrandom 0.4.4",
@@ -3735,9 +3755,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-pbkdf2"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bd7fa94b1f544517156f9eca9a1abb9b869648a128e2c03a05de26cb99081a1"
+checksum = "5943b7be2e6c70d30c6ec67f48d81548788992a8331f9c2760d186c848459d7c"
 dependencies = [
  "pbkdf2",
  "reallyme-crypto-core",
@@ -3747,9 +3767,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-poseidon2"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d7d83c95d58e6eb1ebaba9620ae8d7f4e08441aa2996af19ce85cb5e3aa6c28"
+checksum = "8e7311ca3984747bc363dfaba4540f2baac21ec9958bd352094e977a5b30d8f1"
 dependencies = [
  "ark-bn254",
  "ark-ff",
@@ -3761,9 +3781,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-proto"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbf277a45ee3d11f26243673ff4d11764da7b352aac4e9e064c92a25fe51ac63"
+checksum = "b1b1eb0b566090aea4569805337ffc47dae27df34731206c6c4da0783f381218"
 dependencies = [
  "base64 0.23.1",
  "reallyme-buffa",
@@ -3776,9 +3796,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-rsa"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f9c5717fb0df3e6bfc8bcb01f6d94c8fe9ecf06fcbdf1ebe9672186f1fb2781"
+checksum = "b9dfb66c3a52546bd375dbd7e604ae64369b47ce75d13438c944a406a0a24483"
 dependencies = [
  "const-oid 0.10.3",
  "crypto-bigint",
@@ -3796,13 +3816,15 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-secp256k1"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ddb18dba28f458edd889c706570f4bb581b0834a370a820eedaae6c251678f5"
+checksum = "b15d1c2a9a59eb0a32a428115562be7b478f1ee48191fe24aef00e16688c08db"
 dependencies = [
+ "der 0.8.3",
  "ecdsa",
  "getrandom 0.4.4",
  "k256",
+ "reallyme-codec",
  "reallyme-crypto-core",
  "sha2",
  "zeroize",
@@ -3810,9 +3832,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha2"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2f5dc9a8152aa0c357c5f23391e9085c5b9070ee1046932043ab31e6ba64311d"
+checksum = "e89a4c4663aa1a2fc45f4527c6fb7a0751deb20a1ca06c98da7e5eb1ded1ac7e"
 dependencies = [
  "reallyme-crypto-proto",
  "sha2",
@@ -3821,9 +3843,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha2-256"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a875a5ff1930632e75d376644da706eb5073e157ffe0e1b309fbf693eb4cbdcc"
+checksum = "02a175e45185d11d4b43d7f88a12c633934495ff7d0ee324aec65dc774e9c8d4"
 dependencies = [
  "getrandom 0.4.4",
  "reallyme-crypto-proto",
@@ -3833,9 +3855,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha3"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d179b151a5d9c161ae2fca05d5d720af9a4fda846d07e2570967570feab75d7"
+checksum = "1e1d18af0c15fcdaea8a8254d481c5d32d79f0d30801ba7abc46edfc884aa6f4"
 dependencies = [
  "reallyme-crypto-proto",
  "sha3",
@@ -3845,9 +3867,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha3-256"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6027bd13a1237a4609d70e7022eabf98470d53145e1bea08a4ccc6c9400ee106"
+checksum = "ba1912c5ff6d4ed2fed75bef2390bdbe3889918871f7a290a67a1834f783f49f"
 dependencies = [
  "getrandom 0.4.4",
  "reallyme-crypto-proto",
@@ -3857,9 +3879,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-signer"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c615608af8b435b0b92e59990a4ba956a53d55f15acf090d37893d2df4bed2e5"
+checksum = "09ff03e617a98bf2f5edb3d2b23f86dd6aac6a47763eb1fd4ac4426b1a7db2f6"
 dependencies = [
  "reallyme-crypto-core",
  "reallyme-crypto-dispatch",
@@ -3870,9 +3892,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-slh-dsa"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe9127606b4e913b8b01c45de17845ba83a64aed9ea8760ab1a60ebcc6b52324"
+checksum = "fc650ba223bd1325e07a3cd5d69c6f2d5a732317e7da09c844b1bc0d6d738b27"
 dependencies = [
  "hybrid-array",
  "reallyme-crypto-core",
@@ -3883,9 +3905,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x-wing"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "586a24d134c6e6d9602ad4fcbde0670d70ad1fa66c94cd63906b7b25445f8a77"
+checksum = "b0b0fc331340f75d55814cec2fb033ea67b2da5964046c254b5eb5ca4fc5d65a"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -3898,9 +3920,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x25519"
-version = "0.5.7"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24a3a3a3ea396b655798372ce9b26d5a33a262c65037d78b477334ec699eac6c"
+checksum = "30ec3dcb33a038388fd17aa5f2f90a24d888127b831218390d9c30a1436f9136"
 dependencies = [
  "getrandom 0.4.4",
  "reallyme-crypto-core",
@@ -3910,7 +3932,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-example-contract"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "connectrpc",
  "reallyme-app-kit",
@@ -3921,7 +3943,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-foundationdb-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "bytes",
  "foundationdb",
@@ -3940,7 +3962,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-hsm-connect"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "axum",
  "connectrpc",
@@ -3956,7 +3978,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-hsm-contract"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "connectrpc",
  "reallyme-buffa",
@@ -3966,7 +3988,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-hsm-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "reallyme-crypto",
  "thiserror",
@@ -3975,7 +3997,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-mcp-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "axum",
  "bytes",
@@ -4004,7 +4026,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-nats-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "async-nats",
  "bytes",
@@ -4028,7 +4050,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-platform"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "reallyme-app-kit",
  "reallyme-foundationdb-kit",
@@ -4043,7 +4065,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-postgres-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "bb8",
  "bb8-postgres",
@@ -4061,7 +4083,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-s3-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "futures-util",
  "js-sys",
@@ -4083,7 +4105,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-server-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "axum",
  "bytes",
@@ -4129,7 +4151,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-typesense-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "bytes",
  "futures-util",
@@ -4152,7 +4174,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-valkey-kit"
-version = "0.5.5"
+version = "0.6.0"
 dependencies = [
  "redis",
  "rustls",

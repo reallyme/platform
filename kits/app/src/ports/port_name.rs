@@ -3,20 +3,12 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::auth::validate_symbolic_name;
 use crate::error::{AppKitError, AppKitField};
 
 const MAX_PORT_NAME_BYTES: usize = 128;
 
-/// Validated app port name.
-///
-/// Ports are host-neutral downstream boundaries such as
-/// `handle_policy_client` or `verification_client`. App-kit does not define
-/// the concrete port traits because those belong to the app or domain layer.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct AppPortName(String);
+include!("../generated/native/sdk_ports_port_name.rs");
 
 impl AppPortName {
     /// Constructs a validated app port name.
@@ -39,24 +31,7 @@ impl fmt::Debug for AppPortName {
     }
 }
 
-impl Serialize for AppPortName {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for AppPortName {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
+include!("../generated/native/app_port_name.rs");
 
 #[cfg(test)]
 #[path = "port_name_tests.rs"]

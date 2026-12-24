@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_collection_compatibility"
+  enums: {
+    name: "CollectionSchemaCompatibilityError"
+    metadata: {
+      docs: "Reason a collection's schema cannot be reconciled by adding missing fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      non_exhaustive: true
+    }
+    variants: {
+      name: "CollectionNameMismatch"
+      metadata: {
+        docs: "The schemas refer to different physical collections."
+        error: "collection names differ"
+      }
+    }
+    variants: {
+      name: "DefaultSortingFieldMismatch"
+      metadata: {
+        docs: "The configured default sort fields differ."
+        error: "collection default sorting fields differ"
+      }
+    }
+    variants: {
+      name: "EmptyDesiredSchema"
+      metadata: {
+        docs: "The desired schema has no fields to reconcile."
+        error: "desired collection schema has no fields"
+      }
+    }
+    variants: {
+      name: "TooManyFields"
+      metadata: {
+        docs: "At least one schema exceeds the reconciliation field limit."
+        error: "collection schema exceeds the reconciliation field limit"
+      }
+    }
+    variants: {
+      name: "DuplicateDesiredField"
+      metadata: {
+        docs: "The desired schema declares a field more than once."
+        error: "desired collection schema contains a duplicate field"
+      }
+    }
+    variants: {
+      name: "DuplicateCurrentField"
+      metadata: {
+        docs: "The current schema reports a field more than once."
+        error: "current collection schema contains a duplicate field"
+      }
+    }
+    variants: {
+      name: "FieldKindMismatch"
+      metadata: {
+        docs: "An existing field uses a different kind."
+        error: "collection field kinds differ"
+      }
+    }
+    variants: {
+      name: "FieldOptionalityMismatch"
+      metadata: {
+        docs: "An existing field uses a different optionality setting."
+        error: "collection field optionality differs"
+      }
+    }
+    variants: {
+      name: "FieldFacetMismatch"
+      metadata: {
+        docs: "An existing field uses a different facet setting."
+        error: "collection field facet settings differ"
+      }
+    }
+    variants: {
+      name: "RequiredSortingUnavailable"
+      metadata: {
+        docs: "An existing field lacks a required sort index."
+        error: "collection field lacks a required sort index"
+      }
+    }
+    variants: {
+      name: "VectorDimensionsMismatch"
+      metadata: {
+        docs: "An existing field uses a different fixed vector dimension count."
+        error: "collection field vector dimensions differ"
+      }
+    }
+  }
+  implementations: {
+    owner: "CollectionSchema"
+    constants: {
+      name: "MAX_RECONCILIATION_FIELDS"
+      rust_type: "usize"
+      metadata: {docs: "Maximum fields per schema accepted for an additive compatibility check."}
+      number: 4096
+    }
+    operations: {
+      name: "additive_fields_missing_from"
+      metadata: {
+        docs: "Compares this desired schema to a current schema for the same collection."
+        docs: ""
+        docs: "Returns missing fields in desired order. The comparison covers the"
+        docs: "modeled field kind, optionality, faceting, sorting, and vector dimensions."
+        docs: "Additional sort support is allowed because Typesense can supply a sort"
+        docs: "index by default for a field kind. Aliases, extra current fields, and"
+        docs: "unmodeled server settings such as `index` are outside this comparison."
+        docs: "The server validates stored documents when applying field changes."
+      }
+      receiver: "&self"
+      parameters: {
+        name: "current"
+        rust_type: "&Self"
+      }
+      result: "Result<Vec<&CollectionField>, CollectionSchemaCompatibilityError>"
+    }
+  }
+};

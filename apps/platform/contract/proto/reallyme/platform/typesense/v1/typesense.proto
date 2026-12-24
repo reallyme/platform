@@ -1,0 +1,239 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.typesense.v1;
+
+import "google/protobuf/struct.proto";
+
+// Typesense uses snake_case JSON, numeric 64-bit fields, and collection-specific
+// document types. Generate borrowed query parameters and typed result projections.
+// Search request parameters sent to Typesense.
+message SearchRequest {
+  string q = 1 [debug_redact = true];
+  string query_by = 2;
+  optional string filter_by = 3 [debug_redact = true];
+  optional string sort_by = 4;
+  bool use_cache = 5;
+  optional uint32 cache_ttl = 6;
+  optional string query_by_weights = 7;
+  bool prefix = 8;
+  uint32 page = 9;
+  uint32 per_page = 10;
+  optional string include_fields = 11;
+  optional string exclude_fields = 12;
+  optional string highlight_fields = 13;
+  optional uint32 num_typos = 14;
+  optional float drop_tokens_threshold = 15;
+}
+
+// One search request item inside a merged multi-search payload.
+message MultiSearchRequestItem {
+  string collection = 1;
+  SearchRequest parameters = 2 [debug_redact = true];
+}
+
+// Typesense multi-search request payload.
+message MultiSearchRequest {
+  repeated MultiSearchRequestItem searches = 1 [debug_redact = true];
+}
+
+// One multi-search result container.
+message MultiSearchResponse {
+  // Search payloads in request order.
+  repeated MultiSearchResult results = 1 [debug_redact = true];
+}
+
+// A request bucket returned from multi-search.
+message MultiSearchResult {
+  // Matched hits for a sub-search request.
+  repeated MultiSearchHit hits = 1 [debug_redact = true];
+  // Number of matches found by Typesense before paging.
+  uint64 found = 2;
+  // Current one-based result page.
+  uint32 page = 3;
+  // Per-search HTTP-style failure code returned by Typesense.
+  optional uint32 code = 4;
+  // Record presence only, including null. Never retain error details.
+  google.protobuf.Value error = 5 [debug_redact = true];
+}
+
+// A search hit from multi-search.
+message MultiSearchHit {
+  // Raw search document payload.
+  google.protobuf.Value document = 1 [debug_redact = true];
+  // Opaque Typesense text-match score used only for relative ordering.
+  optional uint64 text_match = 2;
+}
+
+// Typesense search response.
+message SearchResults {
+  // Matching hits.
+  repeated SearchResultHit hits = 1 [debug_redact = true];
+  // Number of matches found by Typesense before paging.
+  uint64 found = 2;
+  // Number of documents considered by the query engine.
+  uint64 out_of = 3;
+  // Current page returned by Typesense.
+  uint32 page = 4;
+  // Search latency in milliseconds as reported by Typesense.
+  uint64 search_time_ms = 5;
+  // Optional facet counts returned by Typesense.
+  google.protobuf.ListValue facet_counts = 6 [debug_redact = true];
+}
+
+// One Typesense search hit.
+message SearchResultHit {
+  // Document payload.
+  google.protobuf.Value document = 1 [debug_redact = true];
+}
+
+message HealthResponse {
+  bool ok = 1;
+}
+
+message AliasRequest {
+  string collection_name = 1;
+}
+
+message CollectionSchemaRequest {
+  string name = 1;
+  repeated CollectionField fields = 2;
+  optional string default_sorting_field = 3;
+}
+
+message CollectionSchemaUpdateRequest {
+  repeated CollectionField fields = 1;
+}
+
+// Typesense collection schema.
+message CollectionSchema {
+  // Collection name.
+  string name = 1;
+  // Field definitions.
+  repeated CollectionField fields = 2;
+  // Optional default sorting field.
+  optional string default_sorting_field = 3;
+  // Optional logical alias name that should point to this physical collection.
+  optional string alias = 4;
+}
+
+// Typesense collection field definition.
+message CollectionField {
+  // Field name.
+  string name = 1;
+  // Field type.
+  FieldKind kind = 2 [json_name = "type"];
+  // Whether the field is optional.
+  bool optional = 3;
+  // Whether the field is indexed for faceting.
+  bool facet = 4;
+  // Whether the field may be used in sorting. Omit false because geopoints require the implicit sort index.
+  bool sort = 5;
+  // Fixed vector dimension count required by Typesense for float arrays.
+  optional uint32 num_dim = 6;
+}
+
+// Supported Typesense field kinds used by ReallyMe index schemas.
+enum FieldKind {
+  FIELD_KIND_UNSPECIFIED = 0;
+  // UTF-8 string field.
+  FIELD_KIND_STRING = 1;
+  // String array field.
+  FIELD_KIND_STRING_ARRAY = 2;
+  // Signed 32-bit integer field.
+  FIELD_KIND_INT32 = 3;
+  // Signed 32-bit integer array field.
+  FIELD_KIND_INT32_ARRAY = 4;
+  // Signed 64-bit integer field.
+  FIELD_KIND_INT64 = 5;
+  // Signed 64-bit integer array field.
+  FIELD_KIND_INT64_ARRAY = 6;
+  // 32-bit floating point field.
+  FIELD_KIND_FLOAT = 7;
+  // 32-bit floating point array field.
+  FIELD_KIND_FLOAT_ARRAY = 8;
+  // Boolean field.
+  FIELD_KIND_BOOL = 9;
+  // Boolean array field.
+  FIELD_KIND_BOOL_ARRAY = 10;
+  // Latitude and longitude field.
+  FIELD_KIND_GEOPOINT = 11;
+  // Array of latitude and longitude points.
+  FIELD_KIND_GEOPOINT_ARRAY = 12;
+  // Nested object field.
+  FIELD_KIND_OBJECT = 13;
+  // Array of nested objects.
+  FIELD_KIND_OBJECT_ARRAY = 14;
+}
+
+message RawImportLine {
+  bool success = 1;
+  optional string id = 2 [debug_redact = true];
+  optional string error = 3 [debug_redact = true];
+  google.protobuf.Value document = 4 [debug_redact = true];
+}
+
+// Typesense import action.
+enum ImportAction {
+  IMPORT_ACTION_UNSPECIFIED = 0;
+  // Create missing documents and update existing documents.
+  IMPORT_ACTION_UPSERT = 1;
+  // Create only missing documents.
+  IMPORT_ACTION_CREATE = 2;
+  // Update only existing documents.
+  IMPORT_ACTION_UPDATE = 3;
+  // Create missing documents without altering existing fields omitted from the payload.
+  IMPORT_ACTION_EMPLACE = 4;
+}
+
+// Stable classification of per-document import failures.
+enum ImportFailureReason {
+  IMPORT_FAILURE_REASON_UNSPECIFIED = 0;
+  // Typesense reported a duplicate or already-existing document.
+  IMPORT_FAILURE_REASON_DOCUMENT_ALREADY_EXISTS = 1;
+  // Typesense reported a missing document for update-only operations.
+  IMPORT_FAILURE_REASON_DOCUMENT_NOT_FOUND = 2;
+  // Typesense rejected one or more fields in the document.
+  IMPORT_FAILURE_REASON_INVALID_FIELD = 3;
+  // Typesense rejected the request due to collection schema constraints.
+  IMPORT_FAILURE_REASON_SCHEMA_VIOLATION = 4;
+  // Typesense rejected the request due to authorization.
+  IMPORT_FAILURE_REASON_AUTHORIZATION_FAILED = 5;
+  // Typesense reported rate limiting.
+  IMPORT_FAILURE_REASON_RATE_LIMITED = 6;
+  // Typesense rejected the request because the collection was unavailable.
+  IMPORT_FAILURE_REASON_COLLECTION_UNAVAILABLE = 7;
+  // Typesense rejected the request because the payload was too large.
+  IMPORT_FAILURE_REASON_PAYLOAD_TOO_LARGE = 8;
+  // Typesense rejected the request as invalid without a more specific category.
+  IMPORT_FAILURE_REASON_INVALID_REQUEST = 9;
+  // Typesense returned an unclassified failure message.
+  IMPORT_FAILURE_REASON_UNKNOWN = 10;
+}
+
+// A batch of documents to import.
+message ImportBatch {
+  repeated google.protobuf.Value documents = 1 [debug_redact = true];
+}
+
+// One line of the Typesense JSONL import response.
+message ImportLine {
+  // Whether this line succeeded.
+  bool success = 1 [debug_redact = true];
+  // Document id returned by Typesense when available.
+  optional string id = 2 [debug_redact = true];
+  // Stable failure classification when Typesense rejected this document.
+  optional ImportFailureReason failure_reason = 3 [debug_redact = true];
+  // Bounded length of the upstream failure message when present.
+  optional uint32 failure_message_length = 4 [debug_redact = true];
+  // Whether Typesense included a document payload in the failure response.
+  bool had_document_payload = 5 [debug_redact = true];
+}
+
+// Parsed import result.
+message ImportResult {
+  // Per-document import outcomes.
+  repeated ImportLine lines = 1 [debug_redact = true];
+}

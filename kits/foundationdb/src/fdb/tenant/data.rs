@@ -25,38 +25,7 @@ const MAX_RANGE_TARGET_BYTES: usize = 1_000_000;
 const MAX_TRANSACTION_SIZE_LIMIT: i32 = 10_000_000;
 const VERSIONSTAMP_OFFSET_BYTES: usize = 4;
 
-/// A finite reason for rejecting an application key or range.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-pub enum TenantDataAccessErrorReason {
-    /// Keys cannot be empty.
-    #[error("tenant data key is empty")]
-    EmptyKey,
-    /// FoundationDB cannot accept a key above its size limit.
-    #[error("tenant data key exceeds the size limit")]
-    KeyTooLong,
-    /// Kit metadata and FoundationDB system keys are outside application access.
-    #[error("tenant data key is reserved")]
-    ReservedKey,
-    /// FoundationDB cannot accept a value above its size limit.
-    #[error("tenant data value exceeds the size limit")]
-    ValueTooLong,
-    /// A range must have a non-empty, increasing interval.
-    #[error("tenant data range bounds are invalid")]
-    InvalidRange,
-    /// A range could read or clear the kit's metadata keys.
-    #[error("tenant data range overlaps reserved metadata")]
-    ReservedRange,
-    /// Range reads and transaction options must have bounded limits.
-    #[error("tenant data limit is invalid")]
-    InvalidRangeLimit,
-    /// A mutation is prohibited by the transaction policy or key boundary.
-    #[error("tenant data mutation is prohibited")]
-    KeyChangingMutation,
-}
-
-/// Validated cluster-side transaction byte ceiling.
-#[derive(Clone, Copy)]
-pub struct TenantTransactionSizeLimit(i32);
+include!("../../generated/native/sdk_fdb_tenant_data.rs");
 
 impl TenantTransactionSizeLimit {
     /// Validates the positive FoundationDB transaction size limit.
@@ -68,10 +37,6 @@ impl TenantTransactionSizeLimit {
     }
 }
 
-/// Validated maximum response bytes for one range request.
-#[derive(Clone, Copy)]
-pub struct TenantDataRangeTargetBytes(NonZeroUsize);
-
 impl TenantDataRangeTargetBytes {
     /// Rejects unbounded or empty response targets.
     pub fn new(bytes: usize) -> Result<Self, TenantDataAccessErrorReason> {
@@ -80,12 +45,6 @@ impl TenantDataRangeTargetBytes {
             .ok_or(TenantDataAccessErrorReason::InvalidRangeLimit)?;
         Ok(Self(bytes))
     }
-}
-
-/// A borrowed application key validated against the kit's reserved namespace.
-#[derive(Clone, Copy)]
-pub struct TenantDataKey<'a> {
-    bytes: &'a [u8],
 }
 
 impl<'a> TenantDataKey<'a> {
@@ -102,17 +61,6 @@ impl<'a> TenantDataKey<'a> {
         }
         Ok(Self { bytes })
     }
-
-    /// Returns the validated tenant-relative bytes.
-    pub fn as_bytes(self) -> &'a [u8] {
-        self.bytes
-    }
-}
-
-/// A validated half-open range that cannot include metadata keys.
-pub struct TenantDataRange<'a> {
-    begin: TenantDataKey<'a>,
-    end: TenantDataKey<'a>,
 }
 
 impl<'a> TenantDataRange<'a> {
@@ -140,14 +88,7 @@ impl<'a> TenantDataRange<'a> {
     }
 }
 
-/// A bounded number of key-value pairs to return from one range read.
-#[derive(Clone, Copy)]
-pub struct TenantDataRangeLimit(NonZeroUsize);
-
 impl TenantDataRangeLimit {
-    /// Largest page accepted by the tenant data capability.
-    pub const MAX: usize = MAX_RANGE_RESULTS;
-
     /// Rejects zero and unbounded result counts.
     pub fn new(value: usize) -> Result<Self, TenantDataAccessErrorReason> {
         let value = NonZeroUsize::new(value)

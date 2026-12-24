@@ -12,9 +12,7 @@ use super::{HttpsTransportError, HttpsTransportErrorReason};
 const MAXIMUM_ORIGIN_BYTES: usize = 2_048;
 pub(super) const MAXIMUM_TARGET_BYTES: usize = 8 * 1_024;
 
-/// An absolute HTTPS origin with no credentials, query, fragment, or path state.
-#[derive(Clone, Eq, PartialEq)]
-pub struct HttpsOrigin(Url);
+include!("../../../generated/native/sdk_adapters_http_native_origin.rs");
 
 impl HttpsOrigin {
     /// Validates and owns an HTTPS origin.

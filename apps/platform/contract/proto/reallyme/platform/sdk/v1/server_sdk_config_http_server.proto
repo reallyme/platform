@@ -1,0 +1,303 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_http_server"
+  records: {
+    name: "HttpServerConfig"
+    metadata: {
+      docs: "Shared HTTP server runtime configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "bind_address"
+      rust_type: "BindAddress"
+    }
+    fields: {
+      name: "cors"
+      rust_type: "CorsConfig"
+    }
+    fields: {
+      name: "timeout"
+      rust_type: "TimeoutConfig"
+    }
+    fields: {
+      name: "body_limit"
+      rust_type: "BodyLimitConfig"
+    }
+    fields: {
+      name: "concurrency_limit"
+      rust_type: "RuntimeConcurrencyLimit"
+    }
+    fields: {
+      name: "connection_limits"
+      rust_type: "ConnectionLimitConfig"
+    }
+    fields: {
+      name: "stream_limits"
+      rust_type: "StreamLimits"
+    }
+    fields: {
+      name: "transport_timeouts"
+      rust_type: "HttpTransportTimeouts"
+    }
+    fields: {
+      name: "http3"
+      rust_type: "Http3ServerConfig"
+    }
+    fields: {
+      name: "security"
+      rust_type: "HttpSecurityConfig"
+    }
+  }
+  records: {
+    name: "HttpServerConfigSummary"
+    metadata: {
+      docs: "Safe startup summary for HTTP server configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "bind_address"
+      rust_type: "BindAddress"
+    }
+    fields: {
+      name: "timeout"
+      rust_type: "TimeoutConfig"
+    }
+    fields: {
+      name: "body_limit"
+      rust_type: "BodyLimitConfig"
+    }
+    fields: {
+      name: "cors"
+      rust_type: "CorsConfig"
+    }
+    fields: {
+      name: "concurrency_limit"
+      rust_type: "RuntimeConcurrencyLimit"
+    }
+    fields: {
+      name: "connection_limits"
+      rust_type: "ConnectionLimitConfig"
+    }
+    fields: {
+      name: "stream_limits"
+      rust_type: "StreamLimits"
+    }
+    fields: {
+      name: "http3"
+      rust_type: "Http3ServerConfig"
+    }
+    fields: {
+      name: "security"
+      rust_type: "HttpSecurityConfig"
+    }
+  }
+  implementations: {
+    owner: "HttpServerConfig"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "bind_address"
+        rust_type: "BindAddress"
+      }
+      parameters: {
+        name: "cors"
+        rust_type: "CorsConfig"
+      }
+      parameters: {
+        name: "timeout"
+        rust_type: "TimeoutConfig"
+      }
+      parameters: {
+        name: "body_limit"
+        rust_type: "BodyLimitConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_concurrency_limit"
+      parameters: {
+        name: "bind_address"
+        rust_type: "BindAddress"
+      }
+      parameters: {
+        name: "cors"
+        rust_type: "CorsConfig"
+      }
+      parameters: {
+        name: "timeout"
+        rust_type: "TimeoutConfig"
+      }
+      parameters: {
+        name: "body_limit"
+        rust_type: "BodyLimitConfig"
+      }
+      parameters: {
+        name: "concurrency_limit"
+        rust_type: "RuntimeConcurrencyLimit"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_http3_config"
+      receiver: "self"
+      parameters: {
+        name: "http3"
+        rust_type: "Http3ServerConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_security_config"
+      receiver: "self"
+      parameters: {
+        name: "security"
+        rust_type: "HttpSecurityConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_stream_limits"
+      receiver: "self"
+      parameters: {
+        name: "limits"
+        rust_type: "StreamLimits"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_connection_limits"
+      receiver: "self"
+      parameters: {
+        name: "limits"
+        rust_type: "ConnectionLimitConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_transport_timeouts"
+      receiver: "self"
+      parameters: {
+        name: "timeouts"
+        rust_type: "HttpTransportTimeouts"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "transport_timeouts"
+      receiver: "&self"
+      result: "HttpTransportTimeouts"
+    }
+    operations: {
+      name: "bind_address"
+      receiver: "&self"
+      result: "BindAddress"
+    }
+    operations: {
+      name: "cors"
+      receiver: "&self"
+      result: "&CorsConfig"
+    }
+    operations: {
+      name: "timeout"
+      receiver: "&self"
+      result: "TimeoutConfig"
+    }
+    operations: {
+      name: "body_limit"
+      receiver: "&self"
+      result: "BodyLimitConfig"
+    }
+    operations: {
+      name: "concurrency_limit"
+      receiver: "&self"
+      result: "RuntimeConcurrencyLimit"
+    }
+    operations: {
+      name: "stream_limits"
+      receiver: "&self"
+      result: "StreamLimits"
+    }
+    operations: {
+      name: "connection_limits"
+      receiver: "&self"
+      result: "ConnectionLimitConfig"
+    }
+    operations: {
+      name: "http3"
+      receiver: "&self"
+      result: "Http3ServerConfig"
+    }
+    operations: {
+      name: "security"
+      receiver: "&self"
+      result: "&HttpSecurityConfig"
+    }
+    operations: {
+      name: "startup_summary"
+      receiver: "&self"
+      result: "HttpServerConfigSummary"
+    }
+  }
+  implementations: {
+    owner: "HttpServerConfigSummary"
+    operations: {
+      name: "bind_address"
+      receiver: "&self"
+      result: "BindAddress"
+    }
+    operations: {
+      name: "timeout"
+      receiver: "&self"
+      result: "TimeoutConfig"
+    }
+    operations: {
+      name: "body_limit"
+      receiver: "&self"
+      result: "BodyLimitConfig"
+    }
+    operations: {
+      name: "cors"
+      receiver: "&self"
+      result: "&CorsConfig"
+    }
+    operations: {
+      name: "concurrency_limit"
+      receiver: "&self"
+      result: "RuntimeConcurrencyLimit"
+    }
+    operations: {
+      name: "stream_limits"
+      receiver: "&self"
+      result: "StreamLimits"
+    }
+    operations: {
+      name: "connection_limits"
+      receiver: "&self"
+      result: "ConnectionLimitConfig"
+    }
+    operations: {
+      name: "http3"
+      receiver: "&self"
+      result: "Http3ServerConfig"
+    }
+    operations: {
+      name: "security"
+      receiver: "&self"
+      result: "&HttpSecurityConfig"
+    }
+  }
+};

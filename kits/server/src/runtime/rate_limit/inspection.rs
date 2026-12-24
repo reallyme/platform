@@ -46,25 +46,7 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_IN_FLIGHT: usize = 8;
 const TOKEN_HEX_BYTES: usize = 64;
 
-/// Stable reason for rejecting the opt-in operator listener configuration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RateLimitInspectionErrorReason {
-    /// The bind address and credential must be configured together.
-    IncompleteSettings,
-    /// The named socket must use a literal loopback address and a nonzero port.
-    InvalidBindAddress,
-    /// The credential must be a 32-byte value encoded as lowercase hex.
-    InvalidCredential,
-    /// The built-in operator listener policy could not be constructed.
-    ListenerConfiguration,
-}
-
-/// Typed and redacted failure to configure rate-limit inspection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("rate-limit inspection configuration failed: {reason:?}")]
-pub struct RateLimitInspectionError {
-    reason: RateLimitInspectionErrorReason,
-}
+include!("../../generated/native/sdk_runtime_rate_limit_inspection.rs");
 
 impl RateLimitInspectionError {
     /// Returns the stable configuration failure reason.

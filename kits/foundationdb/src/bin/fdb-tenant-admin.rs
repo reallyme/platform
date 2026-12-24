@@ -461,5 +461,5 @@ async fn main() -> ExitCode {
 }
 
 #[cfg(test)]
-#[path = "fdb-tenant-admin_tests.rs"]
+#[path = "fdb-tenant-admin/command_tests.rs"]
 mod tests;

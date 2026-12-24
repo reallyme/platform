@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_native_client"
+  implementations: {
+    owner: "BoundedHttpsClient"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "origin"
+        rust_type: "HttpsOrigin"
+      }
+      result: "Result<Self, HttpsTransportError>"
+    }
+    operations: {
+      name: "new_with_custom_tls_roots"
+      parameters: {
+        name: "origin"
+        rust_type: "HttpsOrigin"
+      }
+      parameters: {
+        name: "roots"
+        rust_type: "rustls::RootCertStore"
+      }
+      result: "Result<Self, HttpsTransportError>"
+    }
+  }
+};

@@ -1,0 +1,155 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_grpc_server"
+  records: {
+    name: "GrpcServerConfig"
+    metadata: {
+      docs: "Shared gRPC server runtime configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "bind_address"
+      rust_type: "BindAddress"
+    }
+    fields: {
+      name: "concurrency_limit"
+      rust_type: "RuntimeConcurrencyLimit"
+    }
+    fields: {
+      name: "connection_limits"
+      rust_type: "ConnectionLimitConfig"
+    }
+    fields: {
+      name: "stream_limits"
+      rust_type: "StreamLimits"
+    }
+  }
+  records: {
+    name: "GrpcServerConfigSummary"
+    metadata: {
+      docs: "Safe startup summary for gRPC server configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "bind_address"
+      rust_type: "BindAddress"
+    }
+    fields: {
+      name: "concurrency_limit"
+      rust_type: "RuntimeConcurrencyLimit"
+    }
+    fields: {
+      name: "connection_limits"
+      rust_type: "ConnectionLimitConfig"
+    }
+    fields: {
+      name: "stream_limits"
+      rust_type: "StreamLimits"
+    }
+  }
+  implementations: {
+    owner: "GrpcServerConfig"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "bind_address"
+        rust_type: "BindAddress"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_concurrency_limit"
+      parameters: {
+        name: "bind_address"
+        rust_type: "BindAddress"
+      }
+      parameters: {
+        name: "concurrency_limit"
+        rust_type: "RuntimeConcurrencyLimit"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_stream_limits"
+      receiver: "self"
+      parameters: {
+        name: "limits"
+        rust_type: "StreamLimits"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_connection_limits"
+      receiver: "self"
+      parameters: {
+        name: "limits"
+        rust_type: "ConnectionLimitConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "bind_address"
+      receiver: "&self"
+      result: "BindAddress"
+    }
+    operations: {
+      name: "concurrency_limit"
+      receiver: "&self"
+      result: "RuntimeConcurrencyLimit"
+    }
+    operations: {
+      name: "stream_limits"
+      receiver: "&self"
+      result: "StreamLimits"
+    }
+    operations: {
+      name: "connection_limits"
+      receiver: "&self"
+      result: "ConnectionLimitConfig"
+    }
+    operations: {
+      name: "startup_summary"
+      receiver: "&self"
+      result: "GrpcServerConfigSummary"
+    }
+  }
+  implementations: {
+    owner: "GrpcServerConfigSummary"
+    operations: {
+      name: "bind_address"
+      receiver: "&self"
+      result: "BindAddress"
+    }
+    operations: {
+      name: "concurrency_limit"
+      receiver: "&self"
+      result: "RuntimeConcurrencyLimit"
+    }
+    operations: {
+      name: "stream_limits"
+      receiver: "&self"
+      result: "StreamLimits"
+    }
+    operations: {
+      name: "connection_limits"
+      receiver: "&self"
+      result: "ConnectionLimitConfig"
+    }
+  }
+};

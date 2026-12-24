@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_pagination"
+  records: {
+    name: "PageNumber"
+    metadata: {
+      docs: "One-based Typesense page number."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "u32"}
+  }
+  records: {
+    name: "PageSize"
+    metadata: {
+      docs: "Bounded per-page result count."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "u8"}
+  }
+  implementations: {
+    owner: "PageNumber"
+    constants: {
+      name: "FIRST"
+      rust_type: "Self"
+      metadata: {docs: "First page."}
+      newtype_value: 1
+    }
+    operations: {
+      name: "get"
+      metadata: {
+        docs: "Returns the page number."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      result: "u32"
+      copy_field: "0"
+    }
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses a page number with one-based validation."}
+      parameters: {
+        name: "value"
+        rust_type: "u32"
+      }
+      result: "TypesenseResult<Self>"
+    }
+  }
+  implementations: {
+    owner: "PageSize"
+    constants: {
+      name: "MAX_SEARCH_AS_YOU_TYPE"
+      rust_type: "u8"
+      metadata: {docs: "Maximum page size for search-as-you-type usage."}
+      number: 10
+    }
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses a page size with an inclusive upper bound."}
+      parameters: {
+        name: "value"
+        rust_type: "u8"
+      }
+      parameters: {
+        name: "max"
+        rust_type: "u8"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "get"
+      metadata: {
+        docs: "Returns the page size."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      result: "u8"
+      copy_field: "0"
+    }
+  }
+};

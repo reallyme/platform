@@ -1,0 +1,217 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.documents.v1;
+
+import "google/protobuf/struct.proto";
+
+// JSONC app documents have mandatory fields, flattened custom properties,
+// ordered maps and narrow port numbers. The projection preserves these rules
+// before validation constructs deployment-specific domain objects.
+message RawAppJsoncConfigDocument {
+  optional string public_base_url = 1;
+  RawCorsConfig cors = 2;
+  optional RawCookieConfig cookies = 3;
+  bool reflection_enabled = 4;
+  map<string, AppServiceEndpointSourceDocument> downstream = 5;
+  google.protobuf.Struct custom = 6;
+}
+
+message RawCorsConfig {
+  repeated string allowed_origins = 1;
+}
+
+message RawCookieConfig {
+  optional bool secure = 1;
+  optional string domain = 2;
+  optional string same_site_policy = 3;
+}
+
+message NoAppCustomConfig {}
+
+message AppServiceEndpointSourceDocument {
+  optional string base_url = 1;
+  repeated string endpoints = 2;
+  optional string endpoint_selection = 3;
+  optional AppServiceLocatorDocument locator = 4;
+}
+
+message AppServiceLocatorDocument {
+  string mode = 1;
+  string service = 2;
+  repeated string tags = 3;
+  optional uint32 port = 4;
+  optional string scheme = 5;
+}
+
+message TailscaleServiceResolverConfigDocument {
+  optional string dns_suffix = 1;
+  optional string default_scheme = 2;
+  optional uint32 default_port = 3;
+}
+
+enum AppConfigProfile {
+  APP_CONFIG_PROFILE_UNSPECIFIED = 0;
+  APP_CONFIG_PROFILE_LOCAL = 1;
+  APP_CONFIG_PROFILE_STAGING = 2;
+  APP_CONFIG_PROFILE_PROD = 3;
+}
+
+message AppDependencyBindingKey {
+  string source_app = 1;
+  string port_name = 2;
+}
+
+enum AppDependencyBindingMode {
+  APP_DEPENDENCY_BINDING_MODE_UNSPECIFIED = 0;
+  APP_DEPENDENCY_BINDING_MODE_IN_PROCESS = 1;
+  APP_DEPENDENCY_BINDING_MODE_REMOTE_CONNECT = 2;
+}
+
+// FoundationDB owns the remaining tenant metadata. Only the ID and lock
+// state participate in the reservation check, and both are required.
+message TenantMapEntry {
+  int64 id = 1;
+  TenantLockState lock_state = 2;
+}
+
+enum TenantLockState {
+  TENANT_LOCK_STATE_UNSPECIFIED = 0;
+  TENANT_LOCK_STATE_UNLOCKED = 1;
+  TENANT_LOCK_STATE_READ_ONLY = 2;
+  TENANT_LOCK_STATE_LOCKED = 3;
+}
+
+enum GrpcServingStatus {
+  GRPC_SERVING_STATUS_UNSPECIFIED = 0;
+  GRPC_SERVING_STATUS_SERVING = 1;
+  GRPC_SERVING_STATUS_NOT_SERVING = 2;
+}
+
+enum ServerRuntimePhase {
+  SERVER_RUNTIME_PHASE_UNSPECIFIED = 0;
+  SERVER_RUNTIME_PHASE_INITIALIZING = 1;
+  SERVER_RUNTIME_PHASE_BINDING_LISTENERS = 2;
+  SERVER_RUNTIME_PHASE_STARTING_BACKGROUND_TASKS = 3;
+  SERVER_RUNTIME_PHASE_SERVING = 4;
+  SERVER_RUNTIME_PHASE_DRAINING = 5;
+  SERVER_RUNTIME_PHASE_SHUTTING_DOWN = 6;
+  SERVER_RUNTIME_PHASE_STOPPED = 7;
+  SERVER_RUNTIME_PHASE_FAILED = 8;
+}
+
+message RequestId {
+  string uuid = 1 [debug_redact = true];
+}
+
+message TraceId {
+  string uuid = 1 [debug_redact = true];
+}
+
+// Reference deployment. Custom app values are flattened into the standard
+// envelope, while the server reads its own document independently.
+message ExampleCustomConfig {
+  bool hello_enabled = 1;
+  string example_custom_property = 2;
+}
+
+message RawExampleServerConfig {
+  AppConfigProfile application_profile = 1;
+  string bind_address = 2;
+  uint64 request_timeout_seconds = 3;
+  uint64 request_body_limit_bytes = 4;
+  uint64 metrics_idle_timeout_seconds = 5;
+  uint64 shutdown_timeout_seconds = 6;
+  optional RawConnectionLimits connection_limits = 7;
+  repeated string allowed_hosts = 8;
+  repeated string trusted_proxy_ranges = 9;
+  optional RawExternalOriginPolicy external_origin_policy = 10;
+}
+
+message RawConnectionLimits {
+  uint64 max_live = 1;
+  uint64 max_per_source = 2;
+}
+
+message RawExternalOriginPolicy {
+  RawTrustedProxyHeaderFamily header_family = 1;
+  bool trusted_forwarded_host = 2;
+  bool trusted_forwarded_proto = 3;
+  bool require_https_external_scheme = 4;
+  bool strict_forwarded_header_consistency = 5;
+  bool strip_raw_proxy_headers = 6;
+}
+
+enum RawTrustedProxyHeaderFamily {
+  RAW_TRUSTED_PROXY_HEADER_FAMILY_UNSPECIFIED = 0;
+  RAW_TRUSTED_PROXY_HEADER_FAMILY_FORWARDED = 1;
+  RAW_TRUSTED_PROXY_HEADER_FAMILY_X_FORWARDED = 2;
+}
+
+// The preflight artifact uses snake_case keys and positive JSON integers
+// within JavaScript's safe range. All fields are required in the artifact.
+message CratesPreflight {
+  string schema = 1;
+  string repository = 2;
+  string workflow = 3;
+  uint64 run_id = 4 [json_name = "run_id"];
+  uint32 run_attempt = 5 [json_name = "run_attempt"];
+  string release_sha = 6 [json_name = "release_sha"];
+  string version = 7;
+}
+
+// Release tooling reads only this subset of Cargo metadata and GitHub API
+// responses. Providers may add unrelated fields. Optional scalars may be null.
+message CargoMetadata {
+  string target_directory = 1 [json_name = "target_directory"];
+  repeated CargoPackage packages = 2;
+}
+
+message CargoPackage {
+  string name = 1;
+  string version = 2;
+  repeated string publish = 3;
+  optional string description = 4;
+  optional string repository = 5;
+  optional string license = 6;
+  repeated CargoDependency dependencies = 7;
+}
+
+message CargoDependency {
+  string name = 1;
+  string req = 2;
+  optional string package = 3;
+  optional string path = 4;
+  optional string source = 5;
+}
+
+message GithubWorkflow {
+  uint64 id = 1;
+}
+
+message GithubWorkflowRuns {
+  repeated GithubWorkflowRun workflow_runs = 1 [json_name = "workflow_runs"];
+}
+
+message GithubWorkflowRun {
+  uint64 id = 1;
+  uint64 workflow_id = 2 [json_name = "workflow_id"];
+  uint32 run_attempt = 3 [json_name = "run_attempt"];
+  string display_title = 4 [json_name = "display_title"];
+  string event = 5;
+  string head_branch = 6 [json_name = "head_branch"];
+  string head_sha = 7 [json_name = "head_sha"];
+  string path = 8;
+  string status = 9;
+  optional string conclusion = 10;
+}
+
+message GithubRef {
+  GithubObject object = 1;
+}
+
+message GithubObject {
+  string sha = 1;
+}

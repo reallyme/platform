@@ -11,10 +11,22 @@ plugins:
       - views=false
       - unknown_fields=false
       - extern_path=.google.protobuf.Value=::buffa_types::sensitive::Value
+      - extern_path=.google.protobuf.Struct=::buffa_types::sensitive::Struct
+      - zeroize_in=.reallyme.platform.mcp.v1.RpcEnvelope
+      - string_type_custom_in=.reallyme.platform.mcp.v1.RpcEnvelope=::reallyme_codec_proto::guarded::SecretString
+      - zeroize_in=.reallyme.platform.mcp.v1.ToolParameters
+      - string_type_custom_in=.reallyme.platform.mcp.v1.ToolParameters=::reallyme_codec_proto::guarded::SecretString
+      - zeroize_in=.reallyme.platform.mcp.v1.InitializeParameters
+      - string_type_custom_in=.reallyme.platform.mcp.v1.InitializeParameters=::reallyme_codec_proto::guarded::SecretString
       - zeroize_in=.reallyme.platform.mcp.v1.TokenIntrospection
       - zeroize_in=.reallyme.platform.mcp.v1.TokenIntrospectionRequest
       - string_type_custom_in=.reallyme.platform.mcp.v1.TokenIntrospection=::reallyme_codec_proto::guarded::SecretString
       - string_type_custom_in=.reallyme.platform.mcp.v1.TokenIntrospectionRequest=::reallyme_codec_proto::guarded::SecretString
+      # A response owns sensitive dynamic values through both the id and result.
+      - zeroize_in=.reallyme.platform.mcp.v1.WorkerRpcResponse
+      - zeroize_in=.reallyme.platform.mcp.v1.WorkerRpcError
+      - string_type_custom_in=.reallyme.platform.mcp.v1.WorkerRpcResponse=::reallyme_codec_proto::guarded::SecretString
+      - string_type_custom_in=.reallyme.platform.mcp.v1.WorkerRpcError=::reallyme_codec_proto::guarded::SecretString
       - json_policy_type=::reallyme_codec_proto::guarded::SecretString
       - custom_type_impls=false
   - local: protoc-gen-reallyme-buffa-packaging

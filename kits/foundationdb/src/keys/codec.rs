@@ -5,8 +5,4 @@
 
 use bytes::Bytes;
 
-/// Encodes a typed key into FoundationDB tuple bytes.
-pub trait KeyEncoder {
-    /// Returns the encoded key.
-    fn encode_key(&self) -> Bytes;
-}
+include!("../generated/native/sdk_keys_codec.rs");

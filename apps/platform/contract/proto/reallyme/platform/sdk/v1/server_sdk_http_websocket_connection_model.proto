@@ -1,0 +1,266 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_connection_model"
+  enums: {
+    name: "WebSocketApplicationMessage"
+    metadata: {
+      docs: "Application-level inbound WebSocket message delivered to a service handler."
+      docs: ""
+      docs: "Ping, pong, and close control frames are handled by the infrastructure"
+      docs: "runtime and are not surfaced to service handlers."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Text"
+      metadata: {docs: "UTF-8 text payload."}
+      fields: {rust_type: "Utf8Bytes"}
+    }
+    variants: {
+      name: "Binary"
+      metadata: {docs: "Binary payload."}
+      fields: {rust_type: "Bytes"}
+    }
+  }
+  implementations: {
+    owner: "WebSocketConnectionLimiter"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "limit"
+        rust_type: "RuntimeConcurrencyLimit"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "try_acquire"
+      receiver: "&self"
+      result: "Result<WebSocketConnectionPermit, WebSocketConnectionLimitError>"
+    }
+    operations: {
+      name: "try_acquire_for_source"
+      receiver: "&self"
+      parameters: {
+        name: "source_ip"
+        rust_type: "Option<IpAddr>"
+      }
+      result: "Result<WebSocketConnectionPermit, WebSocketConnectionLimitError>"
+    }
+  }
+  implementations: {
+    owner: "ConnectionId"
+    operations: {
+      name: "generate"
+      result: "Self"
+    }
+    operations: {
+      name: "into_uuid"
+      constant: true
+      receiver: "self"
+      result: "Uuid"
+    }
+  }
+  implementations: {
+    owner: "WebSocketConnectionContext"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "request_id"
+        rust_type: "Option<RequestId>"
+      }
+      parameters: {
+        name: "trace_id"
+        rust_type: "Option<TraceId>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_source_ip"
+      receiver: "self"
+      parameters: {
+        name: "source_ip"
+        rust_type: "IpAddr"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "source_ip"
+      constant: true
+      receiver: "self"
+      result: "Option<IpAddr>"
+    }
+    operations: {
+      name: "connection_id"
+      constant: true
+      receiver: "self"
+      result: "ConnectionId"
+    }
+    operations: {
+      name: "request_id"
+      constant: true
+      receiver: "self"
+      result: "Option<RequestId>"
+    }
+    operations: {
+      name: "trace_id"
+      constant: true
+      receiver: "self"
+      result: "Option<TraceId>"
+    }
+  }
+  implementations: {
+    owner: "WebSocketApplicationMessage"
+    operations: {
+      name: "into_owned"
+      receiver: "self"
+      result: "WebSocketApplicationMessageOwned"
+    }
+  }
+  implementations: {
+    owner: "WebSocketApplicationMessageOwned"
+    operations: {
+      name: "text"
+      receiver: "&self"
+      result: "Option<&str>"
+    }
+    operations: {
+      name: "binary"
+      receiver: "&self"
+      result: "Option<&[u8]>"
+    }
+  }
+  implementations: {
+    owner: "WebSocketConnectionOutcome"
+    operations: {
+      name: "metric_label"
+      constant: true
+      receiver: "self"
+      result: "WebSocketConnectionOutcomeLabel"
+    }
+  }
+  enums: {
+    name: "WebSocketApplicationMessageOwned"
+    metadata: {
+      docs: "Owned representation for handlers that need concrete, detached payload buffers."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Text"
+      metadata: {docs: "UTF-8 text payload."}
+      fields: {rust_type: "String"}
+    }
+    variants: {
+      name: "Binary"
+      metadata: {docs: "Binary payload."}
+      fields: {rust_type: "Vec<u8>"}
+    }
+  }
+  enums: {
+    name: "WebSocketHandlerAction"
+    metadata: {
+      docs: "Handler-directed control flow after processing one inbound message."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Continue"
+      metadata: {docs: "Keep the connection open."}
+    }
+    variants: {
+      name: "Close"
+      metadata: {docs: "Close the connection with the provided close reason."}
+      fields: {rust_type: "WebSocketCloseReason"}
+    }
+  }
+  enums: {
+    name: "WebSocketConnectionOutcome"
+    metadata: {
+      docs: "Final low-cardinality outcome of a WebSocket connection runtime."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "PeerClosed"
+      metadata: {docs: "The peer closed the socket."}
+    }
+    variants: {
+      name: "ServerClosed"
+      metadata: {docs: "The server closed the socket intentionally."}
+      fields: {rust_type: "WebSocketCloseReason"}
+    }
+    variants: {
+      name: "HandlerError"
+      metadata: {docs: "The handler failed internally and the socket was closed safely."}
+    }
+    variants: {
+      name: "TransportError"
+      metadata: {docs: "The transport failed unexpectedly."}
+    }
+  }
+  records: {
+    name: "NoopWebSocketConnectionHooks"
+    metadata: {
+      docs: "No-op lifecycle hooks for callers that do not need notifications."
+      derives: "Debug"
+      derives: "Default"
+      derives: "Clone"
+      derives: "Copy"
+    }
+  }
+  records: {
+    name: "ConnectionId"
+    metadata: {
+      docs: "Typed identifier for one accepted WebSocket connection."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "Uuid"}
+  }
+  records: {
+    name: "WebSocketConnectionContext"
+    metadata: {
+      docs: "Stable connection context attached to one WebSocket session."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "connection_id"
+      rust_type: "ConnectionId"
+    }
+    fields: {
+      name: "request_id"
+      rust_type: "Option<RequestId>"
+    }
+    fields: {
+      name: "trace_id"
+      rust_type: "Option<TraceId>"
+    }
+    fields: {
+      name: "source_ip"
+      rust_type: "Option<IpAddr>"
+    }
+  }
+};

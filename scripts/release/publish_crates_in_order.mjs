@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+import { decodeCargoMetadata } from "./generated/providers.mjs";
 import { CratePayloadError, compareCratePayloads } from "./compare_crate_payloads.mjs";
 
 const MODE_INSPECT = "inspect";
@@ -154,21 +155,15 @@ if (metadataResult.status !== 0) {
   process.exit(metadataResult.status ?? 1);
 }
 
-let metadata;
-try {
-  metadata = JSON.parse(metadataResult.stdout);
-} catch {
-  console.error("cargo metadata returned invalid JSON");
-  process.exit(1);
-}
-if (metadata === null || typeof metadata !== "object" || !Array.isArray(metadata.packages)) {
-  console.error("cargo metadata did not contain a package list");
+const metadata = decodeCargoMetadata(metadataResult.stdout);
+if (metadata === undefined || !path.isAbsolute(metadata.target_directory)) {
+  console.error("cargo returned invalid workspace metadata");
   process.exit(1);
 }
 
 const publishable = new Map();
 for (const pkg of metadata.packages) {
-  if (!Array.isArray(pkg.publish) || pkg.publish.length === 0) {
+  if (pkg.publish.length === 0) {
     continue;
   }
   if (pkg.publish.length !== 1 || pkg.publish[0] !== "crates-io") {
@@ -182,6 +177,10 @@ for (const pkg of metadata.packages) {
     pkg.license !== "MIT OR Apache-2.0"
   ) {
     console.error(`${pkg.name} is missing required public release metadata`);
+    process.exit(1);
+  }
+  if (publishable.has(pkg.name)) {
+    console.error("duplicate publishable package");
     process.exit(1);
   }
   publishable.set(pkg.name, pkg);

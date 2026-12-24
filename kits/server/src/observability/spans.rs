@@ -60,6 +60,8 @@ impl std::fmt::Display for OptionalTraceId {
     }
 }
 
+include!("../generated/native/sdk_observability_spans.rs");
+
 /// Creates the standard background-task span.
 pub fn background_task_span(task_name: &TaskName) -> Span {
     tracing::info_span!("background_task", task.name = task_name.as_str())

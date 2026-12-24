@@ -1,0 +1,107 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "valkey/sdk_value"
+  records: {
+    name: "ValkeyKey"
+    metadata: {
+      docs: "Validated binary key suffix."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Zeroize"
+      derives: "ZeroizeOnDrop"
+    }
+    fields: {rust_type: "Vec<u8>"}
+  }
+  records: {
+    name: "ValkeyValue"
+    metadata: {
+      docs: "Validated binary value that clears its allocation on drop."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Zeroize"
+      derives: "ZeroizeOnDrop"
+    }
+    fields: {rust_type: "Vec<u8>"}
+  }
+  records: {
+    name: "ValkeyTimeToLive"
+    metadata: {
+      docs: "Positive, bounded key expiration interval."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "milliseconds"
+      rust_type: "u64"
+    }
+  }
+  implementations: {
+    owner: "ValkeyKey"
+    operations: {
+      name: "new"
+      metadata: {docs: "Validates and constructs a binary key suffix."}
+      parameters: {
+        name: "value"
+        rust_type: "Vec<u8>"
+      }
+      result: "ValkeyResult<Self>"
+    }
+    operations: {
+      name: "as_bytes"
+      metadata: {docs: "Returns the validated binary key suffix."}
+      receiver: "&self"
+      result: "&[u8]"
+    }
+  }
+  implementations: {
+    owner: "ValkeyValue"
+    operations: {
+      name: "new"
+      metadata: {docs: "Validates and constructs a bounded binary value."}
+      parameters: {
+        name: "value"
+        rust_type: "Vec<u8>"
+      }
+      result: "ValkeyResult<Self>"
+    }
+    operations: {
+      name: "as_bytes"
+      metadata: {docs: "Returns the binary value."}
+      receiver: "&self"
+      result: "&[u8]"
+    }
+  }
+  implementations: {
+    owner: "ValkeyTimeToLive"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a TTL from a duration."}
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "ValkeyResult<Self>"
+    }
+    operations: {
+      name: "milliseconds"
+      metadata: {docs: "Returns the TTL in whole milliseconds."}
+      constant: true
+      receiver: "self"
+      result: "u64"
+      copy_field: "milliseconds"
+    }
+  }
+};

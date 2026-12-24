@@ -41,7 +41,7 @@ pub use read::{
 ///
 /// A full tier may also hold a fixed number of newcomer shards, bounded by
 /// the number of configured tiers rather than caller-controlled identities.
-pub const RATE_LIMIT_MAX_LIVE_BUCKETS: usize = 25_000;
+const RATE_LIMIT_MAX_LIVE_BUCKETS: usize = 25_000;
 const OVERFLOW_SHARD_LIMIT: u32 = 8;
 // Reserve a bounded, separate allowance for clients arriving while retained
 // sources still owe debt. Churn can spend at most this aggregate allowance;
@@ -49,16 +49,16 @@ const OVERFLOW_SHARD_LIMIT: u32 = 8;
 const OVERFLOW_BUDGET_MULTIPLIER: u32 = 2;
 
 /// Idle bucket pruning window for the periodic sweep.
-pub const RATE_LIMIT_BUCKET_IDLE_TTL_SECS: u64 = 900;
+const RATE_LIMIT_BUCKET_IDLE_TTL_SECS: u64 = 900;
 
 /// Periodic sweep cadence used by runtime-managed background tasks.
-pub const RATE_LIMIT_BUCKET_SWEEP_INTERVAL_SECS: u64 = 60;
+const RATE_LIMIT_BUCKET_SWEEP_INTERVAL_SECS: u64 = 60;
 
 static RATE_LIMIT_BUCKET_MUTEX_POISON_WARNED: AtomicBool = AtomicBool::new(false);
 
 /// Low-cost source identity used to compute per-source bucket keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RateLimitSourceIdentity {
+pub(crate) enum RateLimitSourceIdentity {
     /// Normalized forwarded IP address.
     ForwardedIp(IpAddr),
     /// Direct peer socket IP address.
@@ -94,7 +94,7 @@ impl SourceRateBucket {
 /// operations must also enforce a limit tied to an authenticated or validated
 /// application identity.
 #[derive(Debug)]
-pub struct RateLimitRegistry {
+pub(crate) struct RateLimitRegistry {
     tier_policies: Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>,
     effective_source_caps: Vec<usize>,
     bucket_identity_hasher: RandomState,
@@ -104,7 +104,7 @@ pub struct RateLimitRegistry {
 
 /// Result of an individual rate-limit decision.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RateLimitDecision {
+pub(crate) enum RateLimitDecision {
     /// The request is admitted under the policy.
     Allowed,
     /// A per-tier source bucket limit prevented admission.
@@ -115,7 +115,9 @@ pub enum RateLimitDecision {
 
 impl RateLimitRegistry {
     /// Creates a new limiter with shared tier policies.
-    pub fn new(tier_policies: Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>) -> Self {
+    pub(crate) fn new(
+        tier_policies: Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>,
+    ) -> Self {
         Self::new_with_max_live_buckets(tier_policies, RATE_LIMIT_MAX_LIVE_BUCKETS)
     }
 
@@ -183,7 +185,7 @@ impl RateLimitRegistry {
     }
 
     /// Returns the result of applying rate-limit policy for this request.
-    pub fn allow(
+    pub(crate) fn allow(
         &self,
         tier: &HttpRateLimitTierName,
         source_identity: RateLimitSourceIdentity,
@@ -276,13 +278,13 @@ impl RateLimitRegistry {
     }
 
     /// Removes stale buckets from all tiers.
-    pub fn prune_stale_buckets(&self) {
+    fn prune_stale_buckets(&self) {
         let mut buckets = recover_rate_limit_buckets_lock(self.buckets.lock());
         buckets.prune_stale(self.tier_policies.as_slice(), Instant::now());
     }
 
     /// Returns the live bucket count across all tiers.
-    pub fn live_bucket_count(&self) -> usize {
+    fn live_bucket_count(&self) -> usize {
         let buckets = recover_rate_limit_buckets_lock(self.buckets.lock());
         buckets.len().saturating_add(buckets.overflow.len())
     }
@@ -442,7 +444,7 @@ fn recover_rate_limit_buckets_lock(
 ///
 /// The sweep keeps memory bounded by pruning idle buckets and emits the
 /// `rate_limit_buckets_live` metric with the current live bucket cardinality.
-pub async fn run_rate_limit_registry_sweep_task(
+pub(super) async fn run_rate_limit_registry_sweep_task(
     registry: Arc<RateLimitRegistry>,
     listener_name: Arc<str>,
     mut shutdown: ShutdownToken,

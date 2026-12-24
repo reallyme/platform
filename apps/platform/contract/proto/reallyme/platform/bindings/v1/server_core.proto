@@ -1,0 +1,465 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "acl_tags"
+    imports: "crate::acl_tags::AclTagSet"
+    imports: "crate::acl_tags::AclTagError"
+    owners {
+      name: "AclTagSet"
+      methods {
+        name: "parse"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "'a"
+        arguments {
+          name: "values"
+          rust_type: "impl IntoIterator<Item = &'a str>"
+        }
+        result: "Result<Self, AclTagError>"
+      }
+    }
+  }
+  modules {
+    source: "authn/credentials"
+    imports: "crate::authn::BearerToken"
+    imports: "crate::authn::ApiKey"
+    imports: "crate::authn::ServiceToken"
+    owners {
+      name: "BearerToken"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Self"
+      }
+    }
+    owners {
+      name: "ApiKey"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Self"
+      }
+    }
+    owners {
+      name: "ServiceToken"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Self"
+      }
+    }
+  }
+  modules {
+    source: "authn/mcp_oauth"
+    features: "mcp-oauth"
+    imports: "crate::authn::mcp_oauth::McpOAuth"
+    owners {
+      name: "McpOAuth"
+      opaque {
+      }
+    }
+  }
+  modules {
+    source: "authn/principal"
+    imports: "crate::authn::PrincipalId"
+    imports: "crate::authn::AuthnError"
+    owners {
+      name: "PrincipalId"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AuthnError>"
+      }
+    }
+  }
+  modules {
+    source: "authz/permission"
+    imports: "crate::authz::PermissionName"
+    imports: "crate::authz::AuthzError"
+    owners {
+      name: "PermissionName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AuthzError>"
+      }
+    }
+  }
+  modules {
+    source: "config/security"
+    features: "http"
+    imports: "crate::config::HostAuthority"
+    imports: "crate::config::ConfigError"
+    owners {
+      name: "HostAuthority"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, ConfigError>"
+      }
+    }
+  }
+  modules {
+    source: "config/env"
+    imports: "crate::config::EnvironmentProvider"
+    imports: "crate::config::FromEnvironment"
+    imports: "crate::config::ValidateConfig"
+    imports: "crate::config::ConfigError"
+    imports: "crate::config::EnvVarName"
+    imports: "crate::config::ServiceEnvironment"
+    imports: "crate::config::ConfigCriticality"
+    imports: "crate::config::load_from_environment"
+    imports: "crate::config::load_env"
+    imports: "crate::config::required_var"
+    imports: "crate::config::optional_var"
+    imports: "crate::config::load_var_with_criticality"
+    functions {
+      name: "load_from_environment"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      parameters: "E"
+      arguments {
+        name: "environment"
+        rust_type: "&E"
+      }
+      result: "Result<T, ConfigError>"
+      bounds {
+        parameter: "T"
+        constraints: "FromEnvironment"
+        constraints: "ValidateConfig"
+      }
+      bounds {
+        parameter: "E"
+        constraints: "EnvironmentProvider"
+      }
+    }
+    functions {
+      name: "load_env"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      parameters: "E"
+      arguments {
+        name: "environment"
+        rust_type: "&E"
+      }
+      result: "Result<T, ConfigError>"
+      bounds {
+        parameter: "T"
+        constraints: "FromEnvironment"
+        constraints: "ValidateConfig"
+      }
+      bounds {
+        parameter: "E"
+        constraints: "EnvironmentProvider"
+      }
+    }
+    functions {
+      name: "required_var"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "E"
+      arguments {
+        name: "environment"
+        rust_type: "&E"
+      }
+      arguments {
+        name: "name"
+        rust_type: "EnvVarName"
+      }
+      result: "Result<String, ConfigError>"
+      bounds {
+        parameter: "E"
+        constraints: "EnvironmentProvider"
+      }
+    }
+    functions {
+      name: "optional_var"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "E"
+      arguments {
+        name: "environment"
+        rust_type: "&E"
+      }
+      arguments {
+        name: "name"
+        rust_type: "EnvVarName"
+      }
+      result: "Result<Option<String>, ConfigError>"
+      bounds {
+        parameter: "E"
+        constraints: "EnvironmentProvider"
+      }
+    }
+    functions {
+      name: "load_var_with_criticality"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "E"
+      arguments {
+        name: "environment"
+        rust_type: "&E"
+      }
+      arguments {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+      }
+      arguments {
+        name: "name"
+        rust_type: "EnvVarName"
+      }
+      arguments {
+        name: "criticality"
+        rust_type: "ConfigCriticality"
+      }
+      result: "Result<Option<String>, ConfigError>"
+      bounds {
+        parameter: "E"
+        constraints: "EnvironmentProvider"
+      }
+    }
+  }
+  modules {
+    source: "config/secret"
+    imports: "crate::config::Secret"
+    imports: "::zeroize::Zeroize"
+    owners {
+      name: "Secret"
+      parameters: "T"
+      bounds {
+        parameter: "T"
+        constraints: "Zeroize"
+      }
+      opaque {
+        tuple: true
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "T"
+        }
+        result: "Self"
+      }
+      methods {
+        name: "expose_secret"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        result: "&T"
+      }
+      methods {
+        name: "constant_time_eq"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "candidate"
+          rust_type: "&str"
+        }
+        result: "bool"
+        bounds {
+          parameter: "T"
+          constraints: "AsRef<str>"
+        }
+      }
+    }
+  }
+  modules {
+    source: "health/readiness"
+    imports: "crate::health::Readiness"
+    imports: "crate::health::ReadinessWatcher"
+    imports: "crate::health::ReadinessState"
+    imports: "crate::health::ReadinessWatchError"
+    owners {
+      name: "Readiness"
+      opaque {
+        derives: DERIVE_DEBUG
+        derives: DERIVE_CLONE
+      }
+    }
+    owners {
+      name: "ReadinessWatcher"
+      opaque {
+      }
+      methods {
+        name: "changed"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        result: "Result<ReadinessState, ReadinessWatchError>"
+      }
+    }
+  }
+  modules {
+    source: "observability/metrics/exporter"
+    features: "metrics"
+    imports: "crate::observability::MetricsExporter"
+    owners {
+      name: "MetricsExporter"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+    }
+  }
+  modules {
+    source: "observability/tracing"
+    imports: "crate::observability::opentelemetry_bridge_layer"
+    imports: "::opentelemetry::trace::Tracer"
+    imports: "::tracing_opentelemetry::OpenTelemetryLayer"
+    imports: "::tracing_subscriber::Registry"
+    functions {
+      name: "opentelemetry_bridge_layer"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "T"
+      arguments {
+        name: "tracer"
+        rust_type: "T"
+      }
+      result: "OpenTelemetryLayer<Registry, T>"
+      bounds {
+        parameter: "T"
+        constraints: "Tracer"
+        constraints: "Send"
+        constraints: "Sync"
+        constraints: "'static"
+      }
+      bounds {
+        parameter: "T::Span"
+        constraints: "Send"
+        constraints: "Sync"
+      }
+    }
+  }
+  modules {
+    source: "startup/banner"
+    imports: "crate::startup::write_startup_banner"
+    imports: "crate::startup::StartupBanner"
+    imports: "::std::io"
+    imports: "::std::io::Write"
+    imports: "crate::config::LogFormat"
+    imports: "crate::config::ServiceEnvironment"
+    functions {
+      name: "write_startup_banner"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "W"
+      arguments {
+        name: "writer"
+        rust_type: "&mut W"
+      }
+      arguments {
+        name: "banner"
+        rust_type: "StartupBanner"
+      }
+      arguments {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+      }
+      arguments {
+        name: "log_format"
+        rust_type: "LogFormat"
+      }
+      result: "io::Result<bool>"
+      bounds {
+        parameter: "W"
+        constraints: "Write"
+      }
+    }
+  }
+  modules {
+    source: "startup/region"
+    imports: "crate::startup::DeploymentRegion"
+    imports: "crate::startup::StartupError"
+    owners {
+      name: "DeploymentRegion"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, StartupError>"
+      }
+    }
+  }
+  modules {
+    source: "startup/server_name"
+    imports: "crate::startup::ServerName"
+    imports: "crate::startup::StartupError"
+    owners {
+      name: "ServerName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, StartupError>"
+      }
+    }
+  }
+  modules {
+    source: "startup/task_name"
+    imports: "crate::startup::TaskName"
+    imports: "crate::startup::StartupError"
+    owners {
+      name: "TaskName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, StartupError>"
+      }
+    }
+  }
+};

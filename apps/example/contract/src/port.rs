@@ -8,15 +8,7 @@ use reallyme_app_kit::{AppDownstreamPortDescriptor, AppPortDescriptor, AppPortNa
 
 use crate::{ExampleContractError, HelloRequest, HelloResponse};
 
-/// Object-safe future returned by example app ports.
-pub type ExamplePortCall<'a, T> =
-    Pin<Box<dyn Future<Output = Result<T, ExampleContractError>> + Send + 'a>>;
-
-/// Host-neutral example app port.
-pub trait ExamplePort: Send + Sync {
-    /// Calls the example hello use-case.
-    fn hello(&self, request: HelloRequest) -> ExamplePortCall<'_, HelloResponse>;
-}
+include!("generated/native/sdk_port.rs");
 
 /// Returns the standard in-process port descriptor for this contract.
 pub fn example_port_descriptor()
@@ -26,7 +18,3 @@ pub fn example_port_descriptor()
         true,
     )))
 }
-
-/// Zero-sized marker for in-process example-port adapters.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct InProcessExamplePortDescriptor;

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::borrow::Cow;
 use std::sync::Arc;
 
 use axum::http::request::Parts;
@@ -12,19 +11,17 @@ use axum::{Json, Router, extract::Request, extract::State};
 use reallyme_server_kit::http::HttpStreamAdmission;
 use reallyme_server_kit::runtime::AppHttpMountPath;
 use rmcp::ServerHandler;
-use rmcp::model::{JsonRpcResponse, JsonRpcVersion2_0, ProtocolVersion, RequestId};
+use rmcp::model::{JsonRpcResponse, JsonRpcVersion2_0, ProtocolVersion};
 use rmcp::transport::streamable_http_server::session::{
     SessionManager, never::NeverSessionManager,
 };
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
-use serde_json::value::RawValue;
-use zeroize::Zeroizing;
 
 use crate::body::{collect, replay};
 use crate::error::RequestError;
 use crate::headers::McpEndpointPolicy;
 use crate::inspect::{McpRequestProfile, common_protocol_version};
-use crate::json::{Inspection, InspectionError, inspect};
+use crate::json::{Inspection, InspectionError, ToolCallIdentity, inspect, request_id};
 
 /// Mount stateless MCP for a host-owned RMCP handler on Server Kit.
 ///
@@ -165,7 +162,7 @@ async fn dispatch(
             if let Some(admission) = parts.extensions.get::<HttpStreamAdmission>()
                 && admission.try_reserve().is_err()
             {
-                let Ok(id) = serde_json::from_str::<RequestId>(id.get()) else {
+                let Some(id) = request_id(id) else {
                     return RequestError::InvalidRequest.response(None, stateful);
                 };
                 return RequestError::Busy.response(Some(id), stateful);
@@ -174,7 +171,7 @@ async fn dispatch(
         Ok(Inspection::OneWay) => {}
         Ok(Inspection::InvalidToolArguments(call)) => {
             let allow_hook = !stateful && protocol.is_none_or(common_protocol_version);
-            return invalid_arguments_response(policy, &parts, allow_hook, call.id, call.name);
+            return invalid_arguments_response(policy, &parts, allow_hook, call);
         }
         Err(error) => return inspection_response(stateful, error),
     }
@@ -209,17 +206,15 @@ fn invalid_arguments_response(
     policy: &McpEndpointPolicy,
     parts: &Parts,
     allow_hook: bool,
-    id: &RawValue,
-    name: &RawValue,
+    call: ToolCallIdentity<'_>,
 ) -> Response {
-    let Ok(id) = serde_json::from_str::<RequestId>(id.get()) else {
+    let Some(id) = call.request_id() else {
         return RequestError::InvalidRequest.response(None, false);
     };
     if allow_hook && let Some(handler) = &policy.invalid_arguments {
-        let Ok(name) = serde_json::from_str::<Cow<'_, str>>(name.get()) else {
+        let Some(name) = call.tool_name() else {
             return RequestError::Internal.response(Some(id), false);
         };
-        let name = Zeroizing::new(name.into_owned());
         if let Some(result) = handler(parts, &name) {
             if result.is_error != Some(true) {
                 return RequestError::Internal.response(Some(id), false);

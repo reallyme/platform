@@ -19,15 +19,17 @@ mod defaults;
 mod env;
 mod environment;
 mod error;
+#[cfg(feature = "tonic-grpc")]
+mod grpc_server;
 #[cfg(feature = "http")]
 mod http3;
+#[cfg(feature = "http")]
+mod http_server;
 mod network;
 mod observability;
 mod secret;
 #[cfg(feature = "http")]
 mod security;
-#[cfg(any(feature = "http", feature = "tonic-grpc"))]
-mod servers;
 #[cfg(feature = "http")]
 mod stream_limits;
 mod timing;
@@ -61,6 +63,10 @@ pub use error::{
     GrpcServerConfigField, Http3ServerConfigField, HttpServerConfigField, ObservabilityConfigField,
     TimeoutConfigField,
 };
+#[cfg(feature = "tonic-grpc")]
+pub use grpc_server::{GrpcServerConfig, GrpcServerConfigSummary};
+#[cfg(feature = "http")]
+pub use http_server::{HttpServerConfig, HttpServerConfigSummary};
 #[cfg(feature = "http")]
 pub use http3::Http3ServerConfig;
 pub use network::{BindAddress, NetworkPort};
@@ -80,10 +86,6 @@ pub use security::{
     SecurityHeadersConfig, TrustedProxyHeaderFamily, TrustedProxyHeaders, TrustedProxyRange,
     TrustedProxyRequestMetadataConfig,
 };
-#[cfg(feature = "tonic-grpc")]
-pub use servers::{GrpcServerConfig, GrpcServerConfigSummary};
-#[cfg(feature = "http")]
-pub use servers::{HttpServerConfig, HttpServerConfigSummary};
 #[cfg(feature = "http")]
 pub use stream_limits::{StreamLimitErrorReason, StreamLimits};
 pub use timing::{MINIMUM_METRICS_IDLE_TIMEOUT, MetricsIdleTimeout, RequestTimeout, TimeoutConfig};

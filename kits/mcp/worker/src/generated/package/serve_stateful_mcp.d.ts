@@ -1,12 +1,4 @@
-import type { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { type McpEventStreamLimits } from './event_stream.ts';
-import { type McpWorkerOptions } from './request_guard.ts';
-/** An already admitted request and its host-owned session transport. */
-export interface StatefulMcpSession {
-  readonly transport: WebStandardStreamableHTTPServerTransport;
-  /** Limits for each SSE response, independent of the session lifetime. */
-  readonly streamLimits?: McpEventStreamLimits;
-}
+import type { McpWorkerOptions, StatefulMcpSession } from './src/generated/worker_api.ts';
 /**
  * Serve an opt-in legacy MCP session. The host authenticates every request
  * and resolves it to the same connected transport and owner, including GET

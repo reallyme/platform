@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_ports"
+  records: {
+    name: "ExamplePorts"
+    metadata: {
+      docs: "Typed collection of example app ports."
+      docs: ""
+      docs: "The example app has no downstream dependencies. Applications with downstream"
+      docs: "capabilities define typed ports and fail closed when required bindings are absent."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Default"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "_ports"
+      rust_type: "()"
+      metadata: {docs: "Private field keeps construction behind the port-collection API."}
+    }
+  }
+  implementations: {
+    owner: "ExamplePorts"
+    operations: {
+      name: "unconfigured"
+      metadata: {docs: "Constructs the empty example app port collection."}
+      constant: true
+      result: "Self"
+    }
+  }
+};

@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_fields"
+  constants: {
+    name: "SERVER_NAME_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`service.name`"}
+    text: "service.name"
+  }
+  constants: {
+    name: "SERVICE_VERSION_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`service.version`"}
+    text: "service.version"
+  }
+  constants: {
+    name: "REQUEST_ID_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`request.id`"}
+    text: "request.id"
+  }
+  constants: {
+    name: "TRACE_ID_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`trace.id`"}
+    text: "trace.id"
+  }
+  constants: {
+    name: "HTTP_METHOD_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`http.method`"}
+    text: "http.method"
+  }
+  constants: {
+    name: "HTTP_ROUTE_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`http.route`"}
+    text: "http.route"
+  }
+  constants: {
+    name: "HTTP_STATUS_CLASS_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`http.status_class`"}
+    text: "http.status_class"
+  }
+  constants: {
+    name: "GRPC_SERVICE_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`grpc.service`"}
+    text: "grpc.service"
+  }
+  constants: {
+    name: "GRPC_METHOD_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`grpc.method`"}
+    text: "grpc.method"
+  }
+  constants: {
+    name: "GRPC_STATUS_CODE_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`grpc.status_code`"}
+    text: "grpc.status_code"
+  }
+  constants: {
+    name: "SHUTDOWN_REASON_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`shutdown.reason`"}
+    text: "shutdown.reason"
+  }
+  constants: {
+    name: "ERROR_KIND_FIELD"
+    rust_type: "&str"
+    metadata: {docs: "`error.kind`"}
+    text: "error.kind"
+  }
+};

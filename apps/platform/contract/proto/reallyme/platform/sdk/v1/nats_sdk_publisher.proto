@@ -1,0 +1,234 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_publisher"
+  records: {
+    name: "JetStreamPublishAck"
+    metadata: {
+      docs: "Stable JetStream publish acknowledgment details."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "stream_name"
+      rust_type: "String"
+    }
+    fields: {
+      name: "sequence"
+      rust_type: "u64"
+    }
+    fields: {
+      name: "duplicate"
+      rust_type: "bool"
+    }
+  }
+  records: {
+    name: "JetStreamPublisher"
+    metadata: {
+      docs: "Shared JetStream publisher with ack handling and payload limits."
+      derives: "Clone"
+    }
+    generics: "<B = ContextPublisherBackend>"
+    fields: {
+      name: "config"
+      rust_type: "Arc<JetStreamPublisherConfig>"
+    }
+    fields: {
+      name: "backend"
+      rust_type: "B"
+    }
+    constraints: "B: JetStreamPublisherBackend"
+  }
+  records: {
+    name: "ContextPublisherBackend"
+    metadata: {
+      derives: "Clone"
+      docs: "Internal JetStream context-backed publisher with stream max-size caching."
+    }
+    fields: {
+      name: "context"
+      rust_type: "async_nats::jetstream::Context"
+    }
+    fields: {
+      name: "max_message_sizes"
+      rust_type: "Arc<tokio::sync::RwLock<std::collections::HashMap<String, Option<usize>>>>"
+    }
+  }
+  implementations: {
+    owner: "JetStreamPublishAck"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a publish acknowledgment."}
+      parameters: {
+        name: "stream_name"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "sequence"
+        rust_type: "u64"
+      }
+      parameters: {
+        name: "duplicate"
+        rust_type: "bool"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "stream_name"
+      metadata: {docs: "Returns the acknowledged stream name."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "sequence"
+      metadata: {docs: "Returns the acknowledged stream sequence."}
+      constant: true
+      receiver: "&self"
+      result: "u64"
+      copy_field: "sequence"
+    }
+    operations: {
+      name: "duplicate"
+      metadata: {docs: "Returns whether JetStream marked the publish as a duplicate."}
+      constant: true
+      receiver: "&self"
+      result: "bool"
+      copy_field: "duplicate"
+    }
+  }
+  implementations: {
+    owner: "JetStreamPublisher<ContextPublisherBackend>"
+    operations: {
+      name: "connect"
+      metadata: {docs: "Connects a publisher-backed JetStream context using the provided config."}
+      asynchronous: true
+      parameters: {
+        name: "config"
+        rust_type: "JetStreamPublisherConfig"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "from_client"
+      metadata: {
+        docs: "Constructs a publisher from an existing NATS client and validated config."
+        docs: ""
+        docs: "`publish_timeout` is used for both the client request timeout and the public publish"
+        docs: "operation timeout, so stalled publish requests are bounded by one explicit budget."
+      }
+      parameters: {
+        name: "client"
+        rust_type: "async_nats::Client"
+      }
+      parameters: {
+        name: "config"
+        rust_type: "JetStreamPublisherConfig"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "JetStreamPublisher<B>"
+    generics: "<B>"
+    constraints: "B: JetStreamPublisherBackend"
+    operations: {
+      name: "new_with_backend"
+      metadata: {docs: "Constructs a publisher from a validated config and custom backend."}
+      parameters: {
+        name: "config"
+        rust_type: "JetStreamPublisherConfig"
+      }
+      parameters: {
+        name: "backend"
+        rust_type: "B"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "config"
+      metadata: {docs: "Returns the validated config."}
+      receiver: "&self"
+      result: "&JetStreamPublisherConfig"
+    }
+    operations: {
+      name: "validate_startup"
+      metadata: {docs: "Validates startup access to the configured stream."}
+      asynchronous: true
+      receiver: "&self"
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "publish_bytes"
+      metadata: {docs: "Publishes a protobuf or other binary payload and waits for publish ack."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "payload"
+        rust_type: "impl Into<Bytes>"
+      }
+      parameters: {
+        name: "message_id"
+        rust_type: "Option<&str>"
+      }
+      result: "Result<JetStreamPublishAck, JetStreamError>"
+    }
+    operations: {
+      name: "publish_bytes_deduplicated"
+      metadata: {
+        docs: "Publishes bytes using a deterministic message id derived from the"
+        docs: "configured subject and payload, enabling JetStream publish dedupe."
+      }
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "payload"
+        rust_type: "impl Into<Bytes>"
+      }
+      result: "Result<JetStreamPublishAck, JetStreamError>"
+    }
+  }
+  traits: {
+    name: "JetStreamPublisherBackend"
+    metadata: {docs: "Backend abstraction used by the shared JetStream publisher."}
+    bounds: "Send + Sync"
+    operations: {
+      name: "validate_startup"
+      metadata: {docs: "Validates that the backend can reach the configured stream."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "config"
+        rust_type: "&JetStreamPublisherConfig"
+      }
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "publish"
+      metadata: {docs: "Publishes bytes and waits for a JetStream publish acknowledgment."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "config"
+        rust_type: "&JetStreamPublisherConfig"
+      }
+      parameters: {
+        name: "payload"
+        rust_type: "Bytes"
+      }
+      parameters: {
+        name: "message_id"
+        rust_type: "Option<String>"
+      }
+      result: "Result<JetStreamPublishAck, JetStreamError>"
+    }
+  }
+};

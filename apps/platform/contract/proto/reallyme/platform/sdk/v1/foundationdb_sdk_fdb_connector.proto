@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_connector"
+  records: {
+    name: "FdbHealthReport"
+    metadata: {
+      docs: "Low-cardinality FoundationDB health snapshot."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+    }
+    fields: {
+      name: "api_version"
+      rust_type: "i32"
+      exposed: true
+      metadata: {docs: "Runtime API behavior selected when the process initialized FoundationDB."}
+    }
+    fields: {
+      name: "read_version"
+      rust_type: "i64"
+      exposed: true
+      metadata: {docs: "Cluster read version observed by the readiness transaction."}
+    }
+    fields: {
+      name: "main_thread_busyness"
+      rust_type: "Option<f64>"
+      exposed: true
+      metadata: {docs: "Client network-thread saturation, when supported by the runtime API."}
+    }
+  }
+  aliases: {
+    name: "FdbContext"
+    metadata: {docs: "Backwards-compatible name for [`FoundationDbConnector`]."}
+    rust_type: "FoundationDbConnector"
+  }
+};

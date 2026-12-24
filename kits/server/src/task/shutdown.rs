@@ -13,6 +13,8 @@ enum ShutdownState {
     Requested(ShutdownReason),
 }
 
+include!("../generated/native/sdk_task_shutdown.rs");
+
 /// Broadcast source for coordinated server-runtime shutdown.
 ///
 /// Services create a single controller and clone [`ShutdownToken`] values into
@@ -116,13 +118,6 @@ impl ShutdownToken {
         }
     }
 }
-
-/// Validated graceful-shutdown deadline for draining background tasks.
-///
-/// The timeout must be explicit and non-zero so callers cannot accidentally
-/// request an immediate abort path when they intended a graceful drain.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShutdownTimeout(Duration);
 
 const MAX_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3_600);
 

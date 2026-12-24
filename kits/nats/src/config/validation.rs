@@ -161,6 +161,8 @@ fn validate_subject_text(
     Ok(value.to_owned())
 }
 
+include!("../generated/native/sdk_config_validation.rs");
+
 impl JetStreamTlsPolicy {
     /// Derives the default TLS policy for a URL from host locality and scheme.
     pub fn derive_from_url(nats_url: &str) -> Result<Self, JetStreamError> {

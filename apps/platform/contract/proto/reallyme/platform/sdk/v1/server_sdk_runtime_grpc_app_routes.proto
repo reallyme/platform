@@ -1,0 +1,108 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_grpc_app_routes"
+  implementations: {
+    owner: "GrpcAppRoutesError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "GrpcAppRoutesErrorReason"
+    }
+  }
+  implementations: {
+    owner: "GrpcAppRoutes"
+    operations: {
+      name: "empty"
+      result: "Self"
+    }
+    operations: {
+      name: "with_streaming_method"
+      receiver: "self"
+      parameters: {
+        name: "path"
+        rust_type: "&'static str"
+      }
+      result: "Result<Self, GrpcStreamMethodErrorReason>"
+    }
+  }
+  enums: {
+    name: "GrpcAppRoutesErrorReason"
+    metadata: {
+      docs: "Stable reasons a gRPC route set cannot be composed safely."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidServiceName"
+      metadata: {docs: "A service name is not a canonical protobuf service identifier."}
+    }
+    variants: {
+      name: "ReservedServiceName"
+      metadata: {docs: "The service name is owned by the runtime health implementation."}
+    }
+    variants: {
+      name: "DuplicateServiceName"
+      metadata: {docs: "A service name was registered twice."}
+    }
+    variants: {
+      name: "TooManyServices"
+      metadata: {docs: "The route set exceeded its reviewed service count."}
+    }
+  }
+  enums: {
+    name: "GrpcStreamMethodErrorReason"
+    metadata: {
+      docs: "Stream registration is independent of the published service error contract."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      non_exhaustive: true
+    }
+    variants: {
+      name: "InvalidStreamMethod"
+      metadata: {
+        docs: "A declared stream must reference a unique method on a registered service."
+        error: "invalid or duplicate gRPC stream method"
+      }
+    }
+    variants: {
+      name: "TooManyStreamMethods"
+      metadata: {
+        docs: "The listener has too many streaming methods."
+        error: "gRPC stream method limit reached"
+      }
+    }
+  }
+  records: {
+    name: "GrpcAppRoutesError"
+    metadata: {
+      docs: "Typed gRPC route composition failure."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "invalid gRPC app routes"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "GrpcAppRoutesErrorReason"
+    }
+  }
+};

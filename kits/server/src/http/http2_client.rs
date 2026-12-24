@@ -48,28 +48,7 @@ const POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_PENDING_REQUESTS: usize = 128;
 const MAX_HEADER_BYTES: u32 = 64 * 1024;
 
-/// Bounded failures safe to map at an RPC adapter boundary.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-pub enum Http2ClientErrorReason {
-    /// A valid host and optional nonzero port are required.
-    #[error("invalid upstream authority")]
-    Authority,
-    /// The trust store or client identity cannot be used.
-    #[error("invalid upstream credentials")]
-    Credentials,
-    /// The adapter must supply an origin-relative path without a Host override.
-    #[error("invalid upstream request")]
-    Request,
-    /// The shared pool has no available request slots.
-    #[error("upstream at capacity")]
-    Busy,
-    /// The request expired before response headers arrived.
-    #[error("upstream deadline exceeded")]
-    Timeout,
-    /// The transport failed, including TLS authentication or negotiation.
-    #[error("upstream unavailable")]
-    Transport,
-}
+include!("../generated/native/sdk_http_http2_client.rs");
 
 /// A single HTTPS authority and delegated identity. Use a separate instance
 /// for each trust boundary. Only clones of that instance share its pool.

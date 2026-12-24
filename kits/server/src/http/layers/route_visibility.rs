@@ -40,6 +40,8 @@ use super::super::visibility::RouteAdmission;
 mod policy_path;
 use policy_path::canonical_policy_path;
 
+include!("../../generated/native/sdk_http_layers_route_visibility.rs");
+
 /// Creates a route visibility guard for one listener.
 pub fn route_visibility_layer(
     listener_name: HttpListenerName,

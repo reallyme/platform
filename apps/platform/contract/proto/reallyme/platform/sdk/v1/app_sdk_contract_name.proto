@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_contract_name"
+  implementations: {
+    owner: "AppContractName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "AppContractName"
+    metadata: {
+      docs: "Validated app contract name."
+      docs: ""
+      docs: "Contract names identify capability-owned DTO/RPC contracts such as"
+      docs: "`reallyme-api-contract` or `reallyme-handle-contract`. They are deployment"
+      docs: "stable, low-cardinality names and must never encode tenant, user, request,"
+      docs: "handle, or environment-specific values."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+};

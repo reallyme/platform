@@ -1,0 +1,176 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_heartbeat"
+  implementations: {
+    owner: "HeartbeatInterval"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "as_duration"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  implementations: {
+    owner: "IdleTimeout"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "as_duration"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  implementations: {
+    owner: "WebSocketHeartbeatConfig"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "heartbeat_interval"
+        rust_type: "HeartbeatInterval"
+      }
+      parameters: {
+        name: "idle_timeout"
+        rust_type: "IdleTimeout"
+      }
+      result: "Result<Self, WebSocketConfigError>"
+    }
+    operations: {
+      name: "safe_defaults"
+      result: "Self"
+    }
+    operations: {
+      name: "heartbeat_interval"
+      constant: true
+      receiver: "self"
+      result: "HeartbeatInterval"
+    }
+    operations: {
+      name: "idle_timeout"
+      constant: true
+      receiver: "self"
+      result: "IdleTimeout"
+    }
+  }
+  records: {
+    name: "HeartbeatInterval"
+    metadata: {
+      docs: "Validated ping heartbeat interval."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Duration"}
+  }
+  records: {
+    name: "IdleTimeout"
+    metadata: {
+      docs: "Validated idle timeout for a WebSocket connection."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Duration"}
+  }
+  records: {
+    name: "WebSocketHeartbeatConfig"
+    metadata: {
+      docs: "Validated heartbeat and idle-timeout configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "heartbeat_interval"
+      rust_type: "HeartbeatInterval"
+    }
+    fields: {
+      name: "idle_timeout"
+      rust_type: "IdleTimeout"
+    }
+  }
+  constants: {
+    name: "DEFAULT_HEARTBEAT_INTERVAL"
+    rust_type: "Duration"
+    metadata: {docs: "Conservative default server heartbeat interval."}
+    duration_seconds: 30
+  }
+  constants: {
+    name: "DEFAULT_IDLE_TIMEOUT"
+    rust_type: "Duration"
+    metadata: {docs: "Conservative default idle timeout."}
+    duration_seconds: 90
+  }
+  constants: {
+    name: "MINIMUM_HEARTBEAT_INTERVAL"
+    rust_type: "Duration"
+    metadata: {
+      docs: "Minimum heartbeat interval allowed by the platform."
+      docs: ""
+      docs: "Very small intervals can create avoidable timer churn and network noise"
+      docs: "across many concurrent WebSocket connections."
+    }
+    duration_seconds: 1
+  }
+  constants: {
+    name: "MAXIMUM_HEARTBEAT_INTERVAL"
+    rust_type: "Duration"
+    metadata: {
+      docs: "Maximum heartbeat interval allowed by the platform."
+      docs: ""
+      docs: "This ceiling keeps dead peer detection from being accidentally configured"
+      docs: "so high that idle connections linger for operationally surprising periods."
+    }
+    duration_seconds: 300
+  }
+  constants: {
+    name: "MINIMUM_IDLE_TIMEOUT"
+    rust_type: "Duration"
+    metadata: {
+      docs: "Minimum idle timeout allowed by the platform."
+      docs: ""
+      docs: "Idle timeout must leave enough time for at least one heartbeat cycle and"
+      docs: "avoid immediate disconnect churn under ordinary scheduling jitter."
+    }
+    duration_seconds: 5
+  }
+  constants: {
+    name: "MAXIMUM_IDLE_TIMEOUT"
+    rust_type: "Duration"
+    metadata: {
+      docs: "Maximum idle timeout allowed by the platform."
+      docs: ""
+      docs: "This bounds how long inactive connections can consume runtime resources"
+      docs: "before the infrastructure layer closes them."
+    }
+    duration_seconds: 900
+  }
+};

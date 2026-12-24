@@ -1,0 +1,112 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_interceptors"
+  traits: {
+    name: "GrpcAuthenticationPolicy"
+    metadata: {
+      docs: "Synchronous authentication policy for gRPC interceptors."
+      docs: ""
+      docs: "Tonic interceptors are synchronous, so this scaffolding is intentionally"
+      docs: "limited to lightweight transport-bound checks such as API-key headers, mTLS"
+      docs: "metadata, or other already-available request metadata. Heavier async"
+      docs: "authentication flows should happen inside service entrypoints or dedicated"
+      docs: "middleware layers built outside this crate."
+      docs: ""
+      docs: "The interceptor type is generic over the policy instead of storing a trait"
+      docs: "object. This preserves each policy's typed error surface and avoids erasing"
+      docs: "transport mapping behavior behind `Box<dyn Error>`."
+    }
+    bounds: "Send + Sync"
+    error_bounds: "StdError + ToGrpcStatus + Send + Sync + 'static"
+    operations: {
+      name: "authenticate"
+      metadata: {docs: "Authenticates the request metadata."}
+      receiver: "&self"
+      parameters: {
+        name: "metadata"
+        rust_type: "&MetadataMap"
+      }
+      result: "Result<Principal, Self::Error>"
+    }
+  }
+  traits: {
+    name: "GrpcAuthorizationPolicy"
+    metadata: {
+      docs: "Synchronous authorization policy for gRPC interceptors."
+      docs: ""
+      docs: "Like authentication, this remains synchronous because tonic interceptors do"
+      docs: "not support async execution. It is meant for coarse transport-scoped checks,"
+      docs: "not business authorization."
+      docs: ""
+      docs: "The interceptor type is generic over the policy instead of storing a trait"
+      docs: "object. Service-specific authorization should keep product permission logic"
+      docs: "outside server-kit and expose one typed, transport-safe error mapping."
+    }
+    bounds: "Send + Sync"
+    error_bounds: "StdError + ToGrpcStatus + Send + Sync + 'static"
+    operations: {
+      name: "authorize"
+      metadata: {docs: "Authorizes the request metadata."}
+      receiver: "&self"
+      parameters: {
+        name: "principal"
+        rust_type: "&Principal"
+      }
+      parameters: {
+        name: "metadata"
+        rust_type: "&MetadataMap"
+      }
+      result: "Result<(), Self::Error>"
+    }
+  }
+  records: {
+    name: "GrpcCorrelationInterceptor"
+    metadata: {
+      docs: "Interceptor that normalizes request and trace identifiers on inbound calls."
+      derives: "Debug"
+      derives: "Default"
+      derives: "Clone"
+      derives: "Copy"
+    }
+  }
+  records: {
+    name: "GrpcAuthenticationInterceptor"
+    metadata: {
+      docs: "Interceptor scaffolding for synchronous gRPC authentication."
+      derives: "Clone"
+    }
+    generics: "<Policy>"
+    fields: {
+      name: "policy"
+      rust_type: "Policy"
+    }
+    plain_constructor: {
+      constant: false
+      docs: "Creates a gRPC authentication interceptor from a policy."
+    }
+  }
+  records: {
+    name: "GrpcAuthorizationInterceptor"
+    metadata: {
+      docs: "Interceptor scaffolding for synchronous gRPC authorization."
+      derives: "Clone"
+    }
+    generics: "<Policy>"
+    fields: {
+      name: "policy"
+      rust_type: "Policy"
+    }
+    plain_constructor: {
+      constant: false
+      docs: "Creates a gRPC authorization interceptor from a policy."
+    }
+  }
+};

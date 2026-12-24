@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_metrics_exporter"
+  implementations: {
+    owner: "MetricsExporter"
+    operations: {
+      name: "render"
+      receiver: "&self"
+      result: "String"
+    }
+    operations: {
+      name: "exposure_model"
+      constant: true
+      receiver: "&self"
+      result: "PrometheusExposureModel"
+    }
+  }
+  functions: {
+    name: "install_prometheus_recorder"
+    parameters: {
+      name: "config"
+      rust_type: "&ObservabilityConfig"
+    }
+    result: "Result<MetricsExporter, ObservabilityError>"
+  }
+  enums: {
+    name: "PrometheusExposureModel"
+    metadata: {
+      docs: "Prometheus exposure model used by server-kit."
+      docs: ""
+      docs: "The runtime intentionally exposes metrics by rendering a handle from the"
+      docs: "standard `/metrics` operational route. It does not run a separate embedded"
+      docs: "Prometheus HTTP server, which keeps listener ownership and access policy in"
+      docs: "one audited server-runtime path."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "RenderHandleOperationalRoute"
+      metadata: {docs: "Metrics are rendered through the runtime-owned operational route."}
+    }
+  }
+};

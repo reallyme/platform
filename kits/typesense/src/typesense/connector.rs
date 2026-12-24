@@ -16,11 +16,7 @@ use crate::typesense::{TypesenseClient, TypesenseConfig, TypesenseHealthReport, 
 
 const TYPESENSE_API_KEY_HEADER: HeaderName = HeaderName::from_static("x-typesense-api-key");
 
-/// Owns the configured HTTP client used to talk to Typesense.
-#[derive(Clone)]
-pub struct TypesenseConnector {
-    client: TypesenseClient,
-}
+include!("../generated/native/sdk_typesense_connector.rs");
 
 impl TypesenseConnector {
     /// Builds a connector from validated configuration.
@@ -114,19 +110,11 @@ impl TypesenseConnector {
         })
     }
 
-    /// Returns the underlying Typesense client.
-    #[must_use]
-    pub const fn client(&self) -> &TypesenseClient {
-        &self.client
-    }
-
-    /// Verifies that a configured Typesense node reports itself ready.
-    pub async fn health_check(&self) -> TypesenseResult<()> {
+    async fn health_check_impl(&self) -> TypesenseResult<()> {
         self.client.health_check().await
     }
 
-    /// Returns bounded, non-sensitive readiness state from Typesense.
-    pub async fn health_report(&self) -> TypesenseResult<TypesenseHealthReport> {
+    async fn health_report_impl(&self) -> TypesenseResult<TypesenseHealthReport> {
         self.client.health_report().await
     }
 }
@@ -166,28 +154,6 @@ pub(crate) fn tls_config(
         .map_err(|_| ConnectorBuildError::Invalid {
             reason: ConnectorBuildErrorReason::HttpClientBuildFailed,
         })
-}
-
-/// Connector construction failure.
-#[derive(Debug, Error)]
-pub enum ConnectorBuildError {
-    /// A connector could not be built from the supplied config.
-    #[error("invalid typesense connector configuration")]
-    Invalid {
-        /// Stable machine-readable reason.
-        reason: ConnectorBuildErrorReason,
-    },
-}
-
-/// Stable connector construction failure reason.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ConnectorBuildErrorReason {
-    /// A resource limit was invalid after configuration changes.
-    InvalidRequestPolicy,
-    /// The API key could not be represented as a safe HTTP header.
-    InvalidApiKeyHeader,
-    /// The reqwest client builder failed.
-    HttpClientBuildFailed,
 }
 
 #[cfg(test)]

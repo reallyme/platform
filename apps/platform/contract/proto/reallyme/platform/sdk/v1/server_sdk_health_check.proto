@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_health_check"
+  functions: {
+    name: "liveness_check"
+    result: "HealthResponse"
+  }
+  functions: {
+    name: "readiness_check"
+    parameters: {
+      name: "readiness"
+      rust_type: "&Readiness"
+    }
+    result: "HealthResponse"
+  }
+};

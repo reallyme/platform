@@ -3,14 +3,7 @@
 
 use crate::http::HttpRateLimitTierName;
 
-/// Native gRPC method-level runtime policy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GrpcMethodPolicy {
-    method: String,
-    streaming: bool,
-    rate_limit_tier: Option<HttpRateLimitTierName>,
-    max_request_message_bytes: Option<usize>,
-}
+include!("../../generated/native/sdk_runtime_grpc_method_policy.rs");
 
 impl GrpcMethodPolicy {
     /// Creates a typed method policy entry.

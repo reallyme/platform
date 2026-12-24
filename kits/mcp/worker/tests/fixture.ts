@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { type StatelessTools, serveStatelessMcp } from '@reallyme/platform-worker-mcp';
-import type { McpWorkerGuard } from '../request_guard.ts';
+import {
+  type McpWorkerGuard,
+  type StatelessTools,
+  serveStatelessMcp,
+} from '@reallyme/platform-worker-mcp';
 
 export async function serveFixture(
   request: Request,

@@ -14,6 +14,7 @@ mod filter;
 mod import;
 mod pagination;
 mod query;
+mod request_body;
 mod response_body;
 mod schema;
 mod sort;

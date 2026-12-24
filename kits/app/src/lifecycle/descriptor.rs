@@ -1,19 +1,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
-
 use super::AppLifecycleName;
 
-/// Host-neutral descriptor for an app startup check.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppStartupCheckDescriptor",
-    try_from = "crate::app_contract::AppStartupCheckDescriptor"
-)]
-pub struct AppStartupCheckDescriptor {
-    name: AppLifecycleName,
-}
+include!("../generated/native/app_startup_check_descriptor.rs");
+
+include!("../generated/native/sdk_lifecycle_descriptor.rs");
 
 impl AppStartupCheckDescriptor {
     /// Constructs a startup check descriptor.
@@ -27,15 +19,7 @@ impl AppStartupCheckDescriptor {
     }
 }
 
-/// Host-neutral descriptor for an app background task.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppBackgroundTaskDescriptor",
-    try_from = "crate::app_contract::AppBackgroundTaskDescriptor"
-)]
-pub struct AppBackgroundTaskDescriptor {
-    name: AppLifecycleName,
-}
+include!("../generated/native/app_background_task_descriptor.rs");
 
 impl AppBackgroundTaskDescriptor {
     /// Constructs a background task descriptor.
@@ -49,15 +33,7 @@ impl AppBackgroundTaskDescriptor {
     }
 }
 
-/// Host-neutral descriptor for an app cleanup hook.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppCleanupHookDescriptor",
-    try_from = "crate::app_contract::AppCleanupHookDescriptor"
-)]
-pub struct AppCleanupHookDescriptor {
-    name: AppLifecycleName,
-}
+include!("../generated/native/app_cleanup_hook_descriptor.rs");
 
 impl AppCleanupHookDescriptor {
     /// Constructs a cleanup hook descriptor.

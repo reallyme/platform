@@ -14,37 +14,23 @@
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
-/// Host-neutral application contracts and conventions.
-pub use reallyme_app_kit as app;
+#[path = "generated/native/sdk_facade.rs"]
+mod kits;
 
-/// Production FoundationDB integration primitives.
+pub use kits::app;
 #[cfg(feature = "foundationdb")]
-pub use reallyme_foundationdb_kit as foundationdb;
-
-/// Provider-neutral signing contracts for HSM-backed application keys.
+pub use kits::foundationdb;
 #[cfg(feature = "hsm")]
-pub use reallyme_hsm_kit as hsm;
-
-/// Production NATS and JetStream integration primitives.
+pub use kits::hsm;
 #[cfg(feature = "nats")]
-pub use reallyme_nats_kit as nats;
-
-/// Production PostgreSQL integration primitives.
+pub use kits::nats;
 #[cfg(feature = "postgres")]
-pub use reallyme_postgres_kit as postgres;
-
-/// Production S3-compatible object-storage integration primitives.
+pub use kits::postgres;
 #[cfg(feature = "s3")]
-pub use reallyme_s3_kit as s3;
-
-/// Native server runtime and production lifecycle primitives.
+pub use kits::s3;
 #[cfg(feature = "native-server")]
-pub use reallyme_server_kit as server;
-
-/// Production Typesense integration primitives.
+pub use kits::server;
 #[cfg(feature = "typesense")]
-pub use reallyme_typesense_kit as typesense;
-
-/// Production Valkey integration primitives.
+pub use kits::typesense;
 #[cfg(feature = "valkey")]
-pub use reallyme_valkey_kit as valkey;
+pub use kits::valkey;

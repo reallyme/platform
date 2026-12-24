@@ -5,6 +5,8 @@ syntax = "proto3";
 
 package reallyme.platform.mcp.v1;
 
+import "google/protobuf/struct.proto";
+
 // Results from the same raw request inspection on native and WebAssembly hosts.
 enum RequestValidation {
   REQUEST_VALIDATION_UNSPECIFIED = 0;
@@ -16,4 +18,50 @@ enum RequestValidation {
   REQUEST_VALIDATION_INVALID_TOOL_ARGUMENTS = 4;
   REQUEST_VALIDATION_TOO_LARGE = 5;
   REQUEST_VALIDATION_INVALID_PROTOCOL_VERSION = 6;
+}
+
+// Runtime-bound guards provide the native implementation separately. Only the
+// configurable request policy crosses the generated SDK boundary.
+message WorkerRequestPolicy {
+  optional uint32 max_request_bytes = 1;
+  // Whole-body deadline in the range 1 to 60000 ms, defaulting to 30000 ms.
+  optional uint32 body_read_timeout_ms = 2;
+  // Exact HTTP(S) browser origins. Requests without Origin may proceed.
+  repeated string allowed_origins = 3;
+}
+
+// Worker responses retain the protocol's string-or-number identifier and
+// exactly one outcome. The MCP SDK validates dynamic tool results separately.
+message WorkerRpcResponse {
+  string jsonrpc = 1;
+  google.protobuf.Value id = 2;
+  oneof outcome {
+    WorkerRpcError error = 3;
+    google.protobuf.Value result = 4;
+  }
+}
+
+message WorkerRpcError {
+  int32 code = 1;
+  string message = 2;
+}
+
+// The inspector projects only routing fields and keeps their original JSON
+// tokens. Explicit null must remain distinguishable from a missing member.
+message RpcEnvelope {
+  string jsonrpc = 1;
+  google.protobuf.Value id = 2;
+  string method = 3;
+  google.protobuf.Struct params = 4;
+  google.protobuf.Value result = 5;
+  google.protobuf.Value error = 6;
+}
+
+message ToolParameters {
+  string name = 1;
+  google.protobuf.Struct arguments = 2;
+}
+
+message InitializeParameters {
+  string protocol_version = 1;
 }

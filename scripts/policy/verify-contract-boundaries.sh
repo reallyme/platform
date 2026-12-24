@@ -15,13 +15,20 @@ trap 'rm -rf "${temporary_dir}"' EXIT
 while IFS= read -r generated_dir; do
   case "${generated_dir}" in
     apps/example/contract/src/generated | kits/app/src/generated | kits/foundationdb/src/generated | \
-    apps/hsm-signing/contract/src/generated | kits/mcp/worker/src/generated) ;;
+    kits/postgres/src/generated | \
+    kits/hsm/src/generated | \
+    kits/hsm/connect/src/generated | \
+    kits/mcp/src/generated | \
+    workers/example/src/generated | kits/nats/src/generated | \
+    kits/valkey/src/generated | \
+    kits/server/src/generated | kits/typesense/src/generated | kits/s3/src/generated | \
+    servers/example/src/generated | apps/hsm-signing/contract/src/generated | kits/mcp/worker/src/generated) ;;
     *)
       printf 'generated Rust directory is outside an approved contract boundary: %s\n' "${generated_dir}" >&2
       status=1
       ;;
   esac
-done < <(find apps kits \
+done < <(find apps kits servers \
   \( -name node_modules -o -name .build -o -name target \) -prune -o \
   -path '*/src/generated' -type d -print -prune | sort)
 

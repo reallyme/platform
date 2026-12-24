@@ -1,0 +1,153 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_descriptor_app_descriptor"
+  implementations: {
+    owner: "AppDescriptor"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "metadata"
+        rust_type: "AppMetadata"
+      }
+      parameters: {
+        name: "metric_namespace"
+        rust_type: "AppMetricNamespace"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "metadata"
+      constant: true
+      receiver: "&self"
+      result: "&AppMetadata"
+    }
+    operations: {
+      name: "config_source"
+      constant: true
+      receiver: "&self"
+      result: "Option<&AppConfigSource>"
+    }
+    operations: {
+      name: "metric_namespace"
+      constant: true
+      receiver: "&self"
+      result: "&AppMetricNamespace"
+    }
+    operations: {
+      name: "dependencies"
+      receiver: "&self"
+      result: "&[AppDependency]"
+    }
+    operations: {
+      name: "permissions"
+      receiver: "&self"
+      result: "&[AppPermission]"
+    }
+    operations: {
+      name: "capabilities"
+      receiver: "&self"
+      result: "&[AppCapability]"
+    }
+    operations: {
+      name: "adapters"
+      receiver: "&self"
+      result: "&[AppAdapterKind]"
+    }
+    operations: {
+      name: "startup_checks"
+      receiver: "&self"
+      result: "&[AppStartupCheckDescriptor]"
+    }
+    operations: {
+      name: "background_tasks"
+      receiver: "&self"
+      result: "&[AppBackgroundTaskDescriptor]"
+    }
+    operations: {
+      name: "cleanup_hooks"
+      receiver: "&self"
+      result: "&[AppCleanupHookDescriptor]"
+    }
+    operations: {
+      name: "with_config_source"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppConfigSource"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_dependency"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppDependency"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_permission"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppPermission"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_capability"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppCapability"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_adapter"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppAdapterKind"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_startup_check"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppStartupCheckDescriptor"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_background_task"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppBackgroundTaskDescriptor"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_cleanup_hook"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "AppCleanupHookDescriptor"
+      }
+      result: "Self"
+    }
+  }
+};

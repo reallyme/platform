@@ -1,0 +1,87 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_transport_ids"
+  implementations: {
+    owner: "RequestId"
+    operations: {
+      name: "generate"
+      result: "Self"
+    }
+    operations: {
+      name: "from_uuid"
+      parameters: {
+        name: "value"
+        rust_type: "Uuid"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "into_uuid"
+      receiver: "self"
+      result: "Uuid"
+    }
+    operations: {
+      name: "parse_str"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<Self, IdentifierValueError>"
+    }
+  }
+  implementations: {
+    owner: "TraceId"
+    operations: {
+      name: "generate"
+      result: "Self"
+    }
+    operations: {
+      name: "from_uuid"
+      parameters: {
+        name: "value"
+        rust_type: "Uuid"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "into_uuid"
+      receiver: "self"
+      result: "Uuid"
+    }
+    operations: {
+      name: "parse_str"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<Self, IdentifierValueError>"
+    }
+  }
+  enums: {
+    name: "IdentifierValueError"
+    metadata: {
+      docs: "Identifier parsing failures for request and trace IDs."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidUuid"
+      metadata: {
+        docs: "The value is not a valid UUID."
+        error: "identifier value is not a valid uuid"
+      }
+    }
+  }
+};

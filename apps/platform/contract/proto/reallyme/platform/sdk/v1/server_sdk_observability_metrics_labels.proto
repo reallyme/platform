@@ -1,0 +1,390 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_observability_metrics_labels"
+  implementations: {
+    owner: "HttpRejectionReason"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "TransportLabel"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "HttpRateLimitOutcome"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "RuntimeQueueLabel"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "RuntimeAppFailureOutcome"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "HttpMethodLabel"
+    operations: {
+      name: "as_str"
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "RouteTemplate"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "&'static str"
+      }
+      result: "Result<Self, MetricLabelError>"
+    }
+    operations: {
+      name: "as_str"
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "HttpStatusClass"
+    operations: {
+      name: "from_status_code"
+      parameters: {
+        name: "value"
+        rust_type: "u16"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "as_str"
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  constants: {
+    name: "UNKNOWN_ROUTE_TEMPLATE"
+    rust_type: "&str"
+    metadata: {docs: "Low-cardinality route label used when Axum has no matched route template."}
+    text: "/__unmatched"
+  }
+  constants: {
+    name: "UNKNOWN_LISTENER_NAME"
+    rust_type: "&str"
+    metadata: {docs: "Low-cardinality listener label used outside a named server runtime listener."}
+    text: "__unknown"
+  }
+  enums: {
+    name: "HttpRejectionReason"
+    metadata: {
+      docs: "Low-cardinality reason an HTTP request was rejected before app handling."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ConcurrencyLimit"
+      metadata: {docs: "The runtime HTTP in-flight request limit was saturated."}
+    }
+    variants: {
+      name: "BlockedHostAuthority"
+      metadata: {docs: "The request host/authority failed configured validation."}
+    }
+    variants: {
+      name: "BlockedOperationalRoute"
+      metadata: {docs: "The request targeted a runtime-owned operational route from a blocked peer."}
+    }
+    variants: {
+      name: "BlockedRouteVisibility"
+      metadata: {docs: "The request targeted a route that is not exposed on this listener visibility."}
+    }
+    variants: {
+      name: "HeaderCountLimit"
+      metadata: {docs: "The request exceeded the configured header count limit."}
+    }
+    variants: {
+      name: "HeaderBytesLimit"
+      metadata: {docs: "The request exceeded the configured aggregate header byte limit."}
+    }
+    variants: {
+      name: "MalformedRequestId"
+      metadata: {docs: "The request ID header was malformed and replaced."}
+    }
+    variants: {
+      name: "MalformedTraceId"
+      metadata: {docs: "The trace ID header was malformed and replaced."}
+    }
+    variants: {
+      name: "MalformedContentLength"
+      metadata: {docs: "Content-Length was malformed or ambiguous for a bounded route."}
+    }
+    variants: {
+      name: "UntrustedProxyHeaders"
+      metadata: {docs: "Forwarded/proxy headers were stripped because the peer is not trusted."}
+    }
+    variants: {
+      name: "MalformedForwardedHost"
+      metadata: {docs: "Forwarded host metadata from a trusted peer was malformed."}
+    }
+    variants: {
+      name: "MalformedForwardedProto"
+      metadata: {docs: "Forwarded scheme/protocol metadata from a trusted peer was malformed."}
+    }
+    variants: {
+      name: "ConflictingForwardedHost"
+      metadata: {docs: "Forwarded header families disagreed on the effective external host authority."}
+    }
+    variants: {
+      name: "ConflictingForwardedProto"
+      metadata: {docs: "Forwarded header families disagreed on the effective external scheme/protocol."}
+    }
+    variants: {
+      name: "InsecureExternalScheme"
+      metadata: {docs: "External scheme validation proved the request was not HTTPS."}
+    }
+    variants: {
+      name: "InvalidContentType"
+      metadata: {docs: "The request content type was rejected before app handling completed."}
+    }
+    variants: {
+      name: "AuthRejected"
+      metadata: {docs: "Authentication was rejected by a transport/app boundary."}
+    }
+    variants: {
+      name: "RateLimited"
+      metadata: {docs: "Request exceeded configured route/listener rate limit."}
+    }
+    variants: {
+      name: "PayloadTooLarge"
+      metadata: {docs: "Request exceeded configured payload/body cap."}
+    }
+    variants: {
+      name: "MessageTooLarge"
+      metadata: {docs: "gRPC request exceeded configured message cap."}
+    }
+  }
+  enums: {
+    name: "TransportLabel"
+    metadata: {
+      docs: "Low-cardinality transport label shared by HTTP/connect/gRPC metrics."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Http"
+      metadata: {docs: "Plain HTTP/JSON."}
+    }
+    variants: {
+      name: "Connect"
+      metadata: {docs: "Connect over HTTP."}
+    }
+    variants: {
+      name: "Grpc"
+      metadata: {docs: "Native gRPC over HTTP/2."}
+    }
+  }
+  enums: {
+    name: "HttpRateLimitOutcome"
+    metadata: {
+      docs: "Low-cardinality per-tier rate limiter decision outcome."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Allowed"
+      metadata: {docs: "Request consumed a token and was admitted."}
+    }
+    variants: {
+      name: "Limited"
+      metadata: {docs: "Request was rejected due to tier/source bucket exhaustion."}
+    }
+    variants: {
+      name: "RegistryFull"
+      metadata: {docs: "Request was rejected because the shared limiter registry reached its bucket cap."}
+    }
+  }
+  enums: {
+    name: "RuntimeQueueLabel"
+    metadata: {
+      docs: "Low-cardinality bounded runtime queue name."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "TaskChannel"
+      metadata: {docs: "Generic bounded task coordination channel."}
+    }
+    variants: {
+      name: "BackgroundTaskSet"
+      metadata: {docs: "Runtime background task tracking capacity."}
+    }
+    variants: {
+      name: "WebSocketOutbound"
+      metadata: {docs: "WebSocket outbound queue for one managed connection."}
+    }
+  }
+  enums: {
+    name: "RuntimeAppFailureOutcome"
+    metadata: {
+      docs: "Low-cardinality runtime app lifecycle failure outcome."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Failed"
+      metadata: {docs: "App startup or cleanup returned a typed failure."}
+    }
+    variants: {
+      name: "TimedOut"
+      metadata: {docs: "App startup or cleanup exceeded its bounded timeout."}
+    }
+  }
+  enums: {
+    name: "HttpMethodLabel"
+    metadata: {
+      docs: "Low-cardinality HTTP method label."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Get"
+      metadata: {docs: "HTTP `GET`."}
+    }
+    variants: {
+      name: "Post"
+      metadata: {docs: "HTTP `POST`."}
+    }
+    variants: {
+      name: "Put"
+      metadata: {docs: "HTTP `PUT`."}
+    }
+    variants: {
+      name: "Patch"
+      metadata: {docs: "HTTP `PATCH`."}
+    }
+    variants: {
+      name: "Delete"
+      metadata: {docs: "HTTP `DELETE`."}
+    }
+    variants: {
+      name: "Options"
+      metadata: {docs: "HTTP `OPTIONS`."}
+    }
+    variants: {
+      name: "Head"
+      metadata: {docs: "HTTP `HEAD`."}
+    }
+    variants: {
+      name: "Other"
+      metadata: {docs: "HTTP method outside the standard server-kit set."}
+    }
+  }
+  enums: {
+    name: "HttpStatusClass"
+    metadata: {
+      docs: "Low-cardinality HTTP status class label."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Informational"
+      metadata: {docs: "`1xx` responses."}
+    }
+    variants: {
+      name: "Success"
+      metadata: {docs: "`2xx` responses."}
+    }
+    variants: {
+      name: "Redirection"
+      metadata: {docs: "`3xx` responses."}
+    }
+    variants: {
+      name: "ClientError"
+      metadata: {docs: "`4xx` responses."}
+    }
+    variants: {
+      name: "ServerError"
+      metadata: {docs: "`5xx` responses."}
+    }
+  }
+  records: {
+    name: "RouteTemplate"
+    metadata: {
+      docs: "Validated route template label for HTTP metrics."
+      docs: ""
+      docs: "Apps should pass stable route templates such as `/readyz` or"
+      docs: "`/v1/users/:user_id`, never raw paths that contain request-specific values,"
+      docs: "query strings, or full URLs."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "&'static str"}
+  }
+  implementations: {
+    owner: "HttpMethodLabel"
+    operations: {
+      name: "from_method"
+      parameters: {
+        name: "value"
+        rust_type: "&Method"
+      }
+      result: "Self"
+      server_feature: SERVER_FEATURE_HTTP
+    }
+  }
+};

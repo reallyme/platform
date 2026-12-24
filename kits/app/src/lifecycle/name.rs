@@ -3,14 +3,10 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::error::{AppKitError, AppKitField};
 use crate::metadata::validate_dns_label;
 
-/// Validated name for an app lifecycle item.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct AppLifecycleName(String);
+include!("../generated/native/sdk_lifecycle_name.rs");
 
 impl AppLifecycleName {
     /// Constructs a validated lifecycle item name.
@@ -36,21 +32,4 @@ impl fmt::Debug for AppLifecycleName {
     }
 }
 
-impl Serialize for AppLifecycleName {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for AppLifecycleName {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
+include!("../generated/native/app_lifecycle_name.rs");

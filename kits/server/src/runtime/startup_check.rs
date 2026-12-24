@@ -17,25 +17,7 @@ type BoxedStartupCheck = Box<dyn FnOnce() -> BoxedStartupCheckFuture + Send + 's
 const DEFAULT_STARTUP_CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_STARTUP_CHECK_TIMEOUT: Duration = Duration::from_secs(300);
 
-/// Bounded deadline for one app startup check.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StartupCheckTimeout(Duration);
-
-/// Validation reason for an app startup-check deadline.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StartupCheckTimeoutErrorReason {
-    /// The deadline is zero.
-    MustBeGreaterThanZero,
-    /// The deadline exceeds the allowed operational bound.
-    ExceedsMaximum,
-}
-
-/// Typed startup-check deadline validation failure.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid startup check timeout")]
-pub struct StartupCheckTimeoutError {
-    reason: StartupCheckTimeoutErrorReason,
-}
+include!("../generated/native/sdk_runtime_startup_check.rs");
 
 impl StartupCheckTimeoutError {
     /// Returns the stable validation reason.

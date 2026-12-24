@@ -28,6 +28,10 @@ application's contract crate, rather than its implementation.
 
 ## Contracts
 
+Follow the [Engineering Philosophy](https://github.com/reallyme/.github/blob/HEAD/ENGINEERING_PHILOSOPHY.md)
+and [Architecture Standards](https://github.com/reallyme/.github/blob/e06ea96b209f3e2037f3414024508b78832d0986/ARCHITECTURE.md)
+when defining public APIs and their generated bindings.
+
 Protocol Buffers define Platform-owned application data contracts, API messages,
 persisted records, shared app metadata, and application failure reasons. Schemas
 live in `apps/example/contract/proto/`, `apps/hsm-signing/contract/proto/`, and

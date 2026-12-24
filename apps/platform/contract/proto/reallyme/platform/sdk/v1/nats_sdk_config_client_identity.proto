@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_config_client_identity"
+  records: {
+    name: "JetStreamClientIdentity"
+    metadata: {
+      docs: "Validated client certificate chain and provider-owned signing key."
+      docs: ""
+      docs: "The DER key is borrowed only while importing it into rustls' signing"
+      docs: "provider. Its secret owner erases the input before construction returns."
+    }
+    fields: {
+      name: "certified_key"
+      rust_type: "Arc<CertifiedKey>"
+    }
+  }
+  implementations: {
+    owner: "JetStreamClientIdentity"
+    operations: {
+      name: "from_der"
+      metadata: {docs: "Imports a matching certificate and key without retaining a plaintext DER copy."}
+      parameters: {
+        name: "certificate_chain"
+        rust_type: "Vec<CertificateDer<'static>>"
+      }
+      parameters: {
+        name: "private_key"
+        rust_type: "SecretBox<PrivateKeyDer<'static>>"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+  }
+};

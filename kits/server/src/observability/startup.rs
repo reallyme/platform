@@ -4,23 +4,7 @@
 use crate::config::{LogFormat, MetricsIdleTimeout, ObservabilityConfig};
 use crate::startup::{DeploymentRegion, ServerName};
 
-/// Safe startup summary for observability configuration.
-///
-/// This wrapper exists so services can emit one stable startup summary object
-/// without reassembling observability fields ad hoc in each binary. The summary
-/// intentionally includes only non-secret operational configuration. The raw
-/// tracing filter is deliberately summarized as "configured" rather than
-/// exposed because it originates from deployment configuration and may contain
-/// arbitrary operator-provided module paths or directives.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ObservabilityStartupSummary {
-    server_name: String,
-    deployment_region: DeploymentRegion,
-    log_format: LogFormat,
-    emit_span_events: bool,
-    tracing_filter_configured: bool,
-    metrics_idle_timeout: MetricsIdleTimeout,
-}
+include!("../generated/native/sdk_observability_startup.rs");
 
 impl ObservabilityStartupSummary {
     /// Returns the validated server name.

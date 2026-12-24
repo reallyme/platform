@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_error"
+  implementations: {
+    owner: "ErrorCode"
+    operations: {
+      name: "http_status"
+      constant: true
+      receiver: "self"
+      result: "StatusCode"
+    }
+    operations: {
+      name: "public_message"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "PublicHttpError"
+    operations: {
+      name: "from_code"
+      constant: true
+      parameters: {
+        name: "code"
+        rust_type: "ErrorCode"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "status"
+      constant: true
+      receiver: "self"
+      result: "StatusCode"
+    }
+    operations: {
+      name: "code"
+      constant: true
+      receiver: "self"
+      result: "ErrorCode"
+    }
+    operations: {
+      name: "into_response"
+      receiver: "self"
+      result: "JsonErrorResponse"
+    }
+  }
+  records: {
+    name: "PublicHttpError"
+    metadata: {
+      docs: "Stable public HTTP error mapping."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "status"
+      rust_type: "StatusCode"
+    }
+    fields: {
+      name: "code"
+      rust_type: "ErrorCode"
+    }
+  }
+};

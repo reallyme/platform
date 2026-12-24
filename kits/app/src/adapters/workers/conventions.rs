@@ -5,24 +5,9 @@
 //!
 //! These constants document compile-time adapter intent and do not alter runtime.
 
-/// Host-neutral policy surface for Workers adapters.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WorkersAdapterConventions;
+include!("../../generated/native/sdk_adapters_workers_conventions.rs");
 
 impl WorkersAdapterConventions {
-    /// Workers adapters should not fork product behavior.
-    pub const FORKS_PRODUCT_BEHAVIOR: bool = false;
-    /// Workers adapters should reuse host-neutral app core.
-    pub const REUSES_APP_CORE: bool = true;
-    /// Workers adapters should not own process lifecycle.
-    pub const OWNS_PROCESS_LIFECYCLE: bool = false;
-    /// Workers hosts should compile for Wasm.
-    pub const REQUIRES_WASM32_UNKNOWN_UNKNOWN: bool = true;
-    /// Local development should use Wrangler.
-    pub const USES_WRANGLER_DEV: bool = true;
-    /// app-kit should not depend directly on workers-rs.
-    pub const APP_KIT_DEPENDS_ON_WORKERS_RS: bool = false;
-
     /// Returns whether Workers adapters should fork product behavior.
     pub const fn forks_product_behavior(self) -> bool {
         Self::FORKS_PRODUCT_BEHAVIOR

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 //! Proof of the precedence applied to matching route rules.
 
 #[allow(dead_code, reason = "the harness isolates ranking after path matching")]

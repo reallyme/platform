@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_error"
+  records: {
+    name: "S3StorageError"
+    metadata: {
+      docs: "Typed S3 storage error for audit-friendly callers."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Error"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "S3 storage error: {reason}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "S3StorageErrorReason"
+      exposed: true
+      metadata: {docs: "Low-cardinality failure reason."}
+    }
+  }
+  implementations: {
+    owner: "S3StorageError"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a typed S3 storage error."}
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "S3StorageErrorReason"
+      }
+      result: "Self"
+    }
+  }
+  enums: {
+    name: "S3StorageErrorReason"
+    metadata: {
+      docs: "Stable S3 storage failure reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Error"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidEndpoint"
+      metadata: {
+        docs: "The endpoint or bucket configuration is invalid."
+        error: "invalid endpoint"
+      }
+    }
+    variants: {
+      name: "Unconfigured"
+      metadata: {
+        docs: "Required credentials or required fields were omitted."
+        error: "unconfigured"
+      }
+    }
+    variants: {
+      name: "InvalidKeyPrefix"
+      metadata: {
+        docs: "The configured key prefix is unsafe or malformed."
+        error: "invalid key prefix"
+      }
+    }
+    variants: {
+      name: "InvalidObjectKey"
+      metadata: {
+        docs: "The requested object key is unsafe or malformed."
+        error: "invalid object key"
+      }
+    }
+    variants: {
+      name: "InvalidRequest"
+      metadata: {
+        docs: "The caller supplied an invalid request body or content type."
+        error: "invalid request"
+      }
+    }
+    variants: {
+      name: "SigningFailed"
+      metadata: {
+        docs: "The upload could not be signed safely."
+        error: "signing failed"
+      }
+    }
+    variants: {
+      name: "ClientUnavailable"
+      metadata: {
+        docs: "The HTTP client could not be constructed."
+        error: "client unavailable"
+      }
+    }
+    variants: {
+      name: "UploadUnavailable"
+      metadata: {
+        docs: "The object upload failed or returned a non-success status."
+        error: "upload unavailable"
+      }
+    }
+    variants: {
+      name: "DownloadUnavailable"
+      metadata: {
+        docs: "The requested object could not be loaded safely."
+        error: "download unavailable"
+      }
+    }
+    variants: {
+      name: "DeleteUnavailable"
+      metadata: {
+        docs: "The requested immutable object could not be deleted safely."
+        error: "delete unavailable"
+      }
+    }
+    variants: {
+      name: "ObjectAlreadyExists"
+      metadata: {
+        docs: "The object already exists and immutable insertion was refused."
+        error: "object already exists"
+      }
+    }
+    variants: {
+      name: "ObjectTooLarge"
+      metadata: {
+        docs: "The returned object exceeded the caller's configured bound."
+        error: "object too large"
+      }
+    }
+  }
+};

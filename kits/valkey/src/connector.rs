@@ -41,42 +41,10 @@ return redis.call('GET', KEYS[1])
 const MAX_TLS_CA_PEM_BYTES: u64 = 1_048_576;
 const MAX_TLS_CA_CERTIFICATES: u32 = 64;
 
-/// Low-cardinality readiness snapshot for a Valkey connector.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ValkeyHealthReport {
-    /// Whether certificate-validated TLS is active.
-    pub tls_enabled: bool,
-    /// Selected logical database number.
-    pub database: u32,
-    /// Protocol negotiated by the connector.
-    pub protocol: ValkeyProtocolVersion,
-}
-
-/// Wire protocol selected for managed Valkey connections.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ValkeyProtocolVersion {
-    /// RESP3, required by this connector for modern typed responses and push
-    /// handling during reconnect detection.
-    Resp3,
-}
-
-/// Reconnecting, multiplexed Valkey database connector.
-///
-/// The connector is cheap to clone and shares one bounded connection manager.
-/// Its generic query methods discard driver diagnostics and expose only stable
-/// kit errors, while typed convenience methods provide common cache, lease,
-/// and counter behavior.
-#[derive(Clone)]
-pub struct ValkeyConnector {
-    connection: ConnectionManager,
-    key_prefix: Vec<u8>,
-    database: u32,
-    tls_enabled: bool,
-}
+include!("generated/native/sdk_connector.rs");
 
 impl ValkeyConnector {
-    /// Establishes and authenticates the initial connection.
-    pub async fn connect(config: &ValkeyConfig) -> ValkeyResult<Self> {
+    async fn connect_impl(config: &ValkeyConfig) -> ValkeyResult<Self> {
         // Redis builds its rustls config through the process-default
         // provider. Preserve a provider chosen by the host; otherwise install
         // ring so TLS works without requiring host setup.
@@ -156,13 +124,11 @@ impl ValkeyConnector {
         })
     }
 
-    /// Verifies that the server accepts commands on the current connection.
-    pub async fn health_check(&self) -> ValkeyResult<()> {
+    async fn health_check_impl(&self) -> ValkeyResult<()> {
         self.health_report().await.map(|_report| ())
     }
 
-    /// Verifies readiness and returns bounded, non-sensitive connector state.
-    pub async fn health_report(&self) -> ValkeyResult<ValkeyHealthReport> {
+    async fn health_report_impl(&self) -> ValkeyResult<ValkeyHealthReport> {
         let mut connection = self.connection.clone();
         let response: String = redis::cmd("PING")
             .query_async(&mut connection)
@@ -178,14 +144,7 @@ impl ValkeyConnector {
         })
     }
 
-    /// Executes an app-owned command through the bounded managed connection.
-    ///
-    /// Command names must be fixed by application code. Untrusted data belongs
-    /// only in encoded command arguments, never in the command name. Apps that
-    /// use keys should call [`Self::namespaced_key`] so deployments retain
-    /// namespace isolation. Raw driver diagnostics are discarded at this
-    /// boundary and never become application errors or logs.
-    pub async fn query<T>(&self, command: &ValkeyCommand) -> ValkeyResult<T>
+    async fn query_impl<T>(&self, command: &ValkeyCommand) -> ValkeyResult<T>
     where
         T: FromRedisValue,
     {
@@ -197,12 +156,7 @@ impl ValkeyConnector {
             .map_err(map_command_error)
     }
 
-    /// Executes an app-owned pipeline through the bounded managed connection.
-    ///
-    /// A pipeline is not atomic unless the caller explicitly enables
-    /// transaction mode on the pipeline. The same namespace and untrusted-input
-    /// requirements as [`Self::query`] apply.
-    pub async fn query_pipeline<T>(&self, pipeline: &ValkeyPipeline) -> ValkeyResult<T>
+    async fn query_pipeline_impl<T>(&self, pipeline: &ValkeyPipeline) -> ValkeyResult<T>
     where
         T: FromRedisValue,
     {
@@ -214,8 +168,7 @@ impl ValkeyConnector {
             .map_err(map_command_error)
     }
 
-    /// Reads a value, returning `None` when the key is absent or expired.
-    pub async fn get(&self, key: &ValkeyKey) -> ValkeyResult<Option<ValkeyValue>> {
+    async fn get_impl(&self, key: &ValkeyKey) -> ValkeyResult<Option<ValkeyValue>> {
         let namespaced_key = self.namespaced_key(key)?;
         let mut connection = self.connection.clone();
         // Check the value length atomically on the server before asking the
@@ -231,8 +184,7 @@ impl ValkeyConnector {
         decode_bounded_get_result(response)
     }
 
-    /// Stores a value with a mandatory expiration.
-    pub async fn set_with_ttl(
+    async fn set_with_ttl_impl(
         &self,
         key: &ValkeyKey,
         value: &ValkeyValue,
@@ -250,8 +202,7 @@ impl ValkeyConnector {
             .map_err(map_command_error)
     }
 
-    /// Acquires a lease only when its key is absent, always with an expiration.
-    pub async fn set_if_absent_with_ttl(
+    async fn set_if_absent_with_ttl_impl(
         &self,
         key: &ValkeyKey,
         value: &ValkeyValue,
@@ -271,8 +222,7 @@ impl ValkeyConnector {
         Ok(response.is_some())
     }
 
-    /// Deletes a key and reports whether it existed.
-    pub async fn delete(&self, key: &ValkeyKey) -> ValkeyResult<bool> {
+    async fn delete_impl(&self, key: &ValkeyKey) -> ValkeyResult<bool> {
         let namespaced_key = self.namespaced_key(key)?;
         let mut connection = self.connection.clone();
         let deleted: u64 = redis::cmd("DEL")
@@ -283,8 +233,7 @@ impl ValkeyConnector {
         decode_deleted_count(deleted)
     }
 
-    /// Atomically releases a lease only when the stored token still matches.
-    pub async fn release_lease(
+    async fn release_lease_impl(
         &self,
         key: &ValkeyKey,
         lease_token: &ValkeyValue,
@@ -302,8 +251,7 @@ impl ValkeyConnector {
         decode_deleted_count(deleted)
     }
 
-    /// Atomically increments a counter and sets its TTL only when first created.
-    pub async fn increment_with_ttl(
+    async fn increment_with_ttl_impl(
         &self,
         key: &ValkeyKey,
         increment: NonZeroU64,

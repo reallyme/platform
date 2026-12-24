@@ -5,9 +5,7 @@ use std::net::IpAddr;
 
 use crate::config::{HostAuthority, NetworkPort};
 
-/// Normalized client IP extracted from trusted proxy metadata.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ForwardedClientIp(pub(super) IpAddr);
+include!("../../../generated/native/sdk_http_layers_security_origin.rs");
 
 impl ForwardedClientIp {
     /// Returns the normalized client IP.
@@ -15,10 +13,6 @@ impl ForwardedClientIp {
         self.0
     }
 }
-
-/// Normalized external host authority selected from trusted proxy metadata or the direct request.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ForwardedHost(HostAuthority);
 
 impl ForwardedHost {
     /// Constructs normalized host metadata from a validated authority.
@@ -42,15 +36,6 @@ impl ForwardedHost {
     }
 }
 
-/// Normalized external scheme selected from trusted proxy metadata or the direct request.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ForwardedProto {
-    /// HTTP.
-    Http,
-    /// HTTPS.
-    Https,
-}
-
 impl ForwardedProto {
     /// Returns the stable lowercase scheme string.
     pub const fn as_str(self) -> &'static str {
@@ -64,13 +49,6 @@ impl ForwardedProto {
     pub const fn is_https(self) -> bool {
         matches!(self, Self::Https)
     }
-}
-
-/// Safely-derived external request origin assembled from normalized scheme and authority.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExternalRequestOrigin {
-    host: ForwardedHost,
-    proto: ForwardedProto,
 }
 
 impl ExternalRequestOrigin {

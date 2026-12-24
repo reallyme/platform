@@ -12,6 +12,8 @@ use crate::config::HttpServerConfig;
 
 use super::ids::{X_REQUEST_ID, X_TRACE_ID};
 
+include!("../generated/native/sdk_http_cors.rs");
+
 /// Creates the shared CORS layer for a service listener.
 pub fn cors_layer(config: &HttpServerConfig) -> Option<PreflightCorsLayer> {
     let layer = base_cors_layer();

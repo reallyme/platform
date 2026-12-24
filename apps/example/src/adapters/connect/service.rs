@@ -9,22 +9,7 @@ use crate::app::{ExampleAppContext, HelloRequest};
 
 use super::error::map_example_app_error_to_connect_error;
 
-/// Connect RPC service adapter for the example app.
-///
-/// This type translates generated transport request/response types into the
-/// host-neutral app use-case. It deliberately does not own listeners,
-/// middleware, readiness, shutdown, or process lifecycle.
-#[derive(Debug)]
-pub struct ExampleConnectService {
-    context: ExampleAppContext,
-}
-
-impl ExampleConnectService {
-    /// Constructs the Connect service adapter.
-    pub const fn new(context: ExampleAppContext) -> Self {
-        Self { context }
-    }
-}
+reallyme_example_contract::bind_example_api!(connect_service);
 
 // connectrpc codegen currently uses impl Trait in the generated service trait, while this
 // implementation intentionally narrows the return type to keep the adapter allocation-light.

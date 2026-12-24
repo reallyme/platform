@@ -15,8 +15,11 @@ fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${repo_root}"
 
+# npm exec omits the runner's development dependencies. Its source checks
+# verify the compiler and descriptor reader against these exact distributions.
 RELEASE_READINESS_PUBLIC_REPO=true npm exec --yes --allow-git=root \
-  --package=github:reallyme/release-readiness#edded9c6625f9fca72dd523fa900989e261f8a5d \
+  --package=typescript@6.0.3 --package=@bufbuild/protobuf@2.17.0 \
+  --package=github:reallyme/release-readiness#3edce0607c739b806d6c3167a2ef11a6213bcb15 \
   -- reallyme-release-readiness
 cargo fmt --all -- --check
 if [[ "${contracts_are_generated}" != true ]]; then
@@ -24,6 +27,18 @@ if [[ "${contracts_are_generated}" != true ]]; then
 fi
 generated_status="$(git status --porcelain=v1 --untracked-files=all -- \
   apps/example/contract/src/generated kits/app/src/generated kits/foundationdb/src/generated \
+  scripts/release/generated \
+  kits/postgres/src/generated/native \
+  kits/hsm/src/generated/native \
+  kits/hsm/connect/src/generated/native \
+  kits/mcp/src/generated/native \
+  workers/example/src/generated \
+  crates/platform/src/generated/native \
+  conformance/contracts/vendor/connectrpc/src/guarded/generated \
+  kits/nats/src/generated/native \
+  kits/valkey/src/generated/native \
+  kits/server/src/generated/native kits/s3/src/generated/native \
+  kits/typesense/src/generated kits/server/src/generated/documents servers/example/src/generated/documents \
   apps/hsm-signing/contract/src/generated conformance/contracts/transport/src/generated)"
 if [[ -n "${generated_status}" ]]; then
   printf '%s\n' "${generated_status}" >&2

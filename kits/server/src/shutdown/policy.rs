@@ -5,18 +5,6 @@ use std::str::FromStr;
 
 use super::ShutdownReason;
 
-/// Shutdown mode selected after a termination signal is observed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ShutdownMode {
-    /// Graceful shutdown drains listeners, tasks, and cleanup hooks with the
-    /// normal configured budgets.
-    Graceful,
-    /// Fast shutdown still remains bounded and cancellation-safe, but uses the
-    /// runtime's fast shutdown budget so operators can explicitly request a
-    /// shorter local/development interruption path.
-    Fast,
-}
-
 impl ShutdownMode {
     /// Returns the stable structured-log/config value for this mode.
     pub const fn as_str(self) -> &'static str {
@@ -39,22 +27,7 @@ impl FromStr for ShutdownMode {
     }
 }
 
-/// Typed parse error for shutdown mode config values.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShutdownModeParseError;
-
-/// Policy mapping operating-system shutdown reasons to runtime shutdown modes.
-///
-/// The default policy preserves ReallyMe's current behavior: `SIGTERM`,
-/// `CTRL+C`, and unknown shutdown reasons all use graceful shutdown. Server
-/// config may explicitly choose fast behavior for local/development Ctrl-C
-/// flows without changing the platform default.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShutdownPolicy {
-    sigterm: ShutdownMode,
-    ctrl_c: ShutdownMode,
-    unknown: ShutdownMode,
-}
+include!("../generated/native/sdk_shutdown_policy.rs");
 
 impl Default for ShutdownPolicy {
     fn default() -> Self {

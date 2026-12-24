@@ -3,6 +3,13 @@
 
 //! OAuth wire models shared by native and edge MCP resource servers.
 
-pub use crate::generated_mcp::reallyme::platform::mcp::v1::{
+#[allow(missing_docs)]
+#[path = "generated/mcp/mod.rs"]
+mod generated;
+
+pub use generated::reallyme::platform::mcp::v1::{
     ProtectedResourceMetadata, RequestValidation, TokenIntrospection, TokenIntrospectionRequest,
 };
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_deadline_wire"
+  enums: {
+    name: "GrpcDeadlineErrorReason"
+    metadata: {
+      docs: "Why a timeout configuration or metadata value was invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The timeout must be greater than zero."}
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "The metadata field is empty."}
+    }
+    variants: {
+      name: "InvalidAscii"
+      metadata: {docs: "The metadata field is not valid visible ASCII."}
+    }
+    variants: {
+      name: "MissingValue"
+      metadata: {docs: "The metadata field did not contain a numeric value."}
+    }
+    variants: {
+      name: "InvalidInteger"
+      metadata: {docs: "The numeric portion could not be parsed."}
+    }
+    variants: {
+      name: "InvalidUnit"
+      metadata: {docs: "The metadata unit suffix is not supported by gRPC."}
+    }
+    variants: {
+      name: "TooManyDigits"
+      metadata: {docs: "The numeric portion exceeded the supported eight-digit format."}
+    }
+    variants: {
+      name: "Overflow"
+      metadata: {docs: "The value overflowed the supported duration range."}
+    }
+    variants: {
+      name: "DuplicateTimeout"
+      metadata: {docs: "More than one timeout was supplied for the call."}
+    }
+  }
+};

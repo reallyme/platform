@@ -33,12 +33,13 @@ const {
   assertTextPolicy,
   assertWorkflowActionsPinned,
   loadTrackedFiles,
+  readJson,
   readText,
 } = context;
 
 assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
-  version: "0.9.18",
+  version: "0.10.0",
 });
 assertWorkflowActionsPinned();
 assertNodeWorkflowJobsPinNode({ nodeVersion: "26" });
@@ -82,6 +83,20 @@ assertRustSourcePolicy({
     "apps/example/contract/src/generated",
     "kits/app/src/generated",
     "kits/foundationdb/src/generated",
+    "kits/hsm/src/generated/native",
+    "kits/hsm/connect/src/generated/native",
+    "kits/mcp/src/generated/native",
+    "workers/example/src/generated/native",
+    "crates/platform/src/generated/native",
+    "conformance/contracts/vendor/connectrpc/src/guarded/generated",
+    "kits/nats/src/generated/native",
+    "kits/postgres/src/generated/native",
+    "kits/s3/src/generated/native",
+    "kits/server/src/generated/documents",
+    "kits/server/src/generated/native",
+    "kits/typesense/src/generated",
+    "kits/valkey/src/generated/native",
+    "servers/example/src/generated/documents",
     "apps/hsm-signing/contract/src/generated",
     "conformance/contracts/transport/src/generated",
     "conformance/contracts/vendor/connectrpc/src/generated",
@@ -91,22 +106,30 @@ assertRustSourcePolicy({
   productionHardLines: 500,
   testTargetLines: 800,
   testHardLines: 800,
-  moduleHardLines: 200,
+  moduleHardLines: 100,
   forbidWildcardImports: true,
   forbidInlineTests: true,
   forbidSubstantiveFacades: true,
   forbidPanickingProductionCode: true,
   forbidDynamicErrorSurfaces: true,
 });
+const biomeConfigs = ["workers/example/biome.json", "kits/mcp/worker/biome.json"];
+for (const path of biomeConfigs) {
+  // A matching string elsewhere in the document cannot enable lint rules.
+  const linter = readJson(path)?.linter;
+  if (linter?.rules?.preset !== "recommended" || (linter.enabled !== undefined && linter.enabled !== true)) {
+    fail(`${path} must enable the recommended Biome lint rules`);
+  }
+}
 assertTypeScriptSourcePolicy({
   roots: ["workers/example/src", "kits/mcp/worker"],
-  generatedPrefixes: ["kits/mcp/worker/src/generated"],
+  generatedPrefixes: ["kits/mcp/worker/src/generated", "workers/example/src/generated"],
   tsconfigPaths: ["workers/example/tsconfig.json", "kits/mcp/worker/tsconfig.json"],
   staticAnalysis: {
-    files: [
-      { path: "workers/example/biome.json", required: ['"preset": "recommended"'] },
-      { path: "kits/mcp/worker/biome.json", required: ['"preset": "recommended"'] },
-    ],
+    files: biomeConfigs.map((path) => ({
+      path,
+      required: ["recommended"],
+    })),
   },
   verification: [{
     roles: ["typecheck", "lint", "test"],
@@ -227,10 +250,14 @@ assertProtobufFirstPolicy({
     "apps/example/contract/proto/reallyme/example/v1/failure.proto",
     "apps/hsm-signing/contract/proto/reallyme/platform/hsm/v1/signing.proto",
     "apps/platform/contract/proto/reallyme/platform/app/v1/app.proto",
+    "apps/platform/contract/proto/reallyme/platform/documents/v1/documents.proto",
     "apps/platform/contract/proto/reallyme/platform/http/v1/http.proto",
     "apps/platform/contract/proto/reallyme/platform/mcp/v1/oauth.proto",
     "apps/platform/contract/proto/reallyme/platform/mcp/v1/request_validation.proto",
+    "apps/platform/contract/proto/reallyme/platform/native/v1/native.proto",
+    "apps/platform/contract/proto/reallyme/platform/sdk/v1/surface.proto",
     "apps/platform/contract/proto/reallyme/platform/storage/v1/tenant.proto",
+    "apps/platform/contract/proto/reallyme/platform/typesense/v1/typesense.proto",
     "apps/platform/contract/proto/reallyme/conformance/v1/transport.proto",
   ],
   verification: {

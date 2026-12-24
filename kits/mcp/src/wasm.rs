@@ -7,8 +7,9 @@ use zeroize::Zeroizing;
 use crate::inspect::{McpRequestProfile, inspect_mcp_request};
 use crate::{DEFAULT_MAX_REQUEST_BYTES, MAX_REQUEST_BYTES, McpRequestLimit, RequestValidation};
 
-#[wasm_bindgen(js_name = inspectMcpRequest)]
-pub fn inspect_mcp_request_wasm(
+include!("generated/native/sdk_wasm.rs");
+
+fn inspect_mcp_request_wasm_impl(
     bytes: Box<[u8]>,
     limit: u32,
     stateful: bool,
@@ -28,12 +29,10 @@ pub fn inspect_mcp_request_wasm(
     }
 }
 
-#[wasm_bindgen(js_name = mcpDefaultRequestBytes)]
-pub fn default_request_bytes() -> u32 {
+fn default_request_bytes_impl() -> u32 {
     DEFAULT_MAX_REQUEST_BYTES
 }
 
-#[wasm_bindgen(js_name = mcpMaximumRequestBytes)]
-pub fn maximum_request_bytes() -> u32 {
+fn maximum_request_bytes_impl() -> u32 {
     MAX_REQUEST_BYTES
 }

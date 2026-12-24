@@ -22,9 +22,7 @@ use super::super::ids::{X_TRACE_ID, trace_id_from_headers};
 use super::super::response::JsonErrorResponse;
 use super::listener::{inbound_correlation_ids_trusted, listener_name_for_request};
 
-/// Layer that validates or replaces the trace ID.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct TraceIdLayer;
+include!("../../generated/native/sdk_http_layers_trace_id.rs");
 
 /// Creates middleware that validates or replaces the trace ID.
 ///

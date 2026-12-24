@@ -6,8 +6,8 @@
   "type": "module",
   "packageManager": "pnpm@12.25.1",
   "exports": {
-    "types": "./src/generated/package/index.d.ts",
-    "import": "./src/generated/package/index.js"
+    "types": "./src/generated/package/src/generated/index.d.ts",
+    "import": "./src/generated/package/src/generated/index.js"
   },
   "files": [
     "src/generated/package",
@@ -16,7 +16,7 @@
   ],
   "scripts": {
     "typecheck": "tsc",
-    "lint": "biome check index.ts oauth.ts serve_stateless_mcp.ts serve_stateful_mcp.ts request_guard.ts read_body.ts event_stream.ts tests",
+    "lint": "biome check *.ts src/generated/index.ts src/generated/worker_api.ts tests",
     "test": "bash ../../../scripts/build/build-mcp-worker-guard.sh && tsc --project tsconfig.test.json && mkdir -p .build/build && cp -R build/wasm .build/build/ && node --test .build/tests/*.test.js",
     "generate": "bash ../../../scripts/generation/generate-worker-mcp.sh"
   },

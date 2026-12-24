@@ -18,15 +18,7 @@ use super::{
 use crate::config::JetStreamConsumerConfig;
 use crate::error::JetStreamError;
 
-#[derive(Debug)]
-/// Internal JetStream context-backed consumer cache and reconnect handling.
-pub struct ContextConsumerBackend {
-    context: async_nats::jetstream::Context,
-    consumers: tokio::sync::RwLock<
-        HashMap<ConsumerCacheKey, async_nats::jetstream::consumer::PullConsumer>,
-    >,
-    last_connection_state: tokio::sync::RwLock<async_nats::connection::State>,
-}
+include!("../generated/native/sdk_consumer_context_backend.rs");
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct ConsumerCacheKey {

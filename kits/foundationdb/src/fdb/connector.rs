@@ -32,16 +32,7 @@ const METRIC_HEALTH_CHECKS_TOTAL: &str = "reallyme_fdb_health_checks_total";
 #[cfg(feature = "metrics")]
 const METRIC_HEALTH_CHECK_LATENCY_SECONDS: &str = "reallyme_fdb_health_check_latency_seconds";
 
-/// Low-cardinality FoundationDB health snapshot.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct FdbHealthReport {
-    /// Runtime API behavior selected when the process initialized FoundationDB.
-    pub api_version: i32,
-    /// Cluster read version observed by the readiness transaction.
-    pub read_version: i64,
-    /// Client network-thread saturation, when supported by the runtime API.
-    pub main_thread_busyness: Option<f64>,
-}
+include!("../generated/native/sdk_fdb_connector.rs");
 
 struct FdbConnectorInner {
     // This guard must outlive every database and tenant handle. Keeping it in
@@ -65,9 +56,6 @@ struct FdbConnectorInner {
 pub struct FoundationDbConnector {
     inner: Arc<FdbConnectorInner>,
 }
-
-/// Backwards-compatible name for [`FoundationDbConnector`].
-pub type FdbContext = FoundationDbConnector;
 
 impl FoundationDbConnector {
     /// Initializes the singleton FoundationDB client and opens a database handle.

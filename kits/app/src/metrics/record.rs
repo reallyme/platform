@@ -77,6 +77,8 @@ fn metric_counter(
     }
 }
 
+include!("../generated/native/sdk_metrics_record.rs");
+
 /// Records one app-level aggregate event.
 ///
 /// The metric instrument name is stable; app namespace and metric name are

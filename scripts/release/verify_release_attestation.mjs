@@ -6,6 +6,15 @@ import { appendFileSync, lstatSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { decodePreflight, validPreflight } from "./generated/preflight.mjs";
+
+import {
+  decodeGithubRef,
+  decodeGithubWorkflow,
+  decodeGithubWorkflowRun,
+  decodeGithubWorkflowRuns,
+} from "./generated/providers.mjs";
+
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/u;
 const NON_NEGATIVE_INTEGER_PATTERN = /^(?:0|[1-9][0-9]*)$/u;
@@ -21,16 +30,6 @@ const MAX_ATTESTATION_BYTES = 16_384;
 const MAX_WAIT_SECONDS = 7_200;
 const MAX_POLL_SECONDS = 300;
 const DEFAULT_POLL_SECONDS = 20;
-const ATTESTATION_KEYS = Object.freeze([
-  "release_sha",
-  "repository",
-  "run_attempt",
-  "run_id",
-  "schema",
-  "version",
-  "workflow",
-]);
-
 export class ReleaseAttestationError extends Error {
   constructor(code) {
     super(code);
@@ -74,7 +73,7 @@ const sleepSeconds = (seconds) => {
   }
 };
 
-const runJson = (arguments_, code) => {
+const runJson = (arguments_, code, decode) => {
   const result = spawnSync("gh", arguments_, {
     encoding: "utf8",
     maxBuffer: MAX_COMMAND_OUTPUT_BYTES,
@@ -83,11 +82,9 @@ const runJson = (arguments_, code) => {
   if (result.error !== undefined || result.status !== 0 || typeof result.stdout !== "string") {
     fail(code);
   }
-  try {
-    return JSON.parse(result.stdout);
-  } catch {
-    fail(code);
-  }
+  const value = decode(result.stdout);
+  if (value === undefined) fail(code);
+  return value;
 };
 
 const readAttestation = (path) => {
@@ -110,26 +107,15 @@ const readAttestation = (path) => {
     }
     fail("invalid-attestation-file");
   }
-  try {
-    return JSON.parse(contents);
-  } catch {
-    fail("invalid-attestation-json");
-  }
+  const value = decodePreflight(contents);
+  if (value === undefined) fail("invalid-attestation-json");
+  return value;
 };
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 export const verifyAttestationDocument = (value, expected) => {
-  if (!isRecord(value)) {
-    fail("invalid-attestation-document");
-  }
-  const keys = Object.keys(value).sort();
-  if (
-    keys.length !== ATTESTATION_KEYS.length ||
-    keys.some((key, index) => key !== ATTESTATION_KEYS[index])
-  ) {
-    fail("invalid-attestation-document");
-  }
+  if (!validPreflight(value)) fail("invalid-attestation-document");
   if (
     value.schema !== ATTESTATION_SCHEMA ||
     value.repository !== expected.repository ||
@@ -236,6 +222,7 @@ const resolvePreflightRun = ({ repository, releaseSha, releaseVersion }) => {
   const workflow = runJson(
     ["api", `repos/${repository}/actions/workflows/${PREFLIGHT_WORKFLOW}`],
     "workflow-query-failed",
+    decodeGithubWorkflow,
   );
   if (!isRecord(workflow) || !Number.isSafeInteger(workflow.id) || workflow.id < 1) {
     fail("invalid-workflow-response");
@@ -247,6 +234,7 @@ const resolvePreflightRun = ({ repository, releaseSha, releaseVersion }) => {
         "?branch=main&event=workflow_dispatch&per_page=100",
     ],
     "preflight-run-list-query-failed",
+    decodeGithubWorkflowRuns,
   );
   const latest = selectLatestPreflightRun(runs, {
     workflowId: workflow.id,
@@ -336,6 +324,7 @@ export const verifyReleaseAttestation = ({ env = process.env } = {}) => {
   const workflowRun = runJson(
     ["api", `repos/${repository}/actions/runs/${runId}`],
     "preflight-run-query-failed",
+    decodeGithubWorkflowRun,
   );
   verifyWorkflowRun(workflowRun, {
     workflowId: resolved.workflowId,
@@ -345,6 +334,7 @@ export const verifyReleaseAttestation = ({ env = process.env } = {}) => {
   const mainRef = runJson(
     ["api", `repos/${repository}/git/ref/heads/main`],
     "main-ref-query-failed",
+    decodeGithubRef,
   );
   if (!isRecord(mainRef) || !isRecord(mainRef.object) || mainRef.object.sha !== releaseSha) {
     fail("release-sha-is-not-current-main");

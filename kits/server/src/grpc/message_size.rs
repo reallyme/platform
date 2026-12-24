@@ -3,8 +3,4 @@
 
 //! gRPC message-size policy helpers.
 
-/// Default maximum decoded inbound gRPC message size for app-owned services.
-pub const DEFAULT_GRPC_DECODING_MESSAGE_SIZE_BYTES: usize = 4 * 1024 * 1024;
-
-/// Default maximum encoded outbound gRPC message size for app-owned services.
-pub const DEFAULT_GRPC_ENCODING_MESSAGE_SIZE_BYTES: usize = 4 * 1024 * 1024;
+include!("../generated/native/sdk_grpc_message_size.rs");

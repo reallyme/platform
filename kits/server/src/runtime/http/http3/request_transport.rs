@@ -25,11 +25,12 @@ use h3::{
 use quinn::{ConnectionError, ReadError, VarInt, WriteError};
 
 type Accepted = Result<(quinn::SendStream, quinn::RecvStream), ConnectionError>;
-type Completion = Result<Option<VarInt>, quinn::StoppedError>;
+type StoppedFuture =
+    Pin<Box<dyn Future<Output = Result<Option<VarInt>, quinn::StoppedError>> + Send + Sync>>;
 
 pub(super) struct Delivery {
     pub(super) id: StreamId,
-    pub(super) stopped: Pin<Box<dyn Future<Output = Completion> + Send + Sync>>,
+    pub(super) stopped: StoppedFuture,
 }
 
 pub(super) struct RequestTransport {

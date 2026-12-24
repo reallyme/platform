@@ -14,6 +14,10 @@ use tonic_health::pb::health_check_response::ServingStatus;
 use tonic_health::pb::health_server::Health;
 use tonic_health::server::HealthService;
 
+use crate::grpc::GrpcHealthServingStatus;
+use crate::health::{GrpcServingStatus, Readiness, ReadinessWatcher, readiness_check};
+use crate::task::ShutdownToken;
+
 /// Tonic-health returns NOT_FOUND for an unknown Watch, while the health
 /// protocol requires an open stream starting with SERVICE_UNKNOWN.
 #[derive(Clone)]
@@ -58,6 +62,62 @@ impl Health for RuntimeHealthService {
                 Ok(Response::new(Box::pin(stream)))
             }
             Err(status) => Err(status),
+        }
+    }
+}
+
+pub(super) async fn set_registered_health_status(
+    reporter: &mut crate::grpc::GrpcHealthReporter,
+    readiness: &Readiness,
+    service_names: &[&'static str],
+) {
+    publish_status(
+        reporter,
+        service_names,
+        grpc_health_status_for_readiness(readiness),
+    )
+    .await;
+}
+
+// The empty service name represents the whole server. It must transition
+// with every named service on readiness changes and both shutdown paths.
+pub(super) async fn publish_status(
+    reporter: &mut crate::grpc::GrpcHealthReporter,
+    service_names: &[&'static str],
+    status: GrpcHealthServingStatus,
+) {
+    reporter.set_service_status("", status).await;
+    for service_name in service_names {
+        reporter.set_service_status(service_name, status).await;
+    }
+}
+
+pub(super) fn grpc_health_status_for_readiness(readiness: &Readiness) -> GrpcHealthServingStatus {
+    match readiness_check(readiness).grpc_serving_status() {
+        GrpcServingStatus::Serving => GrpcHealthServingStatus::Serving,
+        GrpcServingStatus::NotServing => GrpcHealthServingStatus::NotServing,
+    }
+}
+
+pub(super) async fn sync_grpc_health_with_readiness(
+    mut reporter: crate::grpc::GrpcHealthReporter,
+    readiness: Readiness,
+    mut watcher: ReadinessWatcher,
+    service_names: &[&'static str],
+    mut shutdown: ShutdownToken,
+) {
+    loop {
+        tokio::select! {
+            state = watcher.changed() => {
+                if state.is_err() {
+                    return;
+                }
+                set_registered_health_status(&mut reporter, &readiness, service_names).await;
+            }
+            _reason = shutdown.cancelled() => {
+                publish_status(&mut reporter, service_names, GrpcHealthServingStatus::NotServing).await;
+                return;
+            }
         }
     }
 }

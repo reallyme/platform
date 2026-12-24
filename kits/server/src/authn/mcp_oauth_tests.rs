@@ -32,7 +32,9 @@ fn gate() -> McpOAuth {
 }
 
 fn decode(input: &str) -> TokenIntrospection {
-    serde_json::from_str(input).expect("OAuth fixture")
+    super::decode_introspection(input.as_bytes())
+        .ok()
+        .expect("OAuth fixture")
 }
 
 #[test]
@@ -186,5 +188,27 @@ async fn empty_router_serves_metadata_and_validates_http2_authority() {
             .code
             .as_known(),
         Some(HttpErrorCode::Unauthorized)
+    );
+}
+
+#[test]
+fn introspection_codec_bounds_and_escapes_credentials() {
+    let request = |token: &str| super::TokenIntrospectionRequest {
+        token: token.into(),
+        token_type_hint: "access_token".into(),
+        client_id: "client".into(),
+        client_secret: "a+b &=".into(),
+    };
+    let form = super::introspection_form(request("a/b"))
+        .ok()
+        .expect("fixture");
+    assert_eq!(
+        form.as_str(),
+        "token=a%2Fb&token_type_hint=access_token&client_id=client&client_secret=a%2Bb+%26%3D"
+    );
+    assert!(super::introspection_form(request(&"x".repeat(super::MAXIMUM_FORM_BYTES))).is_err());
+    assert!(super::decode_introspection(b"{").is_err());
+    assert!(
+        super::decode_introspection(&vec![b' '; super::MAXIMUM_INTROSPECTION_BYTES + 1]).is_err()
     );
 }

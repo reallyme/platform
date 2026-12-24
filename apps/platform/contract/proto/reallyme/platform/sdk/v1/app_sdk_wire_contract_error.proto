@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_wire_contract_error"
+  implementations: {
+    owner: "AppContractError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "AppContractErrorReason"
+    }
+  }
+  enums: {
+    name: "AppContractErrorReason"
+    metadata: {
+      docs: "Safe reason a protobuf application contract could not become a domain value."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MissingField"
+      metadata: {docs: "A required nested message was absent."}
+    }
+    variants: {
+      name: "InvalidEnum"
+      metadata: {docs: "A required enum was unspecified or unknown."}
+    }
+    variants: {
+      name: "InvalidValue"
+      metadata: {docs: "A domain invariant rejected the value."}
+      fields: {
+        name: "field"
+        rust_type: "AppKitField"
+        metadata: {docs: "The logical field that failed validation."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "AppKitErrorReason"
+        metadata: {docs: "The safe domain validation reason."}
+      }
+    }
+  }
+  records: {
+    name: "AppContractError"
+    metadata: {
+      docs: "Local validation failure; it contains no wire input or parser diagnostics."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "application contract validation failed"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "AppContractErrorReason"
+    }
+  }
+};

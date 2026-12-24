@@ -3,7 +3,6 @@
 
 //! Typed field identifiers used in search queries, filters, and sort clauses.
 
-use serde::{Deserialize, Serialize};
 use std::num::NonZeroU8;
 use thiserror::Error;
 
@@ -11,14 +10,10 @@ use crate::typesense::{TypesenseError, TypesenseRequestReason, error::TypesenseR
 
 const MAX_QUERY_FIELDS: usize = 8;
 
-/// Validated field identifier for search query parameters.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String")]
-pub struct SearchFieldName(String);
+include!("../generated/native/sdk_typesense_field.rs");
 
 impl SearchFieldName {
-    /// Parses a field name that is safe to use in search, filter, and sort clauses.
-    pub fn parse(raw: impl Into<String>) -> TypesenseResult<Self> {
+    fn parse_impl(raw: impl Into<String>) -> TypesenseResult<Self> {
         let value = raw.into();
         let trimmed = value.trim();
         let valid = !trimmed.is_empty()
@@ -34,25 +29,9 @@ impl SearchFieldName {
 
         Ok(Self(trimmed.to_owned()))
     }
-
-    /// Returns the validated field name.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-/// Non-empty bounded list of search fields used for `query_by`.
-#[derive(Clone, PartialEq, Eq)]
-pub struct SearchFields {
-    fields: Vec<SearchFieldName>,
-    query_by_parameter: String,
 }
 
 impl SearchFields {
-    /// Maximum number of query fields supported by the kit.
-    pub const MAX_FIELDS: usize = MAX_QUERY_FIELDS;
-
     /// Creates a bounded non-empty list of query fields.
     pub fn new(fields: Vec<SearchFieldName>) -> TypesenseResult<Self> {
         if fields.is_empty() {
@@ -75,12 +54,6 @@ impl SearchFields {
         })
     }
 
-    /// Returns the validated field list.
-    #[must_use]
-    pub fn fields(&self) -> &[SearchFieldName] {
-        &self.fields
-    }
-
     /// Returns the Typesense `query_by` parameter value.
     #[must_use]
     pub fn to_query_by_parameter(&self) -> &str {
@@ -88,20 +61,7 @@ impl SearchFields {
     }
 }
 
-/// Non-empty list of document fields to include in or exclude from search hits.
-///
-/// Use the multi-search JSON body when the projection and other parameters
-/// together exceed Typesense's GET query limit.
-#[derive(Clone, PartialEq, Eq)]
-pub struct SearchProjectionFields(String);
-
 impl SearchProjectionFields {
-    /// Maximum number of fields in one include or exclude projection.
-    pub const MAX_FIELDS: usize = 128;
-
-    /// Maximum byte length of the comma-separated projection before URL encoding.
-    pub const MAX_PARAMETER_BYTES: usize = 4_096;
-
     /// Validates and encodes an ordered list of document field names.
     pub fn new(fields: &[SearchFieldName]) -> Result<Self, SearchProjectionErrorReason> {
         let separators = fields
@@ -131,33 +91,12 @@ impl SearchProjectionFields {
     }
 }
 
-/// Validation failure for a search response projection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[non_exhaustive]
-pub enum SearchProjectionErrorReason {
-    /// A projection must name at least one field.
-    #[error("search projection is empty")]
-    EmptyFields,
-    /// A projection exceeds the supported field count.
-    #[error("search projection contains too many fields")]
-    TooManyFields,
-    /// A projection exceeds the supported parameter length.
-    #[error("search projection parameter is too long")]
-    ParameterTooLong,
-}
-
 fn encode_field_names(fields: &[SearchFieldName]) -> String {
     fields
         .iter()
         .map(SearchFieldName::as_str)
         .collect::<Vec<_>>()
         .join(",")
-}
-
-/// Positive per-field weights aligned with a validated query field list.
-#[derive(Clone, PartialEq, Eq)]
-pub struct SearchQueryWeights {
-    parameter: String,
 }
 
 impl SearchQueryWeights {

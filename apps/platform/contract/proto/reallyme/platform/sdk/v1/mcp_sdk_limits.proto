@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "mcp/sdk_limits"
+  implementations: {
+    owner: "McpRequestLimit"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "bytes"
+        rust_type: "u32"
+      }
+      result: "Result<Self, McpLimitError>"
+    }
+    operations: {
+      name: "bytes"
+      receiver: "self"
+      result: "u32"
+    }
+  }
+  constants: {
+    name: "DEFAULT_MAX_REQUEST_BYTES"
+    rust_type: "u32"
+    metadata: {docs: "Default maximum size of a stateless MCP request, including its envelope."}
+    number: 32768
+  }
+  constants: {
+    name: "MAX_REQUEST_BYTES"
+    rust_type: "u32"
+    metadata: {docs: "Deployments with larger generated request shapes may raise the limit up to this value."}
+    number: 2097152
+  }
+  records: {
+    name: "McpRequestLimit"
+    metadata: {
+      docs: "Validated per-endpoint byte budget."
+      derives: "Clone"
+      derives: "Copy"
+    }
+    fields: {rust_type: "u32"}
+  }
+  records: {
+    name: "McpLimitError"
+    metadata: {
+      docs: "A rejected MCP request size configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "Invalid MCP request size limit ({0:?})"
+    }
+    fields: {
+      rust_type: "McpLimitErrorReason"
+      exposed: true
+    }
+  }
+  enums: {
+    name: "McpLimitErrorReason"
+    metadata: {
+      docs: "Finite reasons for rejecting a request size limit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "OutsideSupportedRange"
+      metadata: {docs: "The budget is zero or exceeds the supported maximum."}
+    }
+  }
+};

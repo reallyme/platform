@@ -6,7 +6,7 @@ use thiserror::Error;
 /// Typed failure returned while configuring, composing, or running the example server.
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
 #[error("example server failed: {reason}")]
-pub struct ExampleServerError {
+pub(crate) struct ExampleServerError {
     reason: ExampleServerErrorReason,
 }
 
@@ -16,14 +16,15 @@ impl ExampleServerError {
     }
 
     /// Returns the stable, low-cardinality failure reason.
-    pub const fn reason(self) -> ExampleServerErrorReason {
+    #[cfg(test)]
+    pub(crate) const fn reason(self) -> ExampleServerErrorReason {
         self.reason
     }
 }
 
 /// Stable failure reasons for the example server host.
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum ExampleServerErrorReason {
+pub(crate) enum ExampleServerErrorReason {
     /// The required `--config <path>` command-line argument is absent.
     #[error("usage: example-server --config <path>")]
     ConfigArgumentMissing,

@@ -12,9 +12,14 @@ readonly platform_contract="apps/platform/contract"
 readonly app_schema="proto/reallyme/platform/app/v1"
 readonly mcp_schema="proto/reallyme/platform/mcp/v1"
 readonly http_schema="proto/reallyme/platform/http/v1"
+readonly native_schema="proto/reallyme/platform/native/v1"
+readonly documents_schema="proto/reallyme/platform/documents/v1"
+readonly typesense_schema="proto/reallyme/platform/typesense/v1"
+readonly sdk_schema="proto/reallyme/platform/sdk/v1"
+readonly bindings_schema="proto/reallyme/platform/bindings/v1"
 readonly storage_schema="proto/reallyme/platform/storage/v1"
 
-readonly buffa_version=0.1.3
+readonly buffa_version=0.1.5
 for plugin in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
   if ! actual_version="$("${plugin}" --version)" ||
     [[ "${actual_version}" != "${plugin} ${buffa_version}" ]]; then
@@ -35,8 +40,15 @@ list_schema_inputs() {
 
 scratch="$(mktemp -d)"
 trap 'rm -rf -- "${scratch}"' EXIT
-git -C "${repo_root}" ls-files --cached --others --exclude-standard -z -- '*.proto' >"${scratch}/paths"
+if [[ "${REALLYME_PROVENANCE_ISOLATED:-}" == 1 ]]; then
+  # The runner stages every tracked schema without Git metadata. Inventory
+  # the entire input tree so a newly added schema cannot escape generation.
+  (cd "${repo_root}" && find . -name '*.proto' -print0) >"${scratch}/paths"
+else
+  git -C "${repo_root}" ls-files --cached --others --exclude-standard -z -- '*.proto' >"${scratch}/paths"
+fi
 while IFS= read -r -d '' schema; do
+  schema="${schema#./}"
   # A deleted tracked file stays in the index until the change is staged.
   if [[ -e "${repo_root}/${schema}" || -L "${repo_root}/${schema}" ]]; then
     printf '%s\n' "${schema}"
@@ -49,6 +61,11 @@ done <"${scratch}/paths" | LC_ALL=C sort -u >"${scratch}/repository"
   list_schema_inputs "${platform_contract}" --path "${http_schema}"
   list_schema_inputs "${platform_contract}" --path "${app_schema}"
   list_schema_inputs "${platform_contract}" --path "${mcp_schema}"
+  list_schema_inputs "${platform_contract}" --path "${native_schema}"
+  list_schema_inputs "${platform_contract}" --path "${documents_schema}"
+  list_schema_inputs "${platform_contract}" --path "${typesense_schema}"
+  list_schema_inputs "${platform_contract}" --path "${sdk_schema}"
+  list_schema_inputs "${platform_contract}" --path "${bindings_schema}"
   list_schema_inputs "${platform_contract}" --path "${storage_schema}"
 } >"${scratch}/inputs"
 LC_ALL=C sort -u "${scratch}/inputs" >"${scratch}/generation"
@@ -87,7 +104,7 @@ for contract_dir in "${contract_dirs[@]}"; do
 
   (cd "${repo_root}/${contract_dir}" &&
     buf build --as-file-descriptor-set --exclude-imports --disable-symlinks -o '-#format=json') |
-    python3 "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
+    python3 -B "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
       --package-prefix EXAMPLE --output "${generated_dir}/rpc.rs"
 
   contract_parent="${repo_root}/${contract_dir%/contract}"
@@ -127,6 +144,44 @@ generate_kit_bindings "${app_schema}" buf.gen.app.yaml kits/app/src/generated/ap
 generate_kit_bindings "${mcp_schema}" buf.gen.mcp.yaml kits/app/src/generated/mcp
 generate_kit_bindings "${storage_schema}" buf.gen.storage.yaml kits/foundationdb/src/generated
 
+(cd "${repo_root}/${platform_contract}" &&
+  buf build --path "${storage_schema}" --as-file-descriptor-set --exclude-imports \
+    --exclude-source-info --disable-symlinks -o '-#format=json') |
+  python3 -B "${repo_root}/scripts/generation/generate-storage.py"
+
+# Generate constrained native signatures alongside the general wire bindings.
+(cd "${repo_root}/${platform_contract}" &&
+  buf build --path "${native_schema}" --path "${http_schema}" --path "${app_schema}" \
+    --path "${documents_schema}" --path "${mcp_schema}" --as-file-descriptor-set \
+    --exclude-imports --disable-symlinks -o '-#format=json') >"${scratch}/native.json"
+(cd "${repo_root}/${example_contract}" &&
+  buf build --as-file-descriptor-set --exclude-imports --exclude-source-info \
+    --disable-symlinks -o '-#format=json') >"${scratch}/example.json"
+python3 -B "${repo_root}/scripts/generation/generate-native.py" "${scratch}/native.json" "${scratch}/example.json"
+
+# SDK options define the native call surface independently of wire DTOs.
+(cd "${repo_root}/${platform_contract}" &&
+  buf build --path "${sdk_schema}" --as-file-descriptor-set --exclude-imports \
+    --exclude-source-info --disable-symlinks -o '-#format=json') |
+  python3 -B "${repo_root}/scripts/generation/generate-sdk.py"
+
+(cd "${repo_root}/${platform_contract}" &&
+  buf build --path "${bindings_schema}" --as-file-descriptor-set --exclude-imports \
+    --exclude-source-info --disable-symlinks -o '-#format=json') |
+  python3 -B "${repo_root}/scripts/generation/generate-bindings.py"
+
+# Deployment config keeps mandatory fields and bounded Rust domain types.
+(cd "${repo_root}/${platform_contract}" &&
+  buf build --path "${documents_schema}" --as-file-descriptor-set --exclude-imports \
+    --exclude-source-info --disable-symlinks -o '-#format=json') |
+  python3 -B "${repo_root}/scripts/generation/generate-documents.py"
+
+# Numeric JSON and borrowed search arguments require a Typesense-specific projection.
+(cd "${repo_root}/${platform_contract}" &&
+  buf build --path "${typesense_schema}" --as-file-descriptor-set --exclude-imports \
+    --disable-symlinks -o '-#format=json') |
+  python3 -B "${repo_root}/scripts/generation/generate-typesense.py"
+
 # Compile the transport service only into the private conformance crate.
 readonly transport_output="conformance/contracts/transport/src/generated"
 generate_kit_bindings "${transport_schema}" buf.gen.transport.yaml "${transport_output}" \
@@ -134,9 +189,26 @@ generate_kit_bindings "${transport_schema}" buf.gen.transport.yaml "${transport_
 (cd "${repo_root}/${platform_contract}" &&
   buf build --path "${transport_schema}" --as-file-descriptor-set --exclude-imports \
     --disable-symlinks -o '-#format=json') |
-  python3 "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
+  python3 -B "${repo_root}/scripts/generation/generate-rpc-metadata.py" \
     --package-prefix CONFORMANCE --output "${repo_root}/${transport_output}/rpc.rs"
 rustfmt --edition 2024 "${repo_root}/${transport_output}/rpc.rs"
+
+# Isolated builds receive an independently pinned plugin on PATH. Normal
+# builds must use the locked local crate even when another version is installed.
+if [[ "${REALLYME_PROVENANCE_ISOLATED:-}" != 1 ]]; then
+  guarded_plugin="$(cargo build --locked --message-format=json-render-diagnostics \
+    --manifest-path "${repo_root}/conformance/contracts/guarded-connect-codegen/Cargo.toml" \
+    --bin protoc-gen-guarded-connect |
+    jq -ers '[.[] | select(.reason == "compiler-artifact" and .target.name == "protoc-gen-guarded-connect")
+      | .executable | strings] | select(length == 1) | first')"
+  if [[ ! -x "${guarded_plugin}" ]]; then
+    printf 'missing guarded Connect generator\n' >&2
+    exit 1
+  fi
+  # Keep unrelated Cargo build products out of the executable search path.
+  ln -s "${guarded_plugin}" "${scratch}/protoc-gen-guarded-connect"
+  export PATH="${scratch}:${PATH}"
+fi
 
 rm -rf -- "${repo_root:?}/${hsm_contract}/src/generated"
 (cd "${repo_root}/${hsm_contract}" && buf generate --disable-symlinks)

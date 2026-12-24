@@ -11,20 +11,7 @@ use super::{
     request_id_from_extensions, trace_id_from_extensions,
 };
 
-/// Standard header used to identify the internal service caller.
-pub const X_INTERNAL_CALLER: HeaderName = HeaderName::from_static("x-internal-caller");
-/// Standard header used to carry shared internal service tokens.
-pub const X_SERVICE_TOKEN: HeaderName = HeaderName::from_static("x-service-token");
-
-/// Host-verified transport security posture attached to a request.
-///
-/// The host is responsible for setting this extension only after it has
-/// independently verified the claimed transport property. App code must never
-/// derive this from raw user-controlled headers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct VerifiedTransportSecurity {
-    mutual_tls_verified: bool,
-}
+include!("../generated/native/sdk_http_internal.rs");
 
 impl VerifiedTransportSecurity {
     /// Marks a request as having passed verified mutual-TLS client-auth.
@@ -47,13 +34,6 @@ impl VerifiedTransportSecurity {
     }
 }
 
-/// Correlation identifiers propagated on an internal service call.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct InternalCallCorrelationIds {
-    request_id: RequestId,
-    trace_id: TraceId,
-}
-
 impl InternalCallCorrelationIds {
     /// Returns the propagated request ID.
     pub const fn request_id(self) -> RequestId {
@@ -64,20 +44,6 @@ impl InternalCallCorrelationIds {
     pub const fn trace_id(self) -> TraceId {
         self.trace_id
     }
-}
-
-/// Low-cardinality internal header propagation error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum InternalRequestHeaderError {
-    /// The internal caller identifier could not be represented safely.
-    #[error("internal caller header is invalid")]
-    InvalidCaller,
-    /// The shared service token could not be represented safely.
-    #[error("internal service token header is invalid")]
-    InvalidServiceToken,
-    /// Request or trace ID propagation failed.
-    #[error("internal correlation header is invalid")]
-    InvalidCorrelationId,
 }
 
 /// Returns correlation IDs for an internal call, generating missing values.

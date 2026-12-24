@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_descriptor_spec"
+  implementations: {
+    owner: "AppDescriptorSpec"
+    operations: {
+      name: "metadata"
+      receiver: "self"
+      result: "Result<AppMetadata, AppKitError>"
+    }
+    operations: {
+      name: "build"
+      receiver: "self"
+      result: "Result<AppDescriptor, AppKitError>"
+    }
+  }
+  records: {
+    name: "AppDescriptorSpec"
+    metadata: {
+      docs: "Declarative app descriptor spec."
+      docs: ""
+      docs: "Apps should prefer this compact spec over hand-assembling descriptors. It"
+      docs: "keeps app descriptors consistent while still requiring each app crate to"
+      docs: "provide its own name and crate version explicitly."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "app_name"
+      rust_type: "&'static str"
+      exposed: true
+      metadata: {docs: "App name."}
+    }
+    fields: {
+      name: "app_version"
+      rust_type: "&'static str"
+      exposed: true
+      metadata: {docs: "App crate version."}
+    }
+    fields: {
+      name: "metric_namespace"
+      rust_type: "&'static str"
+      exposed: true
+      metadata: {docs: "App metric namespace."}
+    }
+    fields: {
+      name: "permissions"
+      rust_type: "&'static [&'static str]"
+      exposed: true
+      metadata: {docs: "App permission names."}
+    }
+    fields: {
+      name: "capabilities"
+      rust_type: "&'static [&'static str]"
+      exposed: true
+      metadata: {docs: "App capability names."}
+    }
+    fields: {
+      name: "adapters"
+      rust_type: "&'static [AppAdapterKind]"
+      exposed: true
+      metadata: {docs: "Host/transport adapter declarations."}
+    }
+    fields: {
+      name: "startup_checks"
+      rust_type: "&'static [&'static str]"
+      exposed: true
+      metadata: {docs: "Startup check names."}
+    }
+    fields: {
+      name: "background_tasks"
+      rust_type: "&'static [&'static str]"
+      exposed: true
+      metadata: {docs: "Background task names."}
+    }
+    fields: {
+      name: "cleanup_hooks"
+      rust_type: "&'static [&'static str]"
+      exposed: true
+      metadata: {docs: "Cleanup hook names."}
+    }
+  }
+};

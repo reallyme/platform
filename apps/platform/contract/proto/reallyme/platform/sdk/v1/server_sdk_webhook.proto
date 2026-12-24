@@ -1,0 +1,128 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_webhook"
+  implementations: {
+    owner: "WebhookEncoding"
+    operations: {
+      name: "content_type"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "WebhookEndpoint"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "address"
+        rust_type: "SocketAddr"
+      }
+      parameters: {
+        name: "server_name"
+        rust_type: "ServerName<'static>"
+      }
+      parameters: {
+        name: "provider"
+        rust_type: "Arc<rustls::crypto::CryptoProvider>"
+      }
+      parameters: {
+        name: "roots"
+        rust_type: "RootCertStore"
+      }
+      parameters: {
+        name: "chain"
+        rust_type: "Vec<CertificateDer<'static>>"
+      }
+      parameters: {
+        name: "key"
+        rust_type: "PrivateKeyDer<'static>"
+      }
+      result: "Result<Self, WebhookErrorReason>"
+    }
+  }
+  constants: {
+    name: "MAX_EVENT"
+    rust_type: "usize"
+    metadata: {docs: "Maximum serialized callback size, shared with dispatch adapters."}
+    number: 4194304
+  }
+  enums: {
+    name: "WebhookEncoding"
+    metadata: {
+      docs: "Serialization selected by the provisioned receiver."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Eq"
+      derives: "PartialEq"
+    }
+    variants: {
+      name: "Protobuf"
+      metadata: {docs: "Protobuf binary."}
+    }
+    variants: {
+      name: "Json"
+      metadata: {docs: "Standard protobuf JSON."}
+    }
+  }
+  enums: {
+    name: "WebhookErrorReason"
+    metadata: {
+      docs: "Failure classes contain no receiver identity, headers, or payload data."
+      derives: "Debug"
+      derives: "Error"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Configuration"
+      metadata: {
+        docs: "The operator supplied an invalid destination or credentials."
+        error: "invalid webhook configuration"
+      }
+    }
+    variants: {
+      name: "Request"
+      metadata: {
+        docs: "The event or callback method is invalid or exceeds its budget."
+        error: "invalid webhook request"
+      }
+    }
+    variants: {
+      name: "Busy"
+      metadata: {
+        docs: "Per-destination capacity is exhausted."
+        error: "webhook busy"
+      }
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {
+        docs: "Delivery may have occurred. Do not advance the checkpoint."
+        error: "webhook timed out"
+      }
+    }
+    variants: {
+      name: "Transport"
+      metadata: {
+        docs: "A connection, authentication, or I/O operation failed."
+        error: "webhook unavailable"
+      }
+    }
+    variants: {
+      name: "Response"
+      metadata: {
+        docs: "The receiver did not return a successful bounded response."
+        error: "webhook response rejected"
+      }
+    }
+  }
+};

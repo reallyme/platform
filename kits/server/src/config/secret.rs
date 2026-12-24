@@ -102,8 +102,7 @@ where
     }
 }
 
-/// Secret string convenience alias.
-pub type SecretString = Secret<String>;
+include!("../generated/native/sdk_config_secret.rs");
 
 #[cfg(test)]
 #[path = "secret_tests.rs"]

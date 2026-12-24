@@ -25,7 +25,8 @@ permissions:
   contents: read
 
 env:
-  BUFFA_VERSION: 0.1.3
+  RELEASE_READINESS_CI_CARGO_LOCK_SHA256: ${{ vars.RELEASE_READINESS_CI_CARGO_LOCK_SHA256 }}
+  BUFFA_VERSION: 0.1.5
   BUF_VERSION: 1.76.0
   CONNECTRPC_CODEGEN_VERSION: 0.9.0
   BUF_LINUX_X86_64_SHA256: a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
@@ -36,7 +37,8 @@ jobs:
   verify-source-sha:
     name: Verify release source
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Allow cold generator builds and the complete native and Wasm feature matrix.
+    timeout-minutes: 120
     permissions:
       actions: read
       contents: read
@@ -60,6 +62,7 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
 
       - name: Match workflow head, current main, and public crate versions
         id: verify-source
@@ -73,7 +76,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: 3edce0607c739b806d6c3167a2ef11a6213bcb15
           path: .release-readiness
           persist-credentials: false
 
@@ -91,6 +94,12 @@ jobs:
         with:
           tool: osv-scanner@2.7.1
           fallback: none
+
+      - name: Prepare isolated generators and offline compiler inputs
+        run: |
+          npm ci --prefix .release-readiness --ignore-scripts --no-audit --no-fund
+          cargo fetch --locked
+          bash .release-readiness/.github/actions/prepare-readiness/prepare.sh
 
       - name: Verify release candidate
         id: candidate
@@ -121,7 +130,8 @@ jobs:
     name: Review crates.io packages
     needs: verify-source-sha
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    # The source and package checks each verify the feature matrix in a clean build.
+    timeout-minutes: 300
     steps:
       - name: Checkout certified release commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -226,6 +236,20 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 check --locked --workspace --all-features
 
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 3edce0607c739b806d6c3167a2ef11a6213bcb15
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Prepare isolated generators and offline compiler inputs
+        run: |
+          npm ci --prefix .release-readiness --ignore-scripts --no-audit --no-fund
+          cargo fetch --locked
+          bash .release-readiness/.github/actions/prepare-readiness/prepare.sh
+
       - name: Run repository release gates
         run: scripts/release-readiness/check.sh --contracts-generated
 
@@ -253,14 +277,6 @@ jobs:
         run: |
           node scripts/release/write_release_attestation.mjs
           mv release-attestation/crates-preflight.json "$RUNNER_TEMP/release-package/"
-
-      - name: Checkout release-readiness runner
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
-          path: .release-readiness
-          persist-credentials: false
 
       - name: Verify published crate dependencies
         shell: bash

@@ -1,0 +1,189 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_APP
+  modules {
+    source: "adapters/http/native/client"
+    features: "native-http"
+    owners {
+      name: "BoundedHttpsClient"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "execute"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "request"
+          rust_type: "BoundedHttpsRequest<'_>"
+        }
+        result: "Result<BoundedHttpsResponse, HttpsTransportError>"
+      }
+    }
+  }
+  modules {
+    source: "adapters/http/native/request"
+    features: "native-http"
+    imports: "::std::time::Duration"
+    owners {
+      name: "BoundedHttpsRequest"
+      parameters: "'a"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "method"
+          rust_type: "HttpsMethod"
+        }
+        arguments {
+          name: "target"
+          rust_type: "&'a str"
+        }
+        arguments {
+          name: "body"
+          rust_type: "&'a [u8]"
+        }
+        arguments {
+          name: "timeout"
+          rust_type: "Duration"
+        }
+        arguments {
+          name: "limits"
+          rust_type: "HttpsExchangeLimits"
+        }
+        result: "Result<Self, HttpsTransportError>"
+      }
+      methods {
+        name: "get"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "target"
+          rust_type: "&'a str"
+        }
+        arguments {
+          name: "timeout"
+          rust_type: "Duration"
+        }
+        arguments {
+          name: "limits"
+          rust_type: "HttpsExchangeLimits"
+        }
+        result: "Result<Self, HttpsTransportError>"
+      }
+      methods {
+        name: "with_content_type"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        arguments {
+          name: "content_type"
+          rust_type: "&'static str"
+        }
+        result: "Result<Self, HttpsTransportError>"
+      }
+      methods {
+        name: "with_accept"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        arguments {
+          name: "accept"
+          rust_type: "&'static str"
+        }
+        result: "Result<Self, HttpsTransportError>"
+      }
+      methods {
+        name: "with_captured_response_header"
+        qualifier: QUALIFIER_CONST
+        receiver: RECEIVER_MOVED_MUTABLE
+        arguments {
+          name: "header"
+          rust_type: "CapturedResponseHeader"
+        }
+        result: "Self"
+        must_use: true
+      }
+    }
+  }
+  modules {
+    source: "adapters/http/worker/fetch"
+    features: "worker-http"
+    imports: "crate::adapters::http::worker::FetchResponse"
+    imports: "crate::adapters::http::worker::Result"
+    imports: "crate::adapters::http::worker::fetch"
+    imports: "::zeroize::Zeroizing"
+    owners {
+      name: "FetchResponse"
+      methods {
+        name: "bytes"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        arguments {
+          name: "maximum"
+          rust_type: "usize"
+        }
+        result: "Result<Zeroizing<Vec<u8>>>"
+      }
+    }
+    functions {
+      name: "fetch"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "request"
+        rust_type: "&web_sys::Request"
+      }
+      result: "Result<FetchResponse>"
+    }
+  }
+  modules {
+    source: "adapters/http/worker/response"
+    features: "worker-http"
+    imports: "crate::adapters::http::worker::Response"
+    imports: "crate::adapters::http::worker::Result"
+    imports: "crate::adapters::http::worker::fetch"
+    imports: "::zeroize::Zeroizing"
+    owners {
+      name: "Response"
+      methods {
+        name: "bytes"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        arguments {
+          name: "maximum"
+          rust_type: "usize"
+        }
+        result: "Result<Zeroizing<Vec<u8>>>"
+      }
+    }
+  }
+  modules {
+    source: "adapters/http/worker/request"
+    features: "worker-http"
+    imports: "crate::adapters::http::worker::Request"
+    imports: "crate::adapters::http::worker::Result"
+    imports: "crate::adapters::http::worker::fetch"
+    imports: "::zeroize::Zeroizing"
+    owners {
+      name: "Request"
+      methods {
+        name: "bytes"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_EXCLUSIVE
+        arguments {
+          name: "maximum"
+          rust_type: "usize"
+        }
+        result: "Result<Zeroizing<Vec<u8>>>"
+      }
+    }
+  }
+};

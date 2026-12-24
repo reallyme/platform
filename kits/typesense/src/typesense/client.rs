@@ -14,13 +14,12 @@ mod retry;
 mod search;
 mod urls;
 use super::response_body::{decode_json, read_body};
-use bytes::Bytes;
 use reqwest::{Client, StatusCode};
 pub use search::{
     MultiSearchHit, MultiSearchRequest, MultiSearchRequestItem, MultiSearchResponse,
     MultiSearchResult, SearchRequest, SearchResultHit, SearchResults,
 };
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::de::DeserializeOwned;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
@@ -44,18 +43,7 @@ const LABEL_OUTCOME: &str = "outcome";
 const DEFAULT_RETRY_ENTROPY_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 static NEXT_RETRY_ENTROPY_SEED: AtomicU64 = AtomicU64::new(DEFAULT_RETRY_ENTROPY_SEED);
 
-#[derive(Serialize)]
-struct CollectionSchemaRequest<'a> {
-    name: &'a CollectionName,
-    fields: &'a [crate::typesense::CollectionField],
-    #[serde(skip_serializing_if = "Option::is_none")]
-    default_sorting_field: Option<&'a SortField>,
-}
-
-#[derive(Serialize)]
-struct CollectionSchemaUpdateRequest<'a> {
-    fields: &'a [crate::typesense::CollectionField],
-}
+include!("../generated/client.rs");
 
 impl<'a> From<&'a crate::typesense::CollectionSchema> for CollectionSchemaRequest<'a> {
     fn from(schema: &'a crate::typesense::CollectionSchema) -> Self {
@@ -67,27 +55,7 @@ impl<'a> From<&'a crate::typesense::CollectionSchema> for CollectionSchemaReques
     }
 }
 
-/// Low-cardinality readiness snapshot returned by the Typesense connector.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TypesenseHealthReport {
-    /// Whether the selected Typesense node reported itself ready.
-    pub ready: bool,
-}
-
-/// Reusable Typesense client.
-pub struct TypesenseClient {
-    http_client: Client,
-    endpoints: Vec<TypesenseEndpoint>,
-    endpoint_selection: TypesenseEndpointSelection,
-    endpoint_cursor: AtomicUsize,
-    search_request_timeout: Duration,
-    import_request_timeout: Duration,
-    max_retries: u8,
-    retry_initial_delay: Duration,
-    retry_max_delay: Duration,
-    retry_jitter_percent: u8,
-    retry_entropy: AtomicU64,
-}
+include!("../generated/native/sdk_typesense_client.rs");
 
 impl Clone for TypesenseClient {
     fn clone(&self) -> Self {
@@ -131,13 +99,7 @@ impl TypesenseClient {
         }
     }
 
-    /// Checks whether a Typesense node is ready to accept requests.
-    pub async fn health_report(&self) -> TypesenseResult<TypesenseHealthReport> {
-        #[derive(Deserialize)]
-        struct HealthResponse {
-            ok: bool,
-        }
-
+    async fn health_report_impl(&self) -> TypesenseResult<TypesenseHealthReport> {
         let response = self
             .execute_with_retries(
                 self.search_request_timeout,
@@ -156,13 +118,11 @@ impl TypesenseClient {
         Ok(TypesenseHealthReport { ready: true })
     }
 
-    /// Checks readiness without returning the health snapshot.
-    pub async fn health_check(&self) -> TypesenseResult<()> {
+    async fn health_check_impl(&self) -> TypesenseResult<()> {
         self.health_report().await.map(|_report| ())
     }
 
-    /// Performs a typed search against a collection.
-    pub async fn search<T>(
+    async fn search_impl<T>(
         &self,
         collection: &CollectionName,
         request: &SearchRequest<'_>,
@@ -185,27 +145,16 @@ impl TypesenseClient {
         decode_json::<SearchResults<T>>(response).await
     }
 
-    /// Imports one batch of documents using Typesense JSONL bulk import.
-    pub async fn import_documents<T>(
+    async fn import_documents_impl<T>(
         &self,
         collection: &CollectionName,
         action: ImportAction,
         batch: &ImportBatch<T>,
     ) -> TypesenseResult<ImportResult>
     where
-        T: serde::Serialize + SearchDocument,
+        T: SearchDocument,
     {
-        let mut payload = String::new();
-        for document in batch.documents() {
-            let encoded =
-                serde_json::to_string(document).map_err(|_| TypesenseError::Transport {
-                    reason: TypesenseTransportReason::RequestSerializationFailed,
-                })?;
-
-            payload.push_str(&encoded);
-            payload.push('\n');
-        }
-        let payload = Bytes::from(payload);
+        let payload = batch.encode_lines()?;
 
         let response = self
             .execute_with_retries(
@@ -228,18 +177,19 @@ impl TypesenseClient {
         parse_import_response_jsonl(text)?.validate_expected_count(batch.documents().len())
     }
 
-    /// Executes a multi-search request.
-    pub async fn multi_search(
+    async fn multi_search_impl(
         &self,
         request: &MultiSearchRequest<'_>,
     ) -> TypesenseResult<MultiSearchResponse> {
+        let payload = super::request_body::encode(request)?;
         let response = self
             .execute_with_retries(
                 self.search_request_timeout,
                 |endpoint| {
                     self.http_client
                         .post(self.multi_search_url(endpoint))
-                        .json(request)
+                        .header("Content-Type", "application/json")
+                        .body(payload.clone())
                 },
                 RequestKind::Search,
             )
@@ -250,19 +200,20 @@ impl TypesenseClient {
             .validate(request.searches().len())
     }
 
-    /// Creates one collection from a typed schema.
-    pub async fn create_collection(
+    async fn create_collection_impl(
         &self,
         schema: &crate::typesense::CollectionSchema,
     ) -> TypesenseResult<crate::typesense::CollectionSchema> {
         let request = CollectionSchemaRequest::from(schema);
+        let payload = super::request_body::encode(&request)?;
         let response = self
             .execute_with_retries(
                 self.search_request_timeout,
                 |endpoint| {
                     self.http_client
                         .post(self.collections_url(endpoint))
-                        .json(&request)
+                        .header("Content-Type", "application/json")
+                        .body(payload.clone())
                 },
                 RequestKind::CreateCollection,
             )
@@ -277,8 +228,7 @@ impl TypesenseClient {
         Ok(created)
     }
 
-    /// Fetches one collection schema by name.
-    pub async fn get_collection(
+    async fn get_collection_impl(
         &self,
         collection: &CollectionName,
     ) -> TypesenseResult<crate::typesense::CollectionSchema> {
@@ -296,8 +246,7 @@ impl TypesenseClient {
         decode_json::<crate::typesense::CollectionSchema>(response).await
     }
 
-    /// Updates one existing collection schema.
-    pub async fn update_collection(
+    async fn update_collection_impl(
         &self,
         collection: &CollectionName,
         schema: &crate::typesense::CollectionSchema,
@@ -305,12 +254,14 @@ impl TypesenseClient {
         let request = CollectionSchemaUpdateRequest {
             fields: &schema.fields,
         };
+        let payload = super::request_body::encode(&request)?;
         self.execute_with_retries(
             self.search_request_timeout,
             |endpoint| {
                 self.http_client
                     .patch(self.collection_url(endpoint, collection))
-                    .json(&request)
+                    .header("Content-Type", "application/json")
+                    .body(payload.clone())
             },
             RequestKind::UpdateCollection,
         )
@@ -326,8 +277,7 @@ impl TypesenseClient {
         self.get_collection(collection).await
     }
 
-    /// Deletes one collection.
-    pub async fn delete_collection(&self, collection: &CollectionName) -> TypesenseResult<()> {
+    async fn delete_collection_impl(&self, collection: &CollectionName) -> TypesenseResult<()> {
         self.execute_with_retries(
             self.search_request_timeout,
             |endpoint| {
@@ -341,25 +291,21 @@ impl TypesenseClient {
         Ok(())
     }
 
-    /// Creates or updates one collection alias to point to a collection.
-    pub async fn upsert_collection_alias(
+    async fn upsert_collection_alias_impl(
         &self,
         alias: &CollectionName,
         collection: &CollectionName,
     ) -> TypesenseResult<()> {
-        #[derive(Serialize)]
-        struct AliasRequest<'a> {
-            collection_name: &'a str,
-        }
-
+        let payload = super::request_body::encode(&AliasRequest {
+            collection_name: collection.as_str(),
+        })?;
         self.execute_with_retries(
             self.search_request_timeout,
             |endpoint| {
                 self.http_client
                     .put(self.collection_alias_url(endpoint, alias))
-                    .json(&AliasRequest {
-                        collection_name: collection.as_str(),
-                    })
+                    .header("Content-Type", "application/json")
+                    .body(payload.clone())
             },
             RequestKind::UpsertAlias,
         )
@@ -368,8 +314,7 @@ impl TypesenseClient {
         Ok(())
     }
 
-    /// Deletes one collection alias.
-    pub async fn delete_collection_alias(&self, alias: &CollectionName) -> TypesenseResult<()> {
+    async fn delete_collection_alias_impl(&self, alias: &CollectionName) -> TypesenseResult<()> {
         self.execute_with_retries(
             self.search_request_timeout,
             |endpoint| {
@@ -383,24 +328,19 @@ impl TypesenseClient {
         Ok(())
     }
 
-    /// Upserts one document into a collection.
-    ///
-    /// The document body must contain an `id` field that Typesense uses for identity.
-    pub async fn upsert_document<T>(
+    async fn upsert_document_impl(
         &self,
         collection: &CollectionName,
-        document: &T,
-    ) -> TypesenseResult<()>
-    where
-        T: Serialize + ?Sized,
-    {
+        payload: bytes::Bytes,
+    ) -> TypesenseResult<()> {
         self.execute_with_retries(
             self.search_request_timeout,
             |endpoint| {
                 self.http_client
                     .post(self.collection_documents_url(endpoint, collection))
                     .query(&[("action", "upsert")])
-                    .json(document)
+                    .header("Content-Type", "application/json")
+                    .body(payload.clone())
             },
             RequestKind::UpsertDocument,
         )
@@ -409,8 +349,7 @@ impl TypesenseClient {
         Ok(())
     }
 
-    /// Fetches one document by its validated identifier.
-    pub async fn get_document<T>(
+    async fn get_document_impl<T>(
         &self,
         collection: &CollectionName,
         document_id: &DocumentId,
@@ -435,8 +374,7 @@ impl TypesenseClient {
         decode_json::<T>(response).await
     }
 
-    /// Deletes one document from a collection.
-    pub async fn delete_document(
+    async fn delete_document_impl(
         &self,
         collection: &CollectionName,
         document_id: &DocumentId,

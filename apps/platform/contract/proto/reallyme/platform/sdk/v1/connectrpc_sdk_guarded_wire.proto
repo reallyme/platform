@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "connectrpc/sdk_guarded_wire"
+  functions: {
+    name: "request_proto_bytes"
+    metadata: {
+      docs: "Copy inbound protobuf bytes into bounded storage that wipes on final release."
+      docs: ""
+      docs: "The caller retains responsibility for the original transport input. JSON is"
+      docs: "rejected before parsing so it cannot introduce an unguarded conversion path."
+    }
+    generics: "<M: buffa::Message + ZeroizeOnDrop>"
+    parameters: {
+      name: "request"
+      rust_type: "Bytes"
+    }
+    parameters: {
+      name: "format"
+      rust_type: "CodecFormat"
+    }
+    parameters: {
+      name: "options"
+      rust_type: "&DecodeOptions"
+    }
+    result: "Result<Bytes, ConnectError>"
+  }
+  functions: {
+    name: "encode_view_body"
+    metadata: {docs: "Encode directly into wiping storage; no shared unguarded staging allocation."}
+    generics: "<'a, V: ViewEncode<'a>>"
+    parameters: {
+      name: "view"
+      rust_type: "&V"
+    }
+    parameters: {
+      name: "codec"
+      rust_type: "CodecFormat"
+    }
+    result: "Result<Bytes, ConnectError>"
+  }
+  functions: {
+    name: "encode_view_body_segments"
+    metadata: {docs: "Keep response encoding in a wiping owner rather than borrowing a shared body."}
+    generics: "<'a, V: ViewEncode<'a>>"
+    parameters: {
+      name: "view"
+      rust_type: "&V"
+    }
+    parameters: {
+      name: "_backing"
+      rust_type: "&[u8]"
+    }
+    parameters: {
+      name: "codec"
+      rust_type: "CodecFormat"
+    }
+    result: "Result<EncodedBody, ConnectError>"
+  }
+  functions: {
+    name: "decode_borrowed_request_view"
+    metadata: {docs: "Decode a guarded borrowed request under strict unknown-field admission."}
+    generics: "<'a, V: buffa::MessageView<'a>>"
+    parameters: {
+      name: "body"
+      rust_type: "&'a [u8]"
+    }
+    parameters: {
+      name: "options"
+      rust_type: "&DecodeOptions"
+    }
+    result: "Result<V, ConnectError>"
+  }
+};

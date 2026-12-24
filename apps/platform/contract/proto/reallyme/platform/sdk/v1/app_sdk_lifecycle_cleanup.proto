@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_lifecycle_cleanup"
+  aliases: {
+    name: "AppCleanupFuture"
+    metadata: {docs: "Future returned by an app cleanup hook."}
+    generics: "< 'a>"
+    rust_type: "Pin<Box<dyn Future<Output = Result<(), AppLifecycleError>> + Send + 'a>>"
+  }
+  traits: {
+    name: "AppCleanupHook"
+    metadata: {
+      docs: "Host-neutral app cleanup hook."
+      docs: ""
+      docs: "Hosts run cleanup during shutdown according to host-specific ordering and"
+      docs: "timeout policy. Hooks are for app-owned resources only."
+    }
+    bounds: "Send + Sync"
+    operations: {
+      name: "name"
+      metadata: {docs: "Returns the stable cleanup hook name."}
+      receiver: "&self"
+      result: "&AppLifecycleName"
+    }
+    operations: {
+      name: "cleanup"
+      metadata: {docs: "Runs app cleanup."}
+      receiver: "&self"
+      result: "AppCleanupFuture<'_>"
+    }
+  }
+};

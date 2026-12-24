@@ -15,11 +15,7 @@ const CACHE_CONTROL_NO_STORE: &str = "no-store";
 const CONTENT_SECURITY_POLICY_API: &str =
     "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum WorkerRouteResponse {
-    PlainHello(&'static str),
-    ConnectHello(&'static str),
-}
+include!("generated/native/sdk_response.rs");
 
 impl WorkerRouteResponse {
     pub(crate) fn into_worker_response(self) -> Result<Response> {

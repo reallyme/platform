@@ -3,31 +3,7 @@
 
 use super::error::{WebSocketConfigError, WebSocketLimitField, WebSocketValidationErrorReason};
 
-/// Conservative default maximum inbound message size in bytes.
-pub const DEFAULT_INBOUND_MESSAGE_SIZE_BYTES: usize = 64 * 1024;
-/// Conservative default maximum inbound frame size in bytes.
-pub const DEFAULT_INBOUND_FRAME_SIZE_BYTES: usize = 16 * 1024;
-/// Conservative default bounded outbound queue capacity.
-pub const DEFAULT_OUTBOUND_QUEUE_CAPACITY: usize = 32;
-/// Platform maximum inbound message size in bytes.
-///
-/// This hard ceiling prevents a service misconfiguration from allowing a
-/// single WebSocket connection to request arbitrarily large message buffers.
-pub const MAX_INBOUND_MESSAGE_SIZE_BYTES: usize = 16 * 1024 * 1024;
-/// Platform maximum inbound frame size in bytes.
-///
-/// Frames are capped separately so fragmented-message handling cannot be
-/// configured into unexpectedly large per-frame allocations.
-pub const MAX_INBOUND_FRAME_SIZE_BYTES: usize = 4 * 1024 * 1024;
-/// Platform maximum bounded outbound queue capacity per connection.
-///
-/// Outbound queues are per connection, so even bounded queues need a platform
-/// maximum to avoid multiplying excessive memory by connection count.
-pub const MAX_OUTBOUND_QUEUE_CAPACITY: usize = 1024;
-
-/// Validated inbound WebSocket message size limit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct InboundMessageSizeBytes(usize);
+include!("../../generated/native/sdk_http_websocket_limits.rs");
 
 impl InboundMessageSizeBytes {
     /// Creates a validated inbound message size limit.
@@ -59,10 +35,6 @@ impl InboundMessageSizeBytes {
     }
 }
 
-/// Validated inbound WebSocket frame size limit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct InboundFrameSizeBytes(usize);
-
 impl InboundFrameSizeBytes {
     /// Creates a validated inbound frame size limit.
     pub fn new(value: usize) -> Result<Self, WebSocketConfigError> {
@@ -93,10 +65,6 @@ impl InboundFrameSizeBytes {
     }
 }
 
-/// Validated bounded outbound queue capacity for a connection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct OutboundQueueCapacity(usize);
-
 impl OutboundQueueCapacity {
     /// Creates a validated outbound queue capacity.
     pub fn new(value: usize) -> Result<Self, WebSocketConfigError> {
@@ -125,18 +93,6 @@ impl OutboundQueueCapacity {
     fn safe_default() -> Self {
         Self(DEFAULT_OUTBOUND_QUEUE_CAPACITY)
     }
-}
-
-/// Validated WebSocket connection limits.
-///
-/// These limits bound inbound message parsing at the upgrade layer and bound
-/// the runtime's outbound message queue so connections do not accumulate
-/// unbounded transport buffers under backpressure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WebSocketLimits {
-    max_message_size: InboundMessageSizeBytes,
-    max_frame_size: InboundFrameSizeBytes,
-    outbound_queue_capacity: OutboundQueueCapacity,
 }
 
 impl WebSocketLimits {

@@ -22,7 +22,7 @@ mod grpc;
 mod grpc_idle;
 mod http;
 #[cfg(test)]
-#[cfg(feature = "mtls")]
+#[cfg(all(feature = "mtls", any(feature = "tonic-grpc", feature = "http3")))]
 #[path = "http2_fixture_tests.rs"]
 mod http2_fixture;
 #[cfg(feature = "mtls")]
@@ -51,7 +51,7 @@ pub use critical::{
 };
 pub use error::{
     OperationalFailureSource, RetryDisposition, RuntimeAppAdapterError,
-    RuntimeAppCleanupErrorReason, RuntimeAppCompositionErrorReason,
+    RuntimeAppCleanupErrorReason, RuntimeAppCompositionErrorReason, RuntimeListenerBindErrorReason,
     RuntimeListenerCompositionErrorReason, ServerRuntimeError, ServerRuntimeErrorKind,
     ServerRuntimeRequiredField, ServerRuntimeTransport,
 };

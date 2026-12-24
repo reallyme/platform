@@ -1,0 +1,99 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_metadata"
+  implementations: {
+    owner: "GrpcCorrelationIds"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "request_id"
+        rust_type: "RequestId"
+      }
+      parameters: {
+        name: "trace_id"
+        rust_type: "TraceId"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "request_id"
+      receiver: "self"
+      result: "RequestId"
+    }
+    operations: {
+      name: "trace_id"
+      receiver: "self"
+      result: "TraceId"
+    }
+  }
+  functions: {
+    name: "request_id_from_metadata"
+    parameters: {
+      name: "metadata"
+      rust_type: "&MetadataMap"
+    }
+    result: "Result<Option<RequestId>, GrpcMetadataError>"
+  }
+  functions: {
+    name: "trace_id_from_metadata"
+    parameters: {
+      name: "metadata"
+      rust_type: "&MetadataMap"
+    }
+    result: "Result<Option<TraceId>, GrpcMetadataError>"
+  }
+  functions: {
+    name: "attach_correlation_ids_to_status"
+    parameters: {
+      name: "status"
+      rust_type: "Status"
+    }
+    parameters: {
+      name: "correlation_ids"
+      rust_type: "GrpcCorrelationIds"
+    }
+    result: "Result<Status, GrpcMetadataError>"
+  }
+  constants: {
+    name: "GRPC_REQUEST_ID_METADATA_KEY"
+    rust_type: "&str"
+    metadata: {docs: "Standard gRPC metadata key used for request identifiers."}
+    text: "x-request-id"
+  }
+  constants: {
+    name: "GRPC_TRACE_ID_METADATA_KEY"
+    rust_type: "&str"
+    metadata: {docs: "Standard gRPC metadata key used for trace identifiers."}
+    text: "x-trace-id"
+  }
+  records: {
+    name: "GrpcCorrelationIds"
+    metadata: {
+      docs: "Stable correlation IDs attached to a gRPC request."
+      docs: ""
+      docs: "The server kit generates these IDs at ingress. Caller-supplied metadata is"
+      docs: "never authoritative for server logs or downstream correlation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "request_id"
+      rust_type: "RequestId"
+    }
+    fields: {
+      name: "trace_id"
+      rust_type: "TraceId"
+    }
+  }
+};

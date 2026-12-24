@@ -4,25 +4,7 @@
 use super::{Headers, Result, WorkerHttpErrorReason, body};
 use zeroize::Zeroizing;
 
-/// Methods distinguished by the Worker host's route policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Method {
-    /// HTTP GET.
-    Get,
-    /// HTTP POST.
-    Post,
-    /// HTTP OPTIONS.
-    Options,
-    /// Another method, which the application route policy must reject or handle.
-    Other,
-}
-
-/// An incoming Web request with a validated path and no application-domain state.
-pub struct Request {
-    inner: web_sys::Request,
-    path: String,
-    method: Method,
-}
+include!("../../../generated/native/sdk_adapters_http_worker_request.rs");
 
 impl Request {
     /// Validates the host URL before making it available to route selection.

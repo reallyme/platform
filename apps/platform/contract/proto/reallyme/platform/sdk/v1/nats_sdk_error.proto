@@ -1,0 +1,188 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_error"
+  enums: {
+    name: "JetStreamErrorReason"
+    metadata: {
+      docs: "Low-cardinality JetStream failure reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidConfiguration"
+      metadata: {docs: "The provided configuration was invalid or incomplete."}
+    }
+    variants: {
+      name: "Disabled"
+      metadata: {docs: "The feature is disabled by configuration."}
+    }
+    variants: {
+      name: "ConnectFailed"
+      metadata: {docs: "Connecting to NATS failed."}
+    }
+    variants: {
+      name: "StreamLookupFailed"
+      metadata: {docs: "Looking up the configured stream failed."}
+    }
+    variants: {
+      name: "ConsumerInitializationFailed"
+      metadata: {docs: "Creating or retrieving the configured consumer failed."}
+    }
+    variants: {
+      name: "ConsumerConfigurationMismatch"
+      metadata: {docs: "An existing durable consumer has a different delivery policy."}
+    }
+    variants: {
+      name: "PayloadTooLarge"
+      metadata: {docs: "The publish payload exceeded the configured bound."}
+    }
+    variants: {
+      name: "InvalidMessageId"
+      metadata: {docs: "A caller-supplied deduplication header value was unsafe."}
+    }
+    variants: {
+      name: "MessageIdGenerationFailed"
+      metadata: {docs: "The deterministic message-id hashing operation failed."}
+    }
+    variants: {
+      name: "SyncPrimitivePoisoned"
+      metadata: {docs: "A required synchronization primitive was poisoned."}
+    }
+    variants: {
+      name: "PublishNotAcknowledged"
+      metadata: {docs: "JetStream did not acknowledge the publish."}
+    }
+    variants: {
+      name: "PullFailed"
+      metadata: {docs: "Pulling messages from JetStream failed."}
+    }
+    variants: {
+      name: "AcknowledgmentFailed"
+      metadata: {docs: "Acknowledging a consumed JetStream message failed."}
+    }
+  }
+  enums: {
+    name: "JetStreamError"
+    metadata: {
+      docs: "Typed JetStream infrastructure error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidConfiguration"
+      metadata: {
+        docs: "The provided configuration was invalid or incomplete."
+        error: "jetstream configuration is invalid"
+      }
+    }
+    variants: {
+      name: "Disabled"
+      metadata: {
+        docs: "The feature is disabled by configuration."
+        error: "jetstream feature is disabled"
+      }
+    }
+    variants: {
+      name: "ConnectFailed"
+      metadata: {
+        docs: "Connecting to NATS failed."
+        error: "jetstream nats connection failed"
+      }
+    }
+    variants: {
+      name: "StreamLookupFailed"
+      metadata: {
+        docs: "Looking up the configured stream failed."
+        error: "jetstream stream lookup failed"
+      }
+    }
+    variants: {
+      name: "ConsumerInitializationFailed"
+      metadata: {
+        docs: "Creating or retrieving the configured consumer failed."
+        error: "jetstream consumer initialization failed"
+      }
+    }
+    variants: {
+      name: "ConsumerConfigurationMismatch"
+      metadata: {
+        docs: "An existing durable consumer has a different delivery policy."
+        error: "jetstream durable consumer configuration differs from the requested policy"
+      }
+    }
+    variants: {
+      name: "PayloadTooLarge"
+      metadata: {
+        docs: "The publish payload exceeded the configured bound."
+        error: "jetstream publish payload exceeds the configured bound"
+      }
+    }
+    variants: {
+      name: "InvalidMessageId"
+      metadata: {
+        docs: "A caller-supplied deduplication header value was unsafe."
+        error: "jetstream message id is invalid"
+      }
+    }
+    variants: {
+      name: "MessageIdGenerationFailed"
+      metadata: {
+        docs: "The deterministic message-id hashing operation failed."
+        error: "jetstream message-id generation failed"
+      }
+    }
+    variants: {
+      name: "SyncPrimitivePoisoned"
+      metadata: {
+        docs: "A required synchronization primitive was poisoned."
+        error: "jetstream mutex or lock is poisoned"
+      }
+    }
+    variants: {
+      name: "PublishNotAcknowledged"
+      metadata: {
+        docs: "JetStream did not acknowledge the publish."
+        error: "jetstream publish was not acknowledged"
+      }
+    }
+    variants: {
+      name: "PullFailed"
+      metadata: {
+        docs: "Pulling messages from JetStream failed."
+        error: "jetstream pull failed"
+      }
+    }
+    variants: {
+      name: "AcknowledgmentFailed"
+      metadata: {
+        docs: "Acknowledging a consumed JetStream message failed."
+        error: "jetstream acknowledgment failed"
+      }
+    }
+  }
+  implementations: {
+    owner: "JetStreamError"
+    operations: {
+      name: "reason"
+      metadata: {docs: "Returns the stable low-cardinality failure reason."}
+      constant: true
+      receiver: "self"
+      result: "JetStreamErrorReason"
+    }
+  }
+};

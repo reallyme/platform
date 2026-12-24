@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_webhook_relay"
+  functions: {
+    name: "relay_route"
+    parameters: {
+      name: "method"
+      rust_type: "&'static str"
+    }
+    parameters: {
+      name: "directory"
+      rust_type: "WebhookDirectory"
+    }
+    result: "MethodRouter"
+  }
+  aliases: {
+    name: "WebhookDirectory"
+    metadata: {
+      docs: "Nonblocking lookup of a provisioned destination for a verified dispatcher"
+      docs: "and an application-selected method. Authorize both on every lookup."
+      docs: "Return the same Arc while the registration is live. Replacing or removing"
+      docs: "it stops pending uploads and withholds replies still in flight. A delivery"
+      docs: "already sent to the receiver cannot be recalled."
+    }
+    rust_type: "Arc<dyn Fn (&VerifiedClientCertificate, &'static str) -> Option<Arc<WebhookEndpoint>> + Send + Sync>"
+  }
+};

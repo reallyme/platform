@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{
-    GrpcServePolicy, GrpcTransportTimeouts, grpc_health_status_for_readiness, serve_health_grpc,
-    set_registered_health_status, sync_grpc_health_with_readiness,
+use super::health_service::{
+    grpc_health_status_for_readiness, set_registered_health_status, sync_grpc_health_with_readiness,
 };
+use super::{GrpcServePolicy, GrpcTransportTimeouts, serve_health_grpc};
 use crate::config::{
     ConnectionLimitConfig, DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT, TrustedProxyHeaders,
 };
@@ -128,7 +128,7 @@ async fn grpc_health_updates_with_readiness_and_shutdown() {
         reporter.clone(),
         readiness.clone(),
         watcher,
-        vec![APP_SERVICE],
+        &[APP_SERVICE],
         controller.token(),
     ));
 

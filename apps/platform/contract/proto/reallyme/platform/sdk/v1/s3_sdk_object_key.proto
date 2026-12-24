@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_object_key"
+  records: {
+    name: "S3ObjectKey"
+    metadata: {
+      docs: "Validated S3 object key."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+  implementations: {
+    owner: "S3ObjectKey"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a validated object key from caller-controlled input."}
+      parameters: {
+        name: "value"
+        rust_type: "String"
+      }
+      result: "Result<Self, S3StorageError>"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {docs: "Returns the validated object key as a string slice."}
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+};

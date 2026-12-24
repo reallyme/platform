@@ -6,6 +6,8 @@ use std::sync::Arc;
 use super::GrpcServerSpec;
 use crate::runtime::{RateLimitReader, RateLimitRegistry};
 
+include!("../../generated/native/sdk_runtime_grpc_rate_limit.rs");
+
 impl GrpcServerSpec {
     /// Returns a read-only handle to the listener's eventual admission state.
     /// The handle becomes ready when the runtime initializes the listener.

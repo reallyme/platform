@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_lifecycle_background"
+  aliases: {
+    name: "AppBackgroundTaskFuture"
+    metadata: {docs: "Future returned by an app background task."}
+    generics: "< 'a>"
+    rust_type: "Pin<Box<dyn Future<Output = Result<(), AppLifecycleError>> + Send + 'a>>"
+  }
+  traits: {
+    name: "AppBackgroundTask"
+    metadata: {
+      docs: "Host-neutral app background task contract."
+      docs: ""
+      docs: "The host owns task supervision and cancellation. Apps provide bounded,"
+      docs: "cancellation-aware work through this trait."
+    }
+    bounds: "Send + Sync"
+    operations: {
+      name: "name"
+      metadata: {docs: "Returns the stable task name."}
+      receiver: "&self"
+      result: "&AppLifecycleName"
+    }
+    operations: {
+      name: "run"
+      metadata: {docs: "Runs the background task using a host-provided shutdown observer."}
+      generics: "< 'a>"
+      receiver: "&'a self"
+      parameters: {
+        name: "shutdown"
+        rust_type: "&'a dyn AppTaskShutdown"
+      }
+      result: "AppBackgroundTaskFuture<'a>"
+    }
+  }
+};

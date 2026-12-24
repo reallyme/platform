@@ -29,27 +29,7 @@ pub(super) enum Phase {
     Complete(TenantDeleteResolution),
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct StoredReservation {
-    pub(super) original_id: i64,
-    pub(super) generation: ReservationGeneration,
-    pub(super) epoch: u64,
-    pub(super) claimant: ReservationId,
-    pub(super) expires_at: i64,
-    pub(super) phase: Phase,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct CompletionTombstone {
-    pub(super) original_id: i64,
-    pub(super) generation: ReservationGeneration,
-    pub(super) outcome: TenantDeleteResolution,
-}
-
-pub(super) enum ReservationRecord {
-    Full(StoredReservation),
-    Tombstone(CompletionTombstone),
-}
+include!("../../generated/native/reservation_record.rs");
 
 impl ReservationRecord {
     pub(super) fn decode(bytes: &[u8]) -> ReservationResult<Self> {

@@ -36,6 +36,8 @@ mod builder_entry;
 
 pub(super) use super::compose_http_router::build_runtime_http_router;
 
+include!("../../generated/native/sdk_runtime_server_composition.rs");
+
 /// Builder for [`ServerRuntime`].
 #[derive(Default)]
 pub struct ServerRuntimeBuilder {

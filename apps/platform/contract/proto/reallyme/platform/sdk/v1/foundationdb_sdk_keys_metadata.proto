@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_keys_metadata"
+  implementations: {
+    owner: "TenantMetadataVersionPrefix"
+    operations: {
+      name: "components"
+      result: "Result<(KeyNamespace, KeyPrefix), KeyLabelError>"
+    }
+  }
+  implementations: {
+    owner: "TenantMetadataSchemaVersionKey"
+    operations: {
+      name: "new"
+      result: "Result<Self, KeyLabelError>"
+    }
+  }
+  implementations: {
+    owner: "TenantMetadataCreatedAtKey"
+    operations: {
+      name: "new"
+      result: "Result<Self, KeyLabelError>"
+    }
+  }
+  constants: {
+    name: "TENANT_METADATA_NAMESPACE"
+    rust_type: "&str"
+    metadata: {docs: "Stable metadata namespace within each tenant."}
+    text: "__meta"
+  }
+  records: {
+    name: "TenantMetadataVersionPrefix"
+    metadata: {docs: "Shared key prefix under `__meta`."}
+  }
+  records: {
+    name: "TenantMetadataSchemaVersionKey"
+    metadata: {docs: "Tenant-scoped metadata key for schema-version."}
+    fields: {
+      name: "namespace"
+      rust_type: "KeyNamespace"
+    }
+    fields: {
+      name: "prefix"
+      rust_type: "KeyPrefix"
+    }
+  }
+  records: {
+    name: "TenantMetadataCreatedAtKey"
+    metadata: {docs: "Tenant-scoped metadata key for metadata creation timestamp."}
+    fields: {
+      name: "namespace"
+      rust_type: "KeyNamespace"
+    }
+    fields: {
+      name: "prefix"
+      rust_type: "KeyPrefix"
+    }
+  }
+};

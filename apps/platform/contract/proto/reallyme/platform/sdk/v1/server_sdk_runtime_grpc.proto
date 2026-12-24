@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_grpc"
+  implementations: {
+    owner: "GrpcServerSpec"
+    operations: {
+      name: "health_only"
+      parameters: {
+        name: "task_name"
+        rust_type: "TaskName"
+      }
+      parameters: {
+        name: "config"
+        rust_type: "GrpcServerConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_routes"
+      parameters: {
+        name: "task_name"
+        rust_type: "TaskName"
+      }
+      parameters: {
+        name: "config"
+        rust_type: "GrpcServerConfig"
+      }
+      parameters: {
+        name: "routes"
+        rust_type: "GrpcAppRoutes"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_max_concurrent_streams"
+      receiver: "self"
+      parameters: {
+        name: "max_concurrent_streams"
+        rust_type: "Option<u32>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_deadline_policy"
+      receiver: "self"
+      parameters: {
+        name: "deadline_required"
+        rust_type: "bool"
+      }
+      parameters: {
+        name: "max_timeout"
+        rust_type: "Option<GrpcTimeout>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_max_header_list_size_bytes"
+      receiver: "self"
+      parameters: {
+        name: "max_header_list_size_bytes"
+        rust_type: "u32"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_method_policies"
+      receiver: "self"
+      parameters: {
+        name: "method_policies"
+        rust_type: "Vec<GrpcMethodPolicy>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_rate_limit_policies"
+      receiver: "self"
+      parameters: {
+        name: "rate_limit_policies"
+        rust_type: "std::sync::Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_trusted_proxy_headers"
+      receiver: "self"
+      parameters: {
+        name: "headers"
+        rust_type: "TrustedProxyHeaders"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_transport_timeouts"
+      receiver: "self"
+      parameters: {
+        name: "timeouts"
+        rust_type: "GrpcTransportTimeouts"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "GrpcServerSpec"
+    operations: {
+      name: "with_mutual_tls"
+      receiver: "self"
+      parameters: {
+        name: "tls"
+        rust_type: "super::ListenerMutualTls"
+      }
+      result: "Self"
+      server_feature: SERVER_FEATURE_MTLS
+    }
+  }
+};

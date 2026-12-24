@@ -1,0 +1,191 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_tenant_data"
+  implementations: {
+    owner: "TenantTransactionSizeLimit"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "bytes"
+        rust_type: "i32"
+      }
+      result: "Result<Self, TenantDataAccessErrorReason>"
+    }
+  }
+  implementations: {
+    owner: "TenantDataRangeTargetBytes"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "bytes"
+        rust_type: "usize"
+      }
+      result: "Result<Self, TenantDataAccessErrorReason>"
+    }
+  }
+  implementations: {
+    owner: "TenantDataRangeLimit"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, TenantDataAccessErrorReason>"
+    }
+    operations: {
+      name: "get"
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  enums: {
+    name: "TenantDataAccessErrorReason"
+    metadata: {
+      docs: "A finite reason for rejecting an application key or range."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "EmptyKey"
+      metadata: {
+        docs: "Keys cannot be empty."
+        error: "tenant data key is empty"
+      }
+    }
+    variants: {
+      name: "KeyTooLong"
+      metadata: {
+        docs: "FoundationDB cannot accept a key above its size limit."
+        error: "tenant data key exceeds the size limit"
+      }
+    }
+    variants: {
+      name: "ReservedKey"
+      metadata: {
+        docs: "Kit metadata and FoundationDB system keys are outside application access."
+        error: "tenant data key is reserved"
+      }
+    }
+    variants: {
+      name: "ValueTooLong"
+      metadata: {
+        docs: "FoundationDB cannot accept a value above its size limit."
+        error: "tenant data value exceeds the size limit"
+      }
+    }
+    variants: {
+      name: "InvalidRange"
+      metadata: {
+        docs: "A range must have a non-empty, increasing interval."
+        error: "tenant data range bounds are invalid"
+      }
+    }
+    variants: {
+      name: "ReservedRange"
+      metadata: {
+        docs: "A range could read or clear the kit's metadata keys."
+        error: "tenant data range overlaps reserved metadata"
+      }
+    }
+    variants: {
+      name: "InvalidRangeLimit"
+      metadata: {
+        docs: "Range reads and transaction options must have bounded limits."
+        error: "tenant data limit is invalid"
+      }
+    }
+    variants: {
+      name: "KeyChangingMutation"
+      metadata: {
+        docs: "A mutation is prohibited by the transaction policy or key boundary."
+        error: "tenant data mutation is prohibited"
+      }
+    }
+  }
+  records: {
+    name: "TenantDataRangeTargetBytes"
+    metadata: {
+      docs: "Validated maximum response bytes for one range request."
+      derives: "Clone"
+      derives: "Copy"
+    }
+    fields: {rust_type: "NonZeroUsize"}
+  }
+  records: {
+    name: "TenantDataRangeLimit"
+    metadata: {
+      docs: "A bounded number of key-value pairs to return from one range read."
+      derives: "Clone"
+      derives: "Copy"
+    }
+    fields: {rust_type: "NonZeroUsize"}
+  }
+  records: {
+    name: "TenantTransactionSizeLimit"
+    metadata: {
+      docs: "Validated cluster-side transaction byte ceiling."
+      derives: "Clone"
+      derives: "Copy"
+    }
+    fields: {rust_type: "i32"}
+  }
+  records: {
+    name: "TenantDataKey"
+    metadata: {
+      docs: "A borrowed application key validated against the kit's reserved namespace."
+      derives: "Clone"
+      derives: "Copy"
+    }
+    generics: "< 'a>"
+    fields: {
+      name: "bytes"
+      rust_type: "&'a [u8]"
+    }
+  }
+  records: {
+    name: "TenantDataRange"
+    metadata: {docs: "A validated half-open range that cannot include metadata keys."}
+    generics: "< 'a>"
+    fields: {
+      name: "begin"
+      rust_type: "TenantDataKey<'a>"
+    }
+    fields: {
+      name: "end"
+      rust_type: "TenantDataKey<'a>"
+    }
+  }
+  implementations: {
+    owner: "TenantDataKey<'a>"
+    generics: "<'a>"
+    operations: {
+      name: "as_bytes"
+      metadata: {docs: "Returns the validated tenant-relative bytes."}
+      receiver: "self"
+      result: "&'a [u8]"
+      copy_field: "bytes"
+    }
+  }
+  implementations: {
+    owner: "TenantDataRangeLimit"
+    constants: {
+      name: "MAX"
+      rust_type: "usize"
+      metadata: {docs: "Largest page accepted by the tenant data capability."}
+      reference: "MAX_RANGE_RESULTS"
+    }
+  }
+};

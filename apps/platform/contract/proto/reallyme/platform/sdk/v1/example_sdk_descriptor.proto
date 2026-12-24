@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_descriptor"
+  constants: {
+    name: "EXAMPLE_APP_NAME"
+    rust_type: "&str"
+    metadata: {docs: "Stable app name used by host compositions."}
+    text: "example-app"
+  }
+  constants: {
+    name: "EXAMPLE_STARTUP_CHECK_NAME"
+    rust_type: "&str"
+    metadata: {docs: "Stable lifecycle name for the example app's startup readiness gate."}
+    text: "startup-check"
+  }
+  constants: {
+    name: "EXAMPLE_BACKGROUND_TASK_NAME"
+    rust_type: "&str"
+    metadata: {docs: "Stable lifecycle name for the example app's background task."}
+    text: "background-task"
+  }
+  constants: {
+    name: "EXAMPLE_CLEANUP_HOOK_NAME"
+    rust_type: "&str"
+    metadata: {docs: "Stable lifecycle name for the example app's cleanup hook."}
+    text: "cleanup-hook"
+  }
+  functions: {
+    name: "example_app_metadata"
+    metadata: {docs: "Returns host-neutral example app metadata."}
+    result: "Result<AppMetadata, AppKitError>"
+  }
+  functions: {
+    name: "example_app_descriptor"
+    metadata: {docs: "Returns the host-neutral example app descriptor."}
+    result: "Result<AppDescriptor, AppKitError>"
+  }
+};

@@ -20,15 +20,7 @@ plugins:
   - local: protoc-gen-reallyme-buffa-packaging
     out: src/generated/buffa
     strategy: all
-  - local:
-      - cargo
-      - run
-      - --quiet
-      - --locked
-      - --manifest-path
-      - ../../../conformance/contracts/guarded-connect-codegen/Cargo.toml
-      - --bin
-      - protoc-gen-guarded-connect
+  - local: protoc-gen-guarded-connect
     out: src/generated/connect
     opt: [buffa_module=crate::generated::proto]
   - local: protoc-gen-reallyme-buffa-packaging

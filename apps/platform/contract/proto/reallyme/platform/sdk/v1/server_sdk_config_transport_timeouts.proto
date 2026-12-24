@@ -1,0 +1,136 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_transport_timeouts"
+  implementations: {
+    owner: "HttpTransportTimeoutError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "HttpTransportTimeoutErrorReason"
+    }
+  }
+  implementations: {
+    owner: "HttpTransportTimeouts"
+    operations: {
+      name: "secure_defaults"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "new"
+      parameters: {
+        name: "max_connection_age"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "drain_grace"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "idle"
+        rust_type: "Duration"
+      }
+      parameters: {
+        name: "write_stall"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, HttpTransportTimeoutError>"
+    }
+    operations: {
+      name: "max_connection_age"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+    operations: {
+      name: "drain_grace"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+    operations: {
+      name: "idle"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+    operations: {
+      name: "write_stall"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  enums: {
+    name: "HttpTransportTimeoutErrorReason"
+    metadata: {
+      docs: "Stable reason for rejecting an HTTP transport deadline."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ZeroDuration"
+      metadata: {docs: "A zero deadline would disable the corresponding guard."}
+    }
+    variants: {
+      name: "AboveMaximum"
+      metadata: {docs: "The deadline exceeds the operational upper bound."}
+    }
+  }
+  records: {
+    name: "HttpTransportTimeoutError"
+    metadata: {
+      docs: "Typed HTTP transport timeout validation failure."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "invalid HTTP transport timeout: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "HttpTransportTimeoutErrorReason"
+    }
+  }
+  records: {
+    name: "HttpTransportTimeouts"
+    metadata: {
+      docs: "Validated deadlines for HTTP connection lifetime and request progress."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "max_connection_age"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "drain_grace"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "idle"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "write_stall"
+      rust_type: "Duration"
+    }
+  }
+};

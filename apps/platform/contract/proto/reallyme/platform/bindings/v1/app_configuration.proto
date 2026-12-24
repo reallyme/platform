@@ -1,0 +1,329 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_APP
+  modules {
+    source: "auth/capability"
+    owners {
+      name: "AppCapabilityName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "auth/permission"
+    owners {
+      name: "AppPermissionName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "config/document/cookies"
+    owners {
+      name: "AppCookieDomain"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppConfigDocumentError>"
+      }
+    }
+  }
+  modules {
+    source: "config/document/service_endpoint"
+    owners {
+      name: "AppServiceEndpointUrl"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppConfigDocumentError>"
+      }
+    }
+  }
+  modules {
+    source: "config/document/url"
+    owners {
+      name: "AppBaseUrl"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppConfigDocumentError>"
+      }
+    }
+    owners {
+      name: "AppDownstreamBaseUrl"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppConfigDocumentError>"
+      }
+    }
+  }
+  modules {
+    source: "contract/name"
+    owners {
+      name: "AppContractName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "error/contract"
+    owners {
+      name: "AppErrorCode"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "lifecycle/name"
+    owners {
+      name: "AppLifecycleName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "metadata/app_name"
+    owners {
+      name: "AppName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "metadata/app_version"
+    owners {
+      name: "AppVersion"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "metrics/metric_name"
+    owners {
+      name: "AppMetricName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "metrics/namespace"
+    owners {
+      name: "AppMetricNamespace"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "ports/port_name"
+    owners {
+      name: "AppPortName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "config/source"
+    owners {
+      name: "AppConfigSource"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "format"
+          rust_type: "AppConfigFormat"
+        }
+        arguments {
+          name: "name"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, AppKitError>"
+      }
+    }
+  }
+  modules {
+    source: "config/document/downstream"
+    owners {
+      name: "AppDownstreamConfig"
+      methods {
+        name: "endpoint"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "name"
+          rust_type: "&AppPortName"
+        }
+        result: "Option<&AppDownstreamEndpointConfig>"
+      }
+      methods {
+        name: "resolve_with_endpoint_resolver"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "endpoint_resolver"
+          rust_type: "&dyn AppServiceEndpointResolver"
+        }
+        result: "Result<Self, AppServiceEndpointResolutionError>"
+      }
+    }
+    owners {
+      name: "AppDownstreamEndpointConfig"
+      methods {
+        name: "resolve_with_endpoint_resolver"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "endpoint_resolver"
+          rust_type: "&dyn AppServiceEndpointResolver"
+        }
+        result: "Result<Self, AppServiceEndpointResolutionError>"
+      }
+    }
+  }
+  modules {
+    source: "config/document/model"
+    imports: "::serde::de::DeserializeOwned"
+    owners {
+      name: "AppJsoncConfigDocument"
+      parameters: "TCustom"
+      methods {
+        name: "from_jsonc_str"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "&str"
+        }
+        result: "Result<Self, AppConfigDocumentError>"
+        bounds {
+          parameter: "TCustom"
+          constraints: "DeserializeOwned"
+        }
+      }
+    }
+    functions {
+      name: "parse_app_jsonc_config_document"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "TCustom"
+      arguments {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<AppJsoncConfigDocument<TCustom>, AppConfigDocumentError>"
+      bounds {
+        parameter: "TCustom"
+        constraints: "DeserializeOwned"
+      }
+    }
+  }
+};

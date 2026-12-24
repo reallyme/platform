@@ -12,8 +12,8 @@ repository.workspace = true
 keywords = ["foundationdb", "database", "transactions", "tenants"]
 categories = ["asynchronous", "database"]
 publish = ["crates-io"]
-include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/build.rs"]
-build = "build.rs"
+include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+build = false
 autobins = false
 
 [dependencies]

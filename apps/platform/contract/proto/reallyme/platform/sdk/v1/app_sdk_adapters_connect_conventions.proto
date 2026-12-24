@@ -1,0 +1,129 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_connect_conventions"
+  implementations: {
+    owner: "ConnectAdapterConventions"
+    operations: {
+      name: "schema_source"
+      constant: true
+      receiver: "self"
+      result: "ConnectSchemaSource"
+    }
+    operations: {
+      name: "service_terminology"
+      constant: true
+      receiver: "self"
+      result: "ConnectServiceTerminologyPolicy"
+    }
+    operations: {
+      name: "code_generation_workflow"
+      constant: true
+      receiver: "self"
+      result: "ConnectCodeGenerationWorkflow"
+    }
+    operations: {
+      name: "runtime_integration"
+      constant: true
+      receiver: "self"
+      result: "ConnectRuntimeIntegrationPolicy"
+    }
+    operations: {
+      name: "framework_policy"
+      constant: true
+      receiver: "self"
+      result: "ConnectFrameworkPolicy"
+    }
+    operations: {
+      name: "default_encoding"
+      constant: true
+      receiver: "self"
+      result: "ConnectProtocolEncoding"
+    }
+    operations: {
+      name: "public_encoding_policy"
+      constant: true
+      receiver: "self"
+      result: "ConnectPublicEncodingPolicy"
+    }
+    operations: {
+      name: "json_compatibility_policy"
+      constant: true
+      receiver: "self"
+      result: "ConnectJsonCompatibilityPolicy"
+    }
+    operations: {
+      name: "error_mapping"
+      constant: true
+      receiver: "self"
+      result: "ConnectErrorMappingPolicy"
+    }
+    operations: {
+      name: "request_envelope"
+      constant: true
+      receiver: "self"
+      result: "ConnectRequestEnvelopePolicy"
+    }
+    operations: {
+      name: "deadline_metadata"
+      constant: true
+      receiver: "self"
+      result: "ConnectDeadlineMetadataPolicy"
+    }
+    operations: {
+      name: "auth_metadata"
+      constant: true
+      receiver: "self"
+      result: "ConnectAuthMetadataPolicy"
+    }
+    operations: {
+      name: "idempotency_metadata"
+      constant: true
+      receiver: "self"
+      result: "ConnectIdempotencyMetadataPolicy"
+    }
+    operations: {
+      name: "versioning"
+      constant: true
+      receiver: "self"
+      result: "ConnectVersioningPolicy"
+    }
+    operations: {
+      name: "connect_web_compatibility"
+      constant: true
+      receiver: "self"
+      result: "ConnectWebCompatibilityPolicy"
+    }
+    operations: {
+      name: "app_starts_listener"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "http_json_is_canonical"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  records: {
+    name: "ConnectAdapterConventions"
+    metadata: {
+      docs: "Conventions for app-owned Connect RPC adapters."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Default"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+  }
+};

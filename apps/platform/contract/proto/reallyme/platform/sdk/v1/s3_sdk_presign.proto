@@ -1,0 +1,74 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_presign"
+  constants: {
+    name: "MAX_S3_PRESIGN_TTL_SECONDS"
+    rust_type: "u32"
+    metadata: {docs: "Maximum expiry accepted by AWS Signature Version 4 presigned requests."}
+    number: 604800
+  }
+  records: {
+    name: "S3PresignedGet"
+    metadata: {docs: "Sensitive bearer capability for one exact S3-compatible immutable-object GET."}
+    fields: {
+      name: "url"
+      rust_type: "Zeroizing<String>"
+    }
+  }
+  implementations: {
+    owner: "S3PresignedGet"
+    operations: {
+      name: "expose_url"
+      metadata: {
+        docs: "Borrows the complete HTTPS GET URL. Treat the returned value as a bearer secret."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "into_url"
+      metadata: {
+        docs: "Transfers the URL into an owned zeroizing string."
+        must_use: true
+      }
+      receiver: "self"
+      result: "Zeroizing<String>"
+      copy_field: "url"
+    }
+  }
+  functions: {
+    name: "presign_get_object"
+    metadata: {
+      docs: "Issues a SigV4 query-authenticated GET for one exact object key."
+      docs: ""
+      docs: "The caller owns the shorter application authorization deadline. This primitive enforces the"
+      docs: "provider maximum and never creates non-GET capabilities or accepts an unvalidated object key."
+    }
+    parameters: {
+      name: "config"
+      rust_type: "&S3StorageConfig"
+    }
+    parameters: {
+      name: "object_key"
+      rust_type: "&S3ObjectKey"
+    }
+    parameters: {
+      name: "expires_seconds"
+      rust_type: "u32"
+    }
+    parameters: {
+      name: "timestamp"
+      rust_type: "OffsetDateTime"
+    }
+    result: "Result<S3PresignedGet, S3StorageError>"
+  }
+};

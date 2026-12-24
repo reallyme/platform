@@ -20,11 +20,7 @@ use crate::transport::RequestId;
 use super::super::ids::request_id_from_headers;
 use super::super::response::JsonErrorResponse;
 
-/// Layer that enforces a stable request timeout.
-#[derive(Debug, Clone, Copy)]
-pub struct HttpTimeoutLayer {
-    request_timeout: Duration,
-}
+include!("../../generated/native/sdk_http_layers_timeout.rs");
 
 /// Creates request-timeout middleware with a stable JSON timeout response.
 pub fn timeout_layer(config: &HttpServerConfig) -> HttpTimeoutLayer {

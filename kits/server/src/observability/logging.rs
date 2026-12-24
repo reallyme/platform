@@ -70,24 +70,7 @@ impl std::fmt::Display for OptionalTraceId {
 
 use super::startup::ObservabilityStartupSummary;
 
-/// Low-cardinality infrastructure error kind used in structured logs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ErrorKind {
-    /// Configuration or startup validation failure.
-    Configuration,
-    /// Transport-layer failure.
-    Transport,
-    /// Timeout or deadline exhaustion.
-    Timeout,
-    /// Authentication failure.
-    Authentication,
-    /// Authorization failure.
-    Authorization,
-    /// Downstream dependency failure.
-    DependencyUnavailable,
-    /// Internal infrastructure failure.
-    Internal,
-}
+include!("../generated/native/sdk_observability_logging.rs");
 
 impl ErrorKind {
     /// Returns the stable structured-log value for this error kind.

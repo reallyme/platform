@@ -18,25 +18,13 @@ const UNSIGNED_PAYLOAD: &str = "UNSIGNED-PAYLOAD";
 const MAX_PRESIGNED_QUERY_STATIC_BYTES: usize = 160;
 const MAX_CANONICAL_PRESIGNED_STATIC_BYTES: usize = 64;
 
-/// Maximum expiry accepted by AWS Signature Version 4 presigned requests.
-pub const MAX_S3_PRESIGN_TTL_SECONDS: u32 = 604_800;
-
-/// Sensitive bearer capability for one exact S3-compatible immutable-object GET.
-pub struct S3PresignedGet {
-    url: Zeroizing<String>,
-}
+include!("generated/native/sdk_presign.rs");
 
 impl S3PresignedGet {
     /// Borrows the complete HTTPS GET URL. Treat the returned value as a bearer secret.
     #[must_use]
     pub fn expose_url(&self) -> &str {
         self.url.as_str()
-    }
-
-    /// Transfers the URL into an owned zeroizing string.
-    #[must_use]
-    pub fn into_url(self) -> Zeroizing<String> {
-        self.url
     }
 }
 

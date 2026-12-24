@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_lifecycle_error"
+  implementations: {
+    owner: "AppLifecycleError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "kind"
+        rust_type: "AppLifecycleErrorKind"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "kind"
+      constant: true
+      receiver: "self"
+      result: "AppLifecycleErrorKind"
+    }
+  }
+  enums: {
+    name: "AppLifecycleErrorKind"
+    metadata: {
+      docs: "Low-cardinality app lifecycle failure kind."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Configuration"
+      metadata: {docs: "App configuration was invalid or incomplete."}
+    }
+    variants: {
+      name: "DependencyUnavailable"
+      metadata: {docs: "A dependency required by the app was unavailable."}
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {docs: "Startup, cleanup, or task execution timed out."}
+    }
+    variants: {
+      name: "NotImplemented"
+      metadata: {docs: "The app does not implement the requested lifecycle operation."}
+    }
+    variants: {
+      name: "Cancelled"
+      metadata: {docs: "The host requested cancellation or shutdown."}
+    }
+  }
+  records: {
+    name: "AppLifecycleError"
+    metadata: {
+      docs: "Typed app lifecycle failure."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "app lifecycle operation failed"
+    }
+    fields: {
+      name: "kind"
+      rust_type: "AppLifecycleErrorKind"
+    }
+  }
+};

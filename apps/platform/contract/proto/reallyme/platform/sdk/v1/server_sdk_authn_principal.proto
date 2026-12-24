@@ -1,0 +1,141 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_authn_principal"
+  implementations: {
+    owner: "PrincipalId"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "AuthenticatedPrincipal"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "principal_id"
+        rust_type: "PrincipalId"
+      }
+      parameters: {
+        name: "kind"
+        rust_type: "PrincipalKind"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "principal_id"
+      receiver: "&self"
+      result: "&PrincipalId"
+    }
+    operations: {
+      name: "kind"
+      constant: true
+      receiver: "&self"
+      result: "PrincipalKind"
+    }
+  }
+  implementations: {
+    owner: "Principal"
+    operations: {
+      name: "is_anonymous"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "is_authenticated"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "authenticated"
+      constant: true
+      receiver: "&self"
+      result: "Option<&AuthenticatedPrincipal>"
+    }
+  }
+  records: {
+    name: "PrincipalId"
+    metadata: {
+      docs: "Strongly typed principal identifier."
+      docs: ""
+      docs: "Principal IDs are intentionally not raw `String` values in public APIs."
+      docs: "This keeps authentication/authorization boundaries explicit and avoids"
+      docs: "accidental mixing with unrelated string identifiers."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+      derives: "ZeroizeOnDrop"
+    }
+    fields: {rust_type: "String"}
+  }
+  enums: {
+    name: "PrincipalKind"
+    metadata: {
+      docs: "Generic authenticated principal kinds supported by the infrastructure"
+      docs: "layer."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "User"
+      metadata: {docs: "End-user principal."}
+    }
+    variants: {
+      name: "Service"
+      metadata: {docs: "Service or workload principal."}
+    }
+  }
+  enums: {
+    name: "Principal"
+    metadata: {
+      docs: "Explicit caller identity used at transport or service boundaries."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Anonymous"
+      metadata: {docs: "Explicit anonymous caller."}
+    }
+    variants: {
+      name: "Authenticated"
+      metadata: {docs: "Authenticated caller."}
+      fields: {rust_type: "AuthenticatedPrincipal"}
+    }
+  }
+  records: {
+    name: "AuthenticatedPrincipal"
+    metadata: {
+      docs: "Authenticated principal resolved by a successful authenticator."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "principal_id"
+      rust_type: "PrincipalId"
+    }
+    fields: {
+      name: "kind"
+      rust_type: "PrincipalKind"
+    }
+  }
+};

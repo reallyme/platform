@@ -6,11 +6,4 @@
 //! These constants document adapter boundaries only; runtime ownership remains with
 //! the host.
 
-/// Host-neutral policy surface for server-host adapters.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ServerAdapterConventions;
-
-impl ServerAdapterConventions {
-    /// App server adapters should not own process lifecycle.
-    pub const APP_OWNS_PROCESS_LIFECYCLE: bool = false;
-}
+include!("../../generated/native/sdk_adapters_server_conventions.rs");

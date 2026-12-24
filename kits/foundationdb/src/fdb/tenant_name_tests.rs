@@ -5,6 +5,39 @@ use super::{
     FoundationDbTenantName, FoundationDbTenantNameError, FoundationDbTenantNameErrorReason,
     MAX_FOUNDATIONDB_TENANT_NAME_LENGTH,
 };
+use crate::TenantErrorReason;
+
+#[test]
+fn tenant_diagnostics_preserve_classification_without_identifiers() {
+    let tenant = FoundationDbTenantName::new("private-operations").expect("valid fixture");
+    for reason in [
+        TenantErrorReason::NotProvisioned { tenant },
+        TenantErrorReason::LookupFailed { tenant },
+        TenantErrorReason::OpenFailed { tenant },
+        TenantErrorReason::AlreadyExists { tenant },
+        TenantErrorReason::AdministrationFailed { tenant },
+        TenantErrorReason::RepairRequiresEmptyTenant { tenant },
+        TenantErrorReason::MetadataMissing {
+            tenant,
+            field: crate::TenantMetadataField::SchemaVersion,
+        },
+        TenantErrorReason::MetadataMalformed {
+            tenant,
+            field: crate::TenantMetadataField::CreatedAt,
+        },
+        TenantErrorReason::SchemaVersionUnsupported {
+            tenant,
+            schema_version: 99,
+        },
+    ] {
+        assert!(!reason.to_string().contains("private-operations"));
+        assert!(!format!("{reason:?}").contains("private-operations"));
+    }
+    assert_eq!(
+        TenantErrorReason::LookupFailed { tenant }.to_string(),
+        "tenant lookup failed"
+    );
+}
 
 #[test]
 fn accepts_stable_operational_name() {

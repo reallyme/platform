@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_keys_codec"
+  traits: {
+    name: "KeyEncoder"
+    metadata: {docs: "Encodes a typed key into FoundationDB tuple bytes."}
+    operations: {
+      name: "encode_key"
+      metadata: {docs: "Returns the encoded key."}
+      receiver: "&self"
+      result: "Bytes"
+    }
+  }
+};

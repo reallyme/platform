@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_authn_mcp_oauth"
+  implementations: {
+    owner: "McpOAuthSubject"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "has_scope"
+      receiver: "&self"
+      parameters: {
+        name: "scope"
+        rust_type: "&str"
+      }
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "McpOAuth"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "config"
+        rust_type: "McpOAuthConfig"
+      }
+      result: "Result<Self, McpOAuthConfigError>"
+    }
+    operations: {
+      name: "with_private_roots"
+      parameters: {
+        name: "config"
+        rust_type: "McpOAuthConfig"
+      }
+      parameters: {
+        name: "roots"
+        rust_type: "rustls::RootCertStore"
+      }
+      result: "Result<Self, McpOAuthConfigError>"
+    }
+    operations: {
+      name: "with_operation_scope"
+      receiver: "self"
+      parameters: {
+        name: "scope"
+        rust_type: "&str"
+      }
+      result: "Result<Self, McpOAuthConfigError>"
+    }
+  }
+  records: {
+    name: "McpOAuthConfig"
+    metadata: {docs: "OAuth resource configuration uses a confidential Authn introspection client."}
+    fields: {
+      name: "resource"
+      rust_type: "Url"
+      exposed: true
+      metadata: {docs: "Canonical MCP URL advertised to clients and required as token audience."}
+    }
+    fields: {
+      name: "issuer"
+      rust_type: "String"
+      exposed: true
+      metadata: {docs: "Canonical HTTPS issuer origin without a path or trailing slash."}
+    }
+    fields: {
+      name: "scope"
+      rust_type: "String"
+      exposed: true
+      metadata: {docs: "Required OAuth scope for this MCP surface."}
+    }
+    fields: {
+      name: "client_id"
+      rust_type: "String"
+      exposed: true
+      metadata: {docs: "Authn introspection client identifier."}
+    }
+    fields: {
+      name: "client_secret"
+      rust_type: "SecretString"
+      exposed: true
+      metadata: {docs: "Authn introspection client secret."}
+    }
+  }
+  records: {
+    name: "McpOAuthConfigError"
+    metadata: {
+      docs: "Configuration failures contain no input or credential data."
+      derives: "Debug"
+      derives: "Error"
+      error: "Invalid MCP OAuth resource configuration ({reason:?})"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "ConfigReason"
+    }
+  }
+  records: {
+    name: "McpOAuthSubject"
+    metadata: {
+      docs: "Subject authenticated by the MCP resource middleware for the current request."
+      derives: "Zeroize"
+      derives: "ZeroizeOnDrop"
+    }
+    fields: {
+      name: "subject"
+      rust_type: "Zeroizing<String>"
+    }
+    fields: {
+      name: "scopes"
+      rust_type: "Zeroizing<String>"
+    }
+  }
+};

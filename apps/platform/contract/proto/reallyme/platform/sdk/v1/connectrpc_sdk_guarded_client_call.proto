@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "connectrpc/sdk_guarded_client_call"
+  functions: {
+    name: "call_unary"
+    metadata: {docs: "Make a unary call whose returned view cannot export or clone a wire owner."}
+    generics: "<T, Req, V>"
+    constraints: "T: ClientTransport"
+    constraints: "<T::ResponseBody as crate::http_body::Body>::Error: core::fmt::Display"
+    constraints: "Req: Message + JsonSerialize + ZeroizeOnDrop"
+    constraints: "V: ViewLifetimeParametric + ZeroizeOnDrop + Send"
+    constraints: "V::Owned: Message + JsonDeserialize + ZeroizeOnDrop"
+    asynchronous: true
+    parameters: {
+      name: "transport"
+      rust_type: "&T"
+    }
+    parameters: {
+      name: "config"
+      rust_type: "&ClientConfig"
+    }
+    parameters: {
+      name: "spec"
+      rust_type: "Spec"
+    }
+    parameters: {
+      name: "request"
+      rust_type: "Req"
+    }
+    parameters: {
+      name: "options"
+      rust_type: "CallOptions"
+    }
+    result: "Result<UnaryResponse<GuardedOwnedView<V>>, ConnectError>"
+  }
+  functions: {
+    name: "call_server_stream"
+    metadata: {docs: "Make a server-streaming call with guarded per-message ownership."}
+    generics: "<T, Req, V>"
+    constraints: "T: ClientTransport"
+    constraints: "<T::ResponseBody as crate::http_body::Body>::Error: core::fmt::Display"
+    constraints: "Req: Message + JsonSerialize + ZeroizeOnDrop"
+    constraints: "V: ViewLifetimeParametric + ZeroizeOnDrop + Send"
+    constraints: "V::Owned: Message + JsonDeserialize + ZeroizeOnDrop"
+    asynchronous: true
+    parameters: {
+      name: "transport"
+      rust_type: "&T"
+    }
+    parameters: {
+      name: "config"
+      rust_type: "&ClientConfig"
+    }
+    parameters: {
+      name: "spec"
+      rust_type: "Spec"
+    }
+    parameters: {
+      name: "request"
+      rust_type: "Req"
+    }
+    parameters: {
+      name: "options"
+      rust_type: "CallOptions"
+    }
+    result: "Result<ServerStream<T::ResponseBody, V>, ConnectError>"
+  }
+  implementations: {
+    owner: "UnaryResponse<GuardedOwnedView<V>>"
+    generics: "<V>"
+    constraints: "V: ViewReborrow + ZeroizeOnDrop, V::Owned: ZeroizeOnDrop"
+    operations: {
+      name: "view"
+      metadata: {
+        docs: "Borrow the decoded view for at most the response owner's lifetime."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&V::Reborrowed<'_>"
+    }
+    operations: {
+      name: "into_owned"
+      metadata: {docs: "Consume the response and explicitly handle guarded message conversion."}
+      receiver: "self"
+      result: "Result<V::Owned, ConnectError>"
+    }
+    operations: {
+      name: "into_owned_parts"
+      metadata: {docs: "Convert the body while preserving both response metadata maps."}
+      receiver: "self"
+      result: "Result<(http::HeaderMap, V::Owned, http::HeaderMap), ConnectError>"
+    }
+  }
+};

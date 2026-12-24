@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_startup_region"
+  implementations: {
+    owner: "DeploymentRegion"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "DeploymentRegion"
+    metadata: {
+      docs: "Validated deployment/region label used in safe startup summaries."
+      docs: ""
+      docs: "Region is operational metadata, not a trust signal. It is deliberately"
+      docs: "bounded and low-cardinality so startup summaries can identify the deployment"
+      docs: "region without accepting arbitrary metadata."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+};

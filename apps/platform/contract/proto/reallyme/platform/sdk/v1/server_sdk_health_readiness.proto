@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_health_readiness"
+  implementations: {
+    owner: "Readiness"
+    operations: {
+      name: "new"
+      result: "Self"
+    }
+    operations: {
+      name: "set_state"
+      receiver: "&self"
+      parameters: {
+        name: "state"
+        rust_type: "ReadinessState"
+      }
+    }
+    operations: {
+      name: "set_ready"
+      receiver: "&self"
+      parameters: {
+        name: "ready"
+        rust_type: "bool"
+      }
+    }
+    operations: {
+      name: "mark_ready"
+      receiver: "&self"
+    }
+    operations: {
+      name: "mark_not_ready"
+      receiver: "&self"
+    }
+    operations: {
+      name: "state"
+      receiver: "&self"
+      result: "ReadinessState"
+    }
+    operations: {
+      name: "is_ready"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "watch"
+      receiver: "&self"
+      result: "ReadinessWatcher"
+    }
+  }
+  implementations: {
+    owner: "ReadinessWatcher"
+    operations: {
+      name: "current"
+      receiver: "&self"
+      result: "ReadinessState"
+    }
+  }
+  enums: {
+    name: "ReadinessWatchError"
+    metadata: {
+      docs: "Readiness watcher failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Closed"
+      metadata: {docs: "The readiness publisher was dropped."}
+    }
+  }
+};

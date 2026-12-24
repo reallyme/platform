@@ -1,0 +1,142 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_config"
+  records: {
+    name: "S3StorageConfig"
+    metadata: {docs: "Typed S3-compatible object storage configuration."}
+    fields: {
+      name: "endpoint"
+      rust_type: "Url"
+    }
+    fields: {
+      name: "region"
+      rust_type: "String"
+    }
+    fields: {
+      name: "bucket"
+      rust_type: "String"
+    }
+    fields: {
+      name: "access_key_id"
+      rust_type: "SecretString"
+    }
+    fields: {
+      name: "secret_access_key"
+      rust_type: "SecretString"
+    }
+    fields: {
+      name: "session_token"
+      rust_type: "Option<SecretString>"
+    }
+    fields: {
+      name: "key_prefix"
+      rust_type: "S3ObjectKey"
+    }
+  }
+  implementations: {
+    owner: "S3StorageConfig"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs validated S3-compatible storage configuration."}
+      parameters: {
+        name: "endpoint"
+        rust_type: "String"
+      }
+      parameters: {
+        name: "region"
+        rust_type: "String"
+      }
+      parameters: {
+        name: "bucket"
+        rust_type: "String"
+      }
+      parameters: {
+        name: "access_key_id"
+        rust_type: "SecretString"
+      }
+      parameters: {
+        name: "secret_access_key"
+        rust_type: "SecretString"
+      }
+      parameters: {
+        name: "key_prefix"
+        rust_type: "String"
+      }
+      result: "Result<Self, S3StorageError>"
+    }
+    operations: {
+      name: "endpoint"
+      metadata: {docs: "Returns the configured endpoint URL."}
+      receiver: "&self"
+      result: "&Url"
+      borrow_field: "endpoint"
+    }
+    operations: {
+      name: "region"
+      metadata: {docs: "Returns the configured SigV4 signing region."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "bucket"
+      metadata: {docs: "Returns the configured bucket name."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "access_key_id"
+      metadata: {docs: "Returns the configured access key identifier."}
+      receiver: "&self"
+      result: "&SecretString"
+      borrow_field: "access_key_id"
+    }
+    operations: {
+      name: "secret_access_key"
+      metadata: {docs: "Returns the configured secret access key."}
+      receiver: "&self"
+      result: "&SecretString"
+      borrow_field: "secret_access_key"
+    }
+    operations: {
+      name: "with_session_token"
+      metadata: {docs: "Adds the temporary-credential token used by AWS STS credentials."}
+      receiver: "self"
+      parameters: {
+        name: "token"
+        rust_type: "SecretString"
+      }
+      result: "Result<Self, S3StorageError>"
+    }
+    operations: {
+      name: "session_token"
+      metadata: {docs: "Returns the optional temporary-credential token without copying it."}
+      receiver: "&self"
+      result: "Option<&SecretString>"
+    }
+    operations: {
+      name: "key_prefix"
+      metadata: {docs: "Returns the configured default object key prefix."}
+      receiver: "&self"
+      result: "&S3ObjectKey"
+      borrow_field: "key_prefix"
+    }
+    operations: {
+      name: "scoped_object_key"
+      metadata: {docs: "Resolves a validated relative key beneath the configured immutable prefix."}
+      receiver: "&self"
+      parameters: {
+        name: "relative_key"
+        rust_type: "&str"
+      }
+      result: "Result<S3ObjectKey, S3StorageError>"
+    }
+  }
+};

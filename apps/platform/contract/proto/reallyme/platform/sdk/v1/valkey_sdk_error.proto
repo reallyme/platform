@@ -1,0 +1,339 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "valkey/sdk_error"
+  enums: {
+    name: "ValkeyConfigField"
+    metadata: {
+      docs: "Valkey configuration field identifier."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "EnvironmentPrefix"
+      metadata: {docs: "Prefix used to derive Valkey environment-variable names."}
+    }
+    variants: {
+      name: "Host"
+      metadata: {docs: "Server hostname or IP address."}
+    }
+    variants: {
+      name: "Port"
+      metadata: {docs: "Server TCP port."}
+    }
+    variants: {
+      name: "Database"
+      metadata: {docs: "Logical database number."}
+    }
+    variants: {
+      name: "KeyPrefix"
+      metadata: {docs: "Key namespace prefix."}
+    }
+    variants: {
+      name: "Username"
+      metadata: {docs: "Optional ACL username."}
+    }
+    variants: {
+      name: "Password"
+      metadata: {docs: "Optional password or access token."}
+    }
+    variants: {
+      name: "ConnectionTimeout"
+      metadata: {docs: "Connection establishment deadline."}
+    }
+    variants: {
+      name: "ResponseTimeout"
+      metadata: {docs: "Command response deadline."}
+    }
+    variants: {
+      name: "RetryAttempts"
+      metadata: {docs: "Automatic reconnect attempt count."}
+    }
+    variants: {
+      name: "ConcurrencyLimit"
+      metadata: {docs: "Concurrent in-flight command ceiling."}
+    }
+    variants: {
+      name: "PipelineBufferSize"
+      metadata: {docs: "Outbound command queue bound."}
+    }
+    variants: {
+      name: "TransportSecurity"
+      metadata: {docs: "Transport security mode."}
+    }
+    variants: {
+      name: "TlsCaCertificatePath"
+      metadata: {docs: "Private TLS CA certificate path."}
+    }
+  }
+  enums: {
+    name: "ValkeyConfigErrorReason"
+    metadata: {
+      docs: "Stable Valkey configuration failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "A required field was empty."}
+    }
+    variants: {
+      name: "TooLarge"
+      metadata: {docs: "A field exceeded its fixed bound."}
+    }
+    variants: {
+      name: "InvalidSyntax"
+      metadata: {docs: "A field did not match its required syntax."}
+    }
+    variants: {
+      name: "MustBePositive"
+      metadata: {docs: "A numeric field was zero."}
+    }
+    variants: {
+      name: "InvalidEncoding"
+      metadata: {docs: "An environment value was not valid Unicode."}
+    }
+    variants: {
+      name: "Incompatible"
+      metadata: {docs: "A value conflicts with another explicitly selected option."}
+    }
+  }
+  enums: {
+    name: "ValkeySetupErrorReason"
+    metadata: {
+      docs: "Stable Valkey connection setup failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidEndpoint"
+      metadata: {docs: "The configured endpoint could not be represented by the client."}
+    }
+    variants: {
+      name: "TlsProviderUnavailable"
+      metadata: {docs: "TLS provider initialization was unavailable."}
+    }
+    variants: {
+      name: "ConnectionUnavailable"
+      metadata: {docs: "The initial connection or authentication handshake failed."}
+    }
+    variants: {
+      name: "AuthenticationRejected"
+      metadata: {docs: "The server rejected configured authentication credentials."}
+    }
+    variants: {
+      name: "TlsTrustUnavailable"
+      metadata: {docs: "A custom TLS trust file could not be loaded."}
+    }
+    variants: {
+      name: "TlsTrustInvalid"
+      metadata: {docs: "A custom TLS trust file was malformed or contained no certificates."}
+    }
+    variants: {
+      name: "TlsTrustTooLarge"
+      metadata: {docs: "A custom TLS trust file exceeded the bounded startup policy."}
+    }
+  }
+  enums: {
+    name: "ValkeyCommandErrorReason"
+    metadata: {
+      docs: "Stable Valkey command failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ConnectionUnavailable"
+      metadata: {docs: "The connection was unavailable."}
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {docs: "A command exceeded its response deadline."}
+    }
+    variants: {
+      name: "Rejected"
+      metadata: {docs: "The server rejected a command or its arguments."}
+    }
+    variants: {
+      name: "InvalidResponse"
+      metadata: {docs: "The response could not be decoded into the required type."}
+    }
+  }
+  enums: {
+    name: "ValkeyRetryHint"
+    metadata: {
+      docs: "Conservative retry guidance for an app-owned Valkey operation."
+      docs: ""
+      docs: "The hint does not prove that an operation is idempotent. Applications must"
+      docs: "still enforce a bounded deadline and decide whether replaying their complete"
+      docs: "operation is safe."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "DoNotRetry"
+      metadata: {docs: "Do not retry automatically."}
+    }
+    variants: {
+      name: "RetryIdempotentOperation"
+      metadata: {docs: "Retry only when the complete operation is idempotent."}
+    }
+    variants: {
+      name: "RetryIdempotentOperationAfterBackoff"
+      metadata: {docs: "Retry an idempotent operation after bounded randomized backoff."}
+    }
+  }
+  enums: {
+    name: "ValkeyDataKind"
+    metadata: {
+      docs: "Bounded client-side data kind."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Key"
+      metadata: {docs: "Binary key suffix."}
+    }
+    variants: {
+      name: "Value"
+      metadata: {docs: "Binary value."}
+    }
+    variants: {
+      name: "TimeToLive"
+      metadata: {docs: "Expiration interval."}
+    }
+  }
+  enums: {
+    name: "ValkeyDataErrorReason"
+    metadata: {
+      docs: "Stable client-side data validation reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "A required value was empty."}
+    }
+    variants: {
+      name: "TooLarge"
+      metadata: {docs: "A bounded value exceeded its maximum size."}
+    }
+    variants: {
+      name: "OutOfRange"
+      metadata: {docs: "A numeric value was outside its accepted range."}
+    }
+  }
+  enums: {
+    name: "ValkeyError"
+    metadata: {
+      docs: "Typed Valkey kit error without server text, keys, values, or credentials."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Config"
+      metadata: {
+        docs: "Static configuration validation failed."
+        error: "valkey configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "ValkeyConfigField"
+        metadata: {docs: "Field that failed validation."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ValkeyConfigErrorReason"
+        metadata: {docs: "Stable validation reason."}
+      }
+    }
+    variants: {
+      name: "Setup"
+      metadata: {
+        docs: "Initial client or connection setup failed."
+        error: "valkey client setup failed"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ValkeySetupErrorReason"
+        metadata: {docs: "Stable setup reason."}
+      }
+    }
+    variants: {
+      name: "Command"
+      metadata: {
+        docs: "A command failed."
+        error: "valkey command failed"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ValkeyCommandErrorReason"
+        metadata: {docs: "Stable command failure reason."}
+      }
+    }
+    variants: {
+      name: "InvalidData"
+      metadata: {
+        docs: "A key, value, or TTL failed local validation."
+        error: "valkey operation data is invalid"
+      }
+      fields: {
+        name: "kind"
+        rust_type: "ValkeyDataKind"
+        metadata: {docs: "Kind of value that failed validation."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ValkeyDataErrorReason"
+        metadata: {docs: "Stable validation reason."}
+      }
+    }
+  }
+  implementations: {
+    owner: "ValkeyCommandErrorReason"
+    operations: {
+      name: "retry_hint"
+      metadata: {docs: "Returns conservative retry guidance for this failure category."}
+      constant: true
+      receiver: "self"
+      result: "ValkeyRetryHint"
+    }
+  }
+  aliases: {
+    name: "ValkeyResult"
+    metadata: {docs: "Result alias for Valkey kit operations."}
+    generics: "<T>"
+    rust_type: "Result<T, ValkeyError>"
+  }
+};

@@ -46,14 +46,9 @@ impl SigningWorkload {
     }
 }
 
-/// Build a native signing route for one authenticated workload and one pinned key.
-///
-/// Mount behind the host's authentication layer, which must insert the
-/// verified Server Kit [`Principal`] into the request extensions. The route
-/// only derives signing grants from that principal and deployment policy.
-/// Requests with a missing, anonymous, or mismatched principal are rejected
-/// before the signing request body is read.
-pub fn workload_signing_router(signer: Arc<dyn Signer>, principal: PrincipalId) -> Router {
+include!("generated/native/sdk_workload.rs");
+
+fn workload_signing_router_impl(signer: Arc<dyn Signer>, principal: PrincipalId) -> Router {
     let policy = Arc::new(SigningWorkload {
         principal,
         fingerprint: *signer.key().fingerprint(),

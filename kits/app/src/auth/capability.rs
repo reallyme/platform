@@ -3,21 +3,13 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
 use crate::error::{AppKitError, AppKitField};
 
 use super::validate_symbolic_name;
 
 const MAX_CAPABILITY_NAME_BYTES: usize = 128;
 
-/// Validated app capability name.
-///
-/// Capabilities describe app-exposed features or host requirements at a coarse
-/// level, for example `http`, `grpc`, or `connect_rpc`. They are not product
-/// permissions and must not encode user-specific or tenant-specific values.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub struct AppCapabilityName(String);
+include!("../generated/native/sdk_auth_capability.rs");
 
 impl AppCapabilityName {
     /// Constructs a validated app capability name.
@@ -47,34 +39,7 @@ impl fmt::Debug for AppCapabilityName {
     }
 }
 
-impl Serialize for AppCapabilityName {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for AppCapabilityName {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let value = String::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
-
-/// Host-neutral app capability.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppCapability",
-    try_from = "crate::app_contract::AppCapability"
-)]
-pub struct AppCapability {
-    name: AppCapabilityName,
-}
+include!("../generated/native/app_capability_name.rs");
 
 impl AppCapability {
     /// Constructs a capability from a validated capability name.

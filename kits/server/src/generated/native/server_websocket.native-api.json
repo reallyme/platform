@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_websocket.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "#[derive(Clone)] pub struct WebSocketConnectionRuntime {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionRuntime;\nfn verify(value: WebSocketConnectionRuntime) -> WebSocketConnectionRuntime { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "impl WebSocketConnectionRuntime { pub fn new(limits: WebSocketLimits, heartbeat: WebSocketHeartbeatConfig, shutdown_config: WebSocketShutdownConfig, shutdown: ShutdownToken, hooks: Arc<dyn WebSocketConnectionHooks>, connection_limiter: WebSocketConnectionLimiter) -> Self {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionRuntime;\nuse crate::http::WebSocketConnectionHooks;\nuse crate::http::WebSocketLimits;\nuse crate::http::WebSocketHeartbeatConfig;\nuse crate::http::WebSocketShutdownConfig;\nuse crate::http::WebSocketConnectionLimiter;\nuse ::std::sync::Arc;\nuse crate::task::ShutdownToken;\nfn verify(limits: WebSocketLimits, heartbeat: WebSocketHeartbeatConfig, shutdown_config: WebSocketShutdownConfig, shutdown: ShutdownToken, hooks: Arc<dyn WebSocketConnectionHooks>, connection_limiter: WebSocketConnectionLimiter) -> WebSocketConnectionRuntime { WebSocketConnectionRuntime::new(limits, heartbeat, shutdown_config, shutdown, hooks, connection_limiter) }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "impl WebSocketConnectionRuntime { pub fn hooks(&self) -> Arc<dyn WebSocketConnectionHooks> {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionRuntime;\nuse crate::http::WebSocketConnectionHooks;\nuse ::std::sync::Arc;\nfn verify(receiver: &WebSocketConnectionRuntime) -> Arc<dyn WebSocketConnectionHooks> { WebSocketConnectionRuntime::hooks(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "#[derive(Clone)] pub struct WebSocketConnectionHandle {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionHandle;\nfn verify(value: WebSocketConnectionHandle) -> WebSocketConnectionHandle { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "impl WebSocketConnectionHandle { pub async fn send_message(&self, message: WebSocketMessage) -> Result<(), WebSocketSendError> {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionHandle;\nuse crate::http::WebSocketMessage;\nuse crate::http::WebSocketSendError;\nfn verify(receiver: &WebSocketConnectionHandle, message: WebSocketMessage) -> impl ::std::future::Future<Output = Result<(), WebSocketSendError>> { WebSocketConnectionHandle::send_message(receiver, message) }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "impl WebSocketConnectionHandle { pub async fn close(&self, reason: WebSocketCloseReason) -> Result<(), WebSocketSendError> {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionHandle;\nuse crate::http::WebSocketSendError;\nuse crate::http::WebSocketCloseReason;\nfn verify(receiver: &WebSocketConnectionHandle, reason: WebSocketCloseReason) -> impl ::std::future::Future<Output = Result<(), WebSocketSendError>> { WebSocketConnectionHandle::close(receiver, reason) }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection.rs",
+      "declaration": "pub fn websocket_upgrade_response<Handler>(upgrade: WebSocketUpgrade, context: WebSocketConnectionContext, runtime: WebSocketConnectionRuntime, handler: Handler) -> Response where Handler: WebSocketMessageHandler, {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionRuntime;\nuse crate::http::websocket_upgrade_response;\nuse crate::http::WebSocketUpgrade;\nuse crate::http::WebSocketConnectionContext;\nuse crate::http::WebSocketMessageHandler;\nuse ::axum::response::Response;\nfn verify<Handler>(upgrade: WebSocketUpgrade, context: WebSocketConnectionContext, runtime: WebSocketConnectionRuntime, handler: Handler) -> Response where Handler: WebSocketMessageHandler, { websocket_upgrade_response(upgrade, context, runtime, handler) }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection/model.rs",
+      "declaration": "#[derive(Clone)] pub struct WebSocketConnectionLimiter {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionLimiter;\nfn verify(value: WebSocketConnectionLimiter) -> WebSocketConnectionLimiter { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/connection/model.rs",
+      "declaration": "pub struct WebSocketConnectionPermit {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::WebSocketConnectionPermit;\nfn verify(value: WebSocketConnectionPermit) -> WebSocketConnectionPermit { value }\n"
+    },
+    {
+      "source": "kits/server/src/http/websocket/shutdown.rs",
+      "declaration": "pub async fn gracefully_close_websocket(socket: &mut WebSocket, reason: WebSocketCloseReason, shutdown: WebSocketShutdownConfig) {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"websocket\"))]",
+      "probe": "use crate::http::gracefully_close_websocket;\nuse crate::http::WebSocket;\nuse crate::http::WebSocketCloseReason;\nuse crate::http::WebSocketShutdownConfig;\nfn verify(socket: &mut WebSocket, reason: WebSocketCloseReason, shutdown: WebSocketShutdownConfig) -> impl ::std::future::Future<Output = ()> { gracefully_close_websocket(socket, reason, shutdown) }\n"
+    }
+  ]
+}

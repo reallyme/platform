@@ -32,27 +32,7 @@ const MAX_PUBLISH_PAYLOAD_BYTES: usize = 16 * 1024 * 1024;
 const MAX_CONSUMER_OPERATION_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_CONSUMER_ACK_WAIT: Duration = Duration::from_secs(3_600);
 
-/// TLS policy used to validate NATS connection URLs.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum JetStreamTlsPolicy {
-    /// Allow insecure connections for local development and explicit test environments.
-    Disabled,
-    /// Legacy spelling. Connections still require TLS to prevent downgrade.
-    Optional,
-    /// Reject non-TLS transport URLs.
-    #[default]
-    Required,
-}
-
-/// Credentials for typed NATS authentication.
-pub enum JetStreamCredentials {
-    /// Connect without explicit credentials.
-    None,
-    /// Authenticate with a NATS token.
-    Token(SecretString),
-    /// Authenticate using a TLS client certificate and its private signing key.
-    MutualTls(JetStreamClientIdentity),
-}
+include!("generated/native/sdk_config.rs");
 
 impl std::fmt::Debug for JetStreamCredentials {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -73,36 +53,7 @@ impl std::fmt::Debug for JetStreamCredentials {
     }
 }
 
-/// Validated JetStream publisher configuration.
-pub struct JetStreamPublisherConfig {
-    enabled: bool,
-    nats_url: String,
-    credentials: JetStreamCredentials,
-    stream_name: String,
-    subject: String,
-    publish_timeout: Duration,
-    max_payload_bytes: usize,
-    tls_policy: JetStreamTlsPolicy,
-}
-
-/// Input parts used to construct a validated publisher config.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct JetStreamPublisherConfigInput<'a> {
-    /// Whether the publisher is enabled.
-    pub enabled: bool,
-    /// NATS connection URL.
-    pub nats_url: &'a str,
-    /// Target stream name.
-    pub stream_name: &'a str,
-    /// Publish subject.
-    pub subject: &'a str,
-    /// Request and acknowledgment timeout.
-    pub publish_timeout: Duration,
-    /// Maximum accepted payload bytes.
-    pub max_payload_bytes: usize,
-    /// Required TLS policy for the NATS URL.
-    pub tls_policy: JetStreamTlsPolicy,
-}
+include!("generated/native/jet_stream_publisher_config_input.rs");
 
 impl std::fmt::Debug for JetStreamPublisherConfig {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -175,11 +126,6 @@ impl JetStreamPublisherConfig {
         Ok(config)
     }
 
-    /// Returns whether the publisher is enabled.
-    pub const fn enabled(&self) -> bool {
-        self.enabled
-    }
-
     /// Returns the NATS server URL.
     pub fn nats_url(&self) -> &str {
         self.nats_url.as_str()
@@ -193,32 +139,6 @@ impl JetStreamPublisherConfig {
     /// Returns the configured publish subject.
     pub fn subject(&self) -> &str {
         self.subject.as_str()
-    }
-
-    /// Returns the configured credentials.
-    pub const fn credentials(&self) -> &JetStreamCredentials {
-        &self.credentials
-    }
-
-    /// Returns this config with explicit credentials.
-    pub fn with_credentials(mut self, credentials: JetStreamCredentials) -> Self {
-        self.credentials = credentials;
-        self
-    }
-
-    /// Returns the publish request and ack timeout.
-    pub const fn publish_timeout(&self) -> Duration {
-        self.publish_timeout
-    }
-
-    /// Returns the maximum allowed payload size.
-    pub const fn max_payload_bytes(&self) -> usize {
-        self.max_payload_bytes
-    }
-
-    /// Returns the configured TLS policy.
-    pub const fn tls_policy(&self) -> JetStreamTlsPolicy {
-        self.tls_policy
     }
 
     fn validate(&self) -> Result<(), JetStreamError> {
@@ -238,58 +158,7 @@ impl JetStreamPublisherConfig {
     }
 }
 
-/// Validated JetStream pull-consumer configuration.
-pub struct JetStreamConsumerConfig {
-    enabled: bool,
-    nats_url: String,
-    stream_name: String,
-    consumer_name: String,
-    subject: String,
-    operation_timeout: Duration,
-    ack_timeout: Duration,
-    max_deliver: i64,
-    deliver_policy: DeliverPolicy,
-    replay_policy: ReplayPolicy,
-    inactive_threshold: Duration,
-    num_replicas: usize,
-    max_ack_pending: i64,
-    credentials: JetStreamCredentials,
-    tls_policy: JetStreamTlsPolicy,
-}
-
-/// Input parts used to construct a validated pull-consumer config.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct JetStreamConsumerConfigInput<'a> {
-    /// Whether the consumer is enabled.
-    pub enabled: bool,
-    /// NATS connection URL.
-    pub nats_url: &'a str,
-    /// JetStream stream name.
-    pub stream_name: &'a str,
-    /// Durable consumer name.
-    pub consumer_name: &'a str,
-    /// Subject filter.
-    pub subject: &'a str,
-    /// JetStream metadata and pull-operation timeout.
-    pub operation_timeout: Duration,
-    /// Message acknowledgment timeout.
-    pub ack_timeout: Duration,
-    /// Max ack pending for the durable consumer.
-    /// -1 means unlimited; positive values are valid and capped by the server.
-    pub max_ack_pending: i64,
-    /// Maximum delivery attempts for a message before parking the message.
-    pub max_deliver: i64,
-    /// Whether to start delivery from all messages or a later cursor.
-    pub deliver_policy: DeliverPolicy,
-    /// Whether replay uses rate or instant mode.
-    pub replay_policy: ReplayPolicy,
-    /// Consumer inactivity threshold.
-    pub inactive_threshold: Duration,
-    /// Number of consumer replicas.
-    pub num_replicas: usize,
-    /// Required TLS policy for the NATS URL.
-    pub tls_policy: JetStreamTlsPolicy,
-}
+include!("generated/native/jet_stream_consumer_config_input.rs");
 
 impl std::fmt::Debug for JetStreamConsumerConfig {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -354,11 +223,6 @@ impl JetStreamConsumerConfig {
         Ok(config)
     }
 
-    /// Returns whether the consumer is enabled.
-    pub const fn enabled(&self) -> bool {
-        self.enabled
-    }
-
     /// Returns the NATS server URL.
     pub fn nats_url(&self) -> &str {
         self.nats_url.as_str()
@@ -377,62 +241,6 @@ impl JetStreamConsumerConfig {
     /// Returns the filter subject.
     pub fn subject(&self) -> &str {
         self.subject.as_str()
-    }
-
-    /// Returns the metadata and pull-operation timeout.
-    pub const fn operation_timeout(&self) -> Duration {
-        self.operation_timeout
-    }
-
-    /// Returns the message acknowledgment timeout.
-    pub const fn ack_timeout(&self) -> Duration {
-        self.ack_timeout
-    }
-
-    /// Returns the configured maximum number of message redeliveries.
-    pub const fn max_deliver(&self) -> i64 {
-        self.max_deliver
-    }
-
-    /// Returns the configured consumer delivery policy.
-    pub const fn deliver_policy(&self) -> DeliverPolicy {
-        self.deliver_policy
-    }
-
-    /// Returns the configured consumer replay policy.
-    pub const fn replay_policy(&self) -> ReplayPolicy {
-        self.replay_policy
-    }
-
-    /// Returns the configured consumer inactivity threshold.
-    pub const fn inactive_threshold(&self) -> Duration {
-        self.inactive_threshold
-    }
-
-    /// Returns the configured number of consumer replicas.
-    pub const fn num_replicas(&self) -> usize {
-        self.num_replicas
-    }
-
-    /// Returns the configured credentials.
-    pub const fn credentials(&self) -> &JetStreamCredentials {
-        &self.credentials
-    }
-
-    /// Returns this config with explicit credentials.
-    pub fn with_credentials(mut self, credentials: JetStreamCredentials) -> Self {
-        self.credentials = credentials;
-        self
-    }
-
-    /// Returns the max-ack-pending setting.
-    pub const fn max_ack_pending(&self) -> i64 {
-        self.max_ack_pending
-    }
-
-    /// Returns the configured TLS policy.
-    pub const fn tls_policy(&self) -> JetStreamTlsPolicy {
-        self.tls_policy
     }
 
     fn validate(&self) -> Result<(), JetStreamError> {

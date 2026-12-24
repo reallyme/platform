@@ -11,10 +11,10 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 FLOORS = {
-    "reallyme-codec": (0, 4, 7),
-    "reallyme-crypto": (0, 5, 3),
-    "reallyme-cose": (0, 5, 2),
-    "reallyme-jose": (0, 8, 2),
+    "reallyme-codec": (0, 5, 2),
+    "reallyme-crypto": (0, 6, 1),
+    "reallyme-cose": (0, 6, 1),
+    "reallyme-jose": (0, 10, 1),
 }
 CRYPTO_FEATURES = {"hmac", "sha2"}
 ADAPTER_CRYPTO_FEATURES = CRYPTO_FEATURES | {"native", "wasm"}
@@ -75,7 +75,7 @@ def check_dependencies(dependencies: dict) -> list[str]:
         return ["workspace dependencies must be a table"]
     if any(check_crypto_identity(name, dependency) for name, dependency in dependencies.items()):
         failures.append("workspace cryptographic dependencies must use the named umbrella package")
-    for name, floor in FLOORS.items():
+    for name, floor in (FLOORS | {"reallyme-codec-proto": FLOORS["reallyme-codec"]}).items():
         dependency = dependencies.get(name)
         # Framework consumers choose their protocol libraries; unused libraries
         # are not introduced just to establish a version requirement.

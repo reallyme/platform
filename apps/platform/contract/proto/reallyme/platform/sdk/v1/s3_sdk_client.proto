@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_client"
+  records: {
+    name: "S3StorageClient"
+    metadata: {
+      docs: "Minimal S3-compatible object storage client."
+      derives: "Clone"
+    }
+    fields: {
+      name: "http_client"
+      rust_type: "Client"
+    }
+    fields: {
+      name: "config"
+      rust_type: "Arc<S3StorageConfig>"
+    }
+  }
+  implementations: {
+    owner: "S3StorageClient"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs the reusable S3 storage client."}
+      parameters: {
+        name: "config"
+        rust_type: "S3StorageConfig"
+      }
+      result: "Result<Self, S3StorageError>"
+    }
+    operations: {
+      name: "new_with_custom_tls_roots"
+      metadata: {
+        docs: "Constructs a client that trusts only the supplied certificate roots."
+        docs: ""
+        docs: "This keeps a private S3 endpoint's CA separate from host and public roots."
+      }
+      parameters: {
+        name: "config"
+        rust_type: "S3StorageConfig"
+      }
+      parameters: {
+        name: "roots"
+        rust_type: "rustls::RootCertStore"
+      }
+      result: "Result<Self, S3StorageError>"
+    }
+    operations: {
+      name: "put_object"
+      metadata: {docs: "Uploads a bounded object to S3-compatible storage with SigV4 request signing."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "request"
+        rust_type: "S3PutObjectRequest"
+      }
+      result: "Result<(), S3StorageError>"
+    }
+    operations: {
+      name: "get_object"
+      metadata: {docs: "Loads one immutable object while enforcing a caller-selected response bound."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "relative_key"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "maximum_bytes"
+        rust_type: "usize"
+      }
+      result: "Result<Option<Zeroizing<Vec<u8>>>, S3StorageError>"
+    }
+    operations: {
+      name: "delete_object"
+      metadata: {
+        docs: "Deletes one immutable object idempotently after coordinator authorization."
+        docs: ""
+        docs: "This transport does not decide whether deletion is allowed. The owning"
+        docs: "application must issue and persist the garbage-collection claim first."
+      }
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "relative_key"
+        rust_type: "&str"
+      }
+      result: "Result<bool, S3StorageError>"
+    }
+    operations: {
+      name: "put_object_if_absent"
+      metadata: {docs: "Inserts one immutable object using a signed `If-None-Match: *` request."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "relative_key"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "content_type"
+        rust_type: "&str"
+      }
+      parameters: {
+        name: "body"
+        rust_type: "&[u8]"
+      }
+      result: "Result<bool, S3StorageError>"
+    }
+  }
+};

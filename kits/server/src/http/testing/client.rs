@@ -10,6 +10,8 @@ const MAXIMUM_BODY_BYTES: usize = 16 * 1024 * 1024;
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 const MAXIMUM_TIMEOUT: Duration = Duration::from_secs(60);
 
+include!("../../generated/native/sdk_http_testing_client.rs");
+
 /// An in-process Router client with bounded request/response bodies and deadlines.
 #[derive(Clone)]
 pub struct TestServer {

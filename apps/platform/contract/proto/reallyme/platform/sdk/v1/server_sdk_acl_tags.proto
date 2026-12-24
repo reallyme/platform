@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_acl_tags"
+  implementations: {
+    owner: "AclTag"
+    operations: {
+      name: "parse"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<Self, AclTagError>"
+    }
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "AclTagSet"
+    operations: {
+      name: "contains_required"
+      receiver: "&self"
+      parameters: {
+        name: "required"
+        rust_type: "&AclTagSet"
+      }
+      result: "bool"
+    }
+    operations: {
+      name: "tags"
+      receiver: "&self"
+      result: "&BTreeSet<AclTag>"
+    }
+  }
+  implementations: {
+    owner: "AclTagError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "AclTagErrorReason"
+    }
+  }
+  records: {
+    name: "AclTag"
+    metadata: {
+      docs: "Validated, normalized Tailscale ACL tag."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "AclTagError"
+    metadata: {
+      docs: "Typed ACL tag validation error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "ACL tag validation failed"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "AclTagErrorReason"
+    }
+  }
+  enums: {
+    name: "AclTagErrorReason"
+    metadata: {
+      docs: "Low-cardinality ACL tag validation reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidTag"
+      metadata: {docs: "A tag token was empty, too long, or contained unsupported characters."}
+    }
+    variants: {
+      name: "TooManyTags"
+      metadata: {docs: "The tag set exceeded the configured bound."}
+    }
+  }
+  records: {
+    name: "AclTagSet"
+    metadata: {
+      docs: "Validated ACL tag set."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "tags"
+      rust_type: "BTreeSet<AclTag>"
+    }
+  }
+};

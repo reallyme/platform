@@ -8,12 +8,7 @@ use url::{Host, Url};
 use super::environment::ServiceEnvironment;
 use super::error::{ConfigError, ConfigValidationErrorReason, CorsConfigField};
 
-/// Shared CORS policy configuration.
-///
-/// This type only models generic transport policy. Service-specific route or
-/// product authorization policy must not be encoded here.
-#[derive(Clone, PartialEq, Eq)]
-pub struct CorsConfig(CorsPolicy);
+include!("../generated/native/sdk_config_cors.rs");
 
 #[derive(Clone, PartialEq, Eq)]
 enum CorsPolicy {
@@ -96,12 +91,6 @@ impl fmt::Debug for CorsConfig {
     }
 }
 
-/// Validated collection of exact CORS origins.
-#[derive(Clone, PartialEq, Eq)]
-pub struct ExactCorsOrigins {
-    origins: Vec<ExactCorsOrigin>,
-}
-
 impl ExactCorsOrigins {
     /// Constructs a validated exact-origin collection.
     pub fn new(origins: Vec<ExactCorsOrigin>) -> Result<Self, ConfigError> {
@@ -128,16 +117,6 @@ impl fmt::Debug for ExactCorsOrigins {
             .field("count", &self.origins.len())
             .finish()
     }
-}
-
-/// Validated exact CORS origin.
-///
-/// The value is not a secret, but `Debug` remains conservative so startup and
-/// config-derived logs do not blindly echo arbitrary configuration values.
-#[derive(Clone, PartialEq, Eq)]
-pub struct ExactCorsOrigin {
-    raw: String,
-    header_value: HeaderValue,
 }
 
 impl ExactCorsOrigin {

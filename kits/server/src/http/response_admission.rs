@@ -30,6 +30,8 @@ pub(crate) type BeginHttpResponseAdmission =
 
 type ClaimJob = Box<dyn FnOnce(&mut Extensions) -> Option<HttpResponseAdmissionJob> + Send>;
 
+include!("../generated/native/sdk_http_response_admission.rs");
+
 /// One host-owned admission tied to a single native request.
 pub struct HttpResponseAdmission(ClaimJob);
 
@@ -69,17 +71,6 @@ pub struct HttpResponseWriter {
     listener_headers: Arc<HeaderMap>,
     slot: Arc<OwnedSemaphorePermit>,
     deadline: Instant,
-}
-
-/// A guarded HTTP reply was rejected before the writer took ownership.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum HttpResponseWriteError {
-    /// The request expired or its receiver has been closed.
-    #[error("HTTP response admission is closed")]
-    Closed,
-    /// The selected response is not finite or violates the native response limits.
-    #[error("invalid response for HTTP admission")]
-    InvalidResponse,
 }
 
 impl HttpResponseWriter {

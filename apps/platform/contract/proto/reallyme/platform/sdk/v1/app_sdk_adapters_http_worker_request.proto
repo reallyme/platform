@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_worker_request"
+  records: {
+    name: "Request"
+    metadata: {docs: "An incoming Web request with a validated path and no application-domain state."}
+    fields: {
+      name: "inner"
+      rust_type: "web_sys::Request"
+    }
+    fields: {
+      name: "path"
+      rust_type: "String"
+    }
+    fields: {
+      name: "method"
+      rust_type: "Method"
+    }
+  }
+  implementations: {
+    owner: "Request"
+    operations: {
+      name: "from_web"
+      parameters: {
+        name: "inner"
+        rust_type: "web_sys::Request"
+      }
+      result: "Result<Self>"
+    }
+    operations: {
+      name: "path"
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "method"
+      constant: true
+      receiver: "&self"
+      result: "Method"
+    }
+    operations: {
+      name: "headers"
+      receiver: "&self"
+      result: "Headers"
+    }
+  }
+  enums: {
+    name: "Method"
+    metadata: {
+      docs: "Methods distinguished by the Worker host's route policy."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Get"
+      metadata: {docs: "HTTP GET."}
+    }
+    variants: {
+      name: "Post"
+      metadata: {docs: "HTTP POST."}
+    }
+    variants: {
+      name: "Options"
+      metadata: {docs: "HTTP OPTIONS."}
+    }
+    variants: {
+      name: "Other"
+      metadata: {docs: "Another method, which the application route policy must reject or handle."}
+    }
+  }
+};

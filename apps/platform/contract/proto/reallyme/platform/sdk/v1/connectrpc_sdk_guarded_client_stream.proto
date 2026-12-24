@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "connectrpc/sdk_guarded_client_stream"
+  records: {
+    name: "ServerStream"
+    metadata: {docs: "A bounded streaming response with private wiping owners for retained messages."}
+    generics: "<B, V>"
+    fields: {
+      name: "inner"
+      rust_type: "SharedServerStream<B, V>"
+    }
+    fields: {
+      name: "decode"
+      rust_type: "DecodeOptions"
+    }
+  }
+  implementations: {
+    owner: "ServerStream<B, V>"
+    generics: "<B, V>"
+    constraints: "B: Body<Data = Bytes> + Unpin"
+    constraints: "B::Error: core::fmt::Display"
+    constraints: "V: ViewLifetimeParametric + ZeroizeOnDrop + Send"
+    constraints: "V::Owned: Message + JsonDeserialize + ZeroizeOnDrop"
+    operations: {
+      name: "headers"
+      metadata: {
+        docs: "Response headers are available before the first message is consumed."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&http::HeaderMap"
+    }
+    operations: {
+      name: "message"
+      metadata: {
+        docs: "Decode the next message without requiring the shared-wire message trait."
+        docs: "Terminal errors, including failed guarded admission, remain sticky."
+      }
+      generics: "<M>"
+      constraints: "V: MessageView<'static, Owned = M>, M: Message + JsonDeserialize + ZeroizeOnDrop"
+      asynchronous: true
+      receiver: "&mut self"
+      result: "Result<Option<GuardedOwnedView<V>>, ConnectError>"
+    }
+    operations: {
+      name: "trailers"
+      metadata: {
+        docs: "Trailing metadata is retained for clean and failed terminal outcomes."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "Option<&http::HeaderMap>"
+    }
+    operations: {
+      name: "error"
+      metadata: {
+        docs: "Inspect the same terminal error returned by subsequent message calls."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "Option<&ConnectError>"
+    }
+  }
+};

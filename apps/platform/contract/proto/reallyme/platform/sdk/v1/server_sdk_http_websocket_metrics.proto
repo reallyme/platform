@@ -1,0 +1,93 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_websocket_metrics"
+  implementations: {
+    owner: "WebSocketConnectionOutcomeLabel"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "WebSocketConnectionErrorLabel"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  functions: {name: "describe_websocket_metrics"}
+  functions: {name: "record_websocket_connection_opened"}
+  functions: {
+    name: "record_websocket_connection_closed"
+    parameters: {
+      name: "outcome"
+      rust_type: "WebSocketConnectionOutcome"
+    }
+  }
+  functions: {
+    name: "record_websocket_connection_error"
+    parameters: {
+      name: "reason"
+      rust_type: "WebSocketConnectionErrorLabel"
+    }
+  }
+  functions: {name: "record_websocket_connection_timeout"}
+  enums: {
+    name: "WebSocketConnectionOutcomeLabel"
+    metadata: {
+      docs: "Low-cardinality connection close outcome label."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "PeerClosed"
+      metadata: {docs: "The peer closed the socket."}
+    }
+    variants: {
+      name: "ServerClosed"
+      metadata: {docs: "The server closed the socket intentionally."}
+    }
+    variants: {
+      name: "HandlerError"
+      metadata: {docs: "The handler failed internally."}
+    }
+    variants: {
+      name: "TransportError"
+      metadata: {docs: "The transport failed unexpectedly."}
+    }
+  }
+  enums: {
+    name: "WebSocketConnectionErrorLabel"
+    metadata: {
+      docs: "Low-cardinality connection error label."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HandlerError"
+      metadata: {docs: "The user handler failed."}
+    }
+    variants: {
+      name: "TransportError"
+      metadata: {docs: "The underlying socket transport failed."}
+    }
+  }
+};

@@ -10,25 +10,7 @@ use super::RuntimeConcurrencyLimit;
 
 const MAX_DURATION: Duration = Duration::from_secs(86_400);
 
-/// Per-listener stream capacity and progress deadlines.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct StreamLimits {
-    capacity: RuntimeConcurrencyLimit,
-    lifetime: Duration,
-    idle: Duration,
-    stall: Duration,
-}
-
-/// Invalid stream deadline configuration.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Error)]
-pub enum StreamLimitErrorReason {
-    /// All deadlines must be positive.
-    #[error("zero stream deadline")]
-    Zero,
-    /// Each duration is bounded to one day.
-    #[error("stream deadline above maximum")]
-    AboveMaximum,
-}
+include!("../generated/native/sdk_config_stream_limits.rs");
 
 impl StreamLimits {
     /// Use a separate stream budget initially sized to the request limit.

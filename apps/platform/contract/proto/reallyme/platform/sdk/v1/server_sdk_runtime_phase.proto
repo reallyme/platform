@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_phase"
+  implementations: {
+    owner: "ServerRuntimePhase"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+    operations: {
+      name: "metric_value"
+      constant: true
+      receiver: "self"
+      result: "f64"
+    }
+  }
+  implementations: {
+    owner: "ServerRuntimePhaseWatcher"
+    operations: {
+      name: "current"
+      receiver: "&self"
+      result: "ServerRuntimePhase"
+    }
+  }
+  implementations: {
+    owner: "ServerRuntimePhaseReporter"
+    operations: {
+      name: "new"
+      result: "(Self, ServerRuntimePhaseWatcher)"
+    }
+    operations: {
+      name: "subscribe"
+      receiver: "&self"
+      result: "ServerRuntimePhaseWatcher"
+    }
+  }
+  enums: {
+    name: "ServerRuntimePhaseWatchError"
+    metadata: {
+      docs: "Runtime phase watcher failures."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Closed"
+      metadata: {
+        docs: "The runtime phase publisher was dropped."
+        error: "server runtime phase publisher closed"
+      }
+    }
+    variants: {
+      name: "Lagged"
+      metadata: {
+        docs: "The transition subscriber lagged and missed one or more events."
+        error: "server runtime phase subscriber lagged"
+      }
+      fields: {
+        name: "skipped"
+        rust_type: "u64"
+        metadata: {docs: "Number of skipped phase transition events."}
+      }
+    }
+  }
+};

@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_config"
+  implementations: {
+    owner: "FdbConfig"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "input"
+        rust_type: "FdbConfigInput"
+      }
+      result: "FdbResult<Self>"
+    }
+    operations: {
+      name: "from_env"
+      result: "FdbResult<Self>"
+    }
+    operations: {
+      name: "from_env_prefix"
+      parameters: {
+        name: "prefix"
+        rust_type: "&str"
+      }
+      result: "FdbResult<Self>"
+    }
+    operations: {
+      name: "fdb_cluster_file"
+      receiver: "&self"
+      result: "Option<&str>"
+    }
+    operations: {
+      name: "fdb_api_version"
+      constant: true
+      receiver: "&self"
+      result: "i32"
+    }
+    operations: {
+      name: "health_check_timeout"
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+    }
+  }
+  records: {
+    name: "FdbConfig"
+    metadata: {
+      docs: "Validated FoundationDB connector configuration."
+      docs: ""
+      docs: "The cluster-file path is deliberately redacted from `Debug` output. Cluster"
+      docs: "files are not credentials, but their paths commonly disclose deployment"
+      docs: "topology and should not become routine log metadata."
+      derives: "Clone"
+    }
+    fields: {
+      name: "fdb_cluster_file"
+      rust_type: "Option<String>"
+    }
+    fields: {
+      name: "fdb_api_version"
+      rust_type: "i32"
+    }
+    fields: {
+      name: "health_check_timeout"
+      rust_type: "Duration"
+    }
+  }
+};

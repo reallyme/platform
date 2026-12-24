@@ -11,9 +11,7 @@ const MAX_KEY_BYTES: usize = 512;
 pub(crate) const MAX_VALUE_BYTES: usize = 8 * 1_024 * 1_024;
 const MAX_TTL_MILLIS: u64 = 604_800_000;
 
-/// Validated binary key suffix.
-#[derive(Clone, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
-pub struct ValkeyKey(Vec<u8>);
+include!("generated/native/sdk_value.rs");
 
 impl ValkeyKey {
     /// Validates and constructs a binary key suffix.
@@ -41,10 +39,6 @@ impl ValkeyKey {
     }
 }
 
-/// Validated binary value that clears its allocation on drop.
-#[derive(Clone, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
-pub struct ValkeyValue(Vec<u8>);
-
 impl ValkeyValue {
     /// Validates and constructs a bounded binary value.
     pub fn new(mut value: Vec<u8>) -> ValkeyResult<Self> {
@@ -64,12 +58,6 @@ impl ValkeyValue {
     }
 }
 
-/// Positive, bounded key expiration interval.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ValkeyTimeToLive {
-    milliseconds: u64,
-}
-
 impl ValkeyTimeToLive {
     /// Constructs a TTL from a duration.
     pub fn new(value: Duration) -> ValkeyResult<Self> {
@@ -86,11 +74,6 @@ impl ValkeyTimeToLive {
             ));
         }
         Ok(Self { milliseconds })
-    }
-
-    /// Returns the TTL in whole milliseconds.
-    pub const fn milliseconds(self) -> u64 {
-        self.milliseconds
     }
 }
 

@@ -3,8 +3,6 @@
 
 //! Collection names and schema request models.
 
-use serde::{Deserialize, Deserializer, Serialize};
-
 use crate::typesense::{
     SearchFieldName, SortField, TypesenseError, TypesenseRequestReason, error::TypesenseResult,
     schema::FieldKind,
@@ -13,14 +11,10 @@ use crate::typesense::{
 mod compatibility;
 pub use compatibility::CollectionSchemaCompatibilityError;
 
-/// Validated Typesense collection name.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String")]
-pub struct CollectionName(String);
+include!("../generated/native/sdk_typesense_collection.rs");
 
 impl CollectionName {
-    /// Parses a collection name accepted by this kit.
-    pub fn parse(raw: impl Into<String>) -> TypesenseResult<Self> {
+    fn parse_impl(raw: impl Into<String>) -> TypesenseResult<Self> {
         let value = raw.into();
         let trimmed = value.trim();
         let valid = !trimmed.is_empty()
@@ -36,46 +30,9 @@ impl CollectionName {
 
         Ok(Self(trimmed.to_owned()))
     }
-
-    /// Returns the collection name as a string slice.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
 }
 
-/// Typesense collection schema.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CollectionSchema {
-    /// Collection name.
-    pub name: CollectionName,
-    /// Field definitions.
-    pub fields: Vec<CollectionField>,
-    /// Optional default sorting field.
-    #[serde(
-        default,
-        deserialize_with = "deserialize_default_sorting_field",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub default_sorting_field: Option<SortField>,
-    /// Optional logical alias name that should point to this physical collection.
-    #[serde(skip_serializing, default)]
-    pub alias: Option<CollectionName>,
-}
-
-fn deserialize_default_sorting_field<'de, D>(deserializer: D) -> Result<Option<SortField>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    let value = Option::<String>::deserialize(deserializer)?;
-    match value {
-        None => Ok(None),
-        Some(value) if value.is_empty() => Ok(None),
-        Some(value) => SortField::parse(value)
-            .map(Some)
-            .map_err(|_| serde::de::Error::custom("invalid default sorting field")),
-    }
-}
+include!("../generated/collection.rs");
 
 impl CollectionSchema {
     /// Creates a collection schema with at least one field.
@@ -106,32 +63,8 @@ impl CollectionSchema {
     }
 }
 
-/// Typesense collection field definition.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CollectionField {
-    /// Field name.
-    pub name: SearchFieldName,
-    /// Field type.
-    #[serde(rename = "type")]
-    pub kind: FieldKind,
-    /// Whether the field is optional.
-    #[serde(default)]
-    pub optional: bool,
-    /// Whether the field is indexed for faceting.
-    #[serde(default)]
-    pub facet: bool,
-    /// Whether the field may be used in sorting.
-    // Typesense requires geopoints to retain their implicit sort index and
-    // rejects an explicit `sort: false`. Omitting false preserves the server's
-    // type-specific defaults while still allowing callers to opt string fields
-    // into sorting explicitly.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub sort: bool,
-    /// Fixed vector dimension count required by Typesense for float arrays.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub num_dim: Option<u32>,
-}
-
+// Geopoints require the implicit sort index. Omitting false lets the
+// server select defaults while still allowing explicit string sorting.
 const fn is_false(value: &bool) -> bool {
     !*value
 }

@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "example/sdk_port"
+  aliases: {
+    name: "ExamplePortCall"
+    metadata: {docs: "Object-safe future returned by example app ports."}
+    generics: "<'a, T>"
+    rust_type: "Pin<Box<dyn Future<Output = Result<T, ExampleContractError>> + Send + 'a>>"
+  }
+  traits: {
+    name: "ExamplePort"
+    metadata: {docs: "Host-neutral example app port."}
+    bounds: "Send + Sync"
+    operations: {
+      name: "hello"
+      metadata: {docs: "Calls the example hello use-case."}
+      receiver: "&self"
+      parameters: {
+        name: "request"
+        rust_type: "HelloRequest"
+      }
+      result: "ExamplePortCall<'_, HelloResponse>"
+    }
+  }
+  functions: {
+    name: "example_port_descriptor"
+    metadata: {docs: "Returns the standard in-process port descriptor for this contract."}
+    result: "Result<AppDownstreamPortDescriptor, reallyme_app_kit::AppKitError>"
+  }
+  records: {
+    name: "InProcessExamplePortDescriptor"
+    metadata: {
+      docs: "Zero-sized marker for in-process example-port adapters."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Default"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+  }
+};

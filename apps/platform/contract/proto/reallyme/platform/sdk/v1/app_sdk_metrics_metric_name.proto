@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_metrics_metric_name"
+  implementations: {
+    owner: "AppMetricName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "AppMetricName"
+    metadata: {
+      docs: "Validated app metric name."
+      docs: ""
+      docs: "App metric names are labels under stable app-kit metric instruments rather"
+      docs: "than dynamically-created metric instruments. This keeps app metrics"
+      docs: "auditable and avoids accidental metric-name cardinality explosions."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+};

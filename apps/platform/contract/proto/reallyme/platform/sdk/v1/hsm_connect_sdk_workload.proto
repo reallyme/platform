@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "hsm_connect/sdk_workload"
+  functions: {
+    name: "workload_signing_router"
+    metadata: {
+      docs: "Build a native signing route for one authenticated workload and one pinned key."
+      docs: ""
+      docs: "Mount behind the host's authentication layer, which must insert the"
+      docs: "verified Server Kit [`Principal`] into the request extensions. The route"
+      docs: "only derives signing grants from that principal and deployment policy."
+      docs: "Requests with a missing, anonymous, or mismatched principal are rejected"
+      docs: "before the signing request body is read."
+    }
+    parameters: {
+      name: "signer"
+      rust_type: "Arc<dyn Signer>"
+    }
+    parameters: {
+      name: "principal"
+      rust_type: "PrincipalId"
+    }
+    result: "Router"
+  }
+};

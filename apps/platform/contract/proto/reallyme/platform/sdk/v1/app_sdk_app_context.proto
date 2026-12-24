@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_app_context"
+  records: {
+    plain_constructor: {
+      constant: true
+      docs: "Constructs an app context from a core and typed ports."
+    }
+    name: "StandardAppContext"
+    metadata: {
+      docs: "Generic host-neutral app context."
+      docs: ""
+      docs: "Apps commonly need the same shape: a host-neutral core plus injected ports."
+      docs: "App-kit owns that boring shape so product apps do not copy it. Concrete app"
+      docs: "crates still own the core type, port traits, state, and use-cases."
+      derives: "Debug"
+      derives: "Clone"
+    }
+    generics: "<TCore, TPorts>"
+    fields: {
+      name: "core"
+      rust_type: "TCore"
+    }
+    fields: {
+      name: "ports"
+      rust_type: "TPorts"
+    }
+  }
+  implementations: {
+    owner: "StandardAppContext<TCore, TPorts>"
+    generics: "<TCore, TPorts>"
+    operations: {
+      name: "core"
+      metadata: {docs: "Returns the host-neutral app core."}
+      receiver: "&self"
+      constant: true
+      result: "&TCore"
+      borrow_field: "core"
+    }
+    operations: {
+      name: "ports"
+      metadata: {docs: "Returns injected app ports."}
+      receiver: "&self"
+      constant: true
+      result: "&TPorts"
+      borrow_field: "ports"
+    }
+  }
+};

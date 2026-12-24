@@ -1,0 +1,301 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "postgres/sdk_error"
+  implementations: {
+    owner: "PostgresError"
+    operations: {
+      name: "from_query_error"
+      parameters: {
+        name: "error"
+        rust_type: "&tokio_postgres::Error"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "PostgresQueryErrorReason"
+    operations: {
+      name: "classify"
+      parameters: {
+        name: "error"
+        rust_type: "&tokio_postgres::Error"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "retry_hint"
+      constant: true
+      receiver: "self"
+      result: "PostgresRetryHint"
+    }
+  }
+  aliases: {
+    name: "PostgresResult"
+    metadata: {docs: "PostgreSQL kit result."}
+    generics: "< T>"
+    rust_type: "Result<T, PostgresError>"
+  }
+  enums: {
+    name: "PostgresError"
+    metadata: {
+      docs: "PostgreSQL kit error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Config"
+      metadata: {
+        docs: "Configuration failed validation."
+        error: "postgres configuration failed validation"
+      }
+      fields: {
+        name: "field"
+        rust_type: "PostgresConfigField"
+        metadata: {docs: "Invalid configuration field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "PostgresConfigErrorReason"
+        metadata: {docs: "Stable validation reason."}
+      }
+    }
+    variants: {
+      name: "Setup"
+      metadata: {
+        docs: "Pool or connection setup failed."
+        error: "postgres setup failed"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "PostgresSetupErrorReason"
+        metadata: {docs: "Stable setup reason."}
+      }
+    }
+    variants: {
+      name: "Query"
+      metadata: {
+        docs: "Query execution failed."
+        error: "postgres query failed"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "PostgresQueryErrorReason"
+        metadata: {docs: "Stable query reason."}
+      }
+    }
+  }
+  enums: {
+    name: "PostgresConfigField"
+    metadata: {
+      docs: "PostgreSQL configuration field."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "EnvironmentPrefix"
+      metadata: {docs: "Prefix used to derive PostgreSQL environment-variable names."}
+    }
+    variants: {
+      name: "ConnectionUri"
+      metadata: {docs: "PostgreSQL connection URI."}
+    }
+    variants: {
+      name: "ApplicationName"
+      metadata: {docs: "Application name."}
+    }
+    variants: {
+      name: "MaxPoolSize"
+      metadata: {docs: "Maximum pool size."}
+    }
+    variants: {
+      name: "MinPoolSize"
+      metadata: {docs: "Minimum idle pool size."}
+    }
+    variants: {
+      name: "ConnectionTimeoutMillis"
+      metadata: {docs: "Connection timeout."}
+    }
+    variants: {
+      name: "TransportSecurity"
+      metadata: {docs: "Transport security mode."}
+    }
+    variants: {
+      name: "TlsCaCertificatePath"
+      metadata: {docs: "Private TLS CA certificate path."}
+    }
+    variants: {
+      name: "StatementTimeoutMillis"
+      metadata: {docs: "Statement timeout."}
+    }
+    variants: {
+      name: "LockTimeoutMillis"
+      metadata: {docs: "Lock timeout."}
+    }
+    variants: {
+      name: "IdleTransactionTimeoutMillis"
+      metadata: {docs: "Idle transaction timeout."}
+    }
+  }
+  enums: {
+    name: "PostgresConfigErrorReason"
+    metadata: {
+      docs: "PostgreSQL configuration validation reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "Required value was empty."}
+    }
+    variants: {
+      name: "Zero"
+      metadata: {docs: "Numeric value was zero."}
+    }
+    variants: {
+      name: "TooLarge"
+      metadata: {docs: "Numeric value exceeded the accepted maximum."}
+    }
+    variants: {
+      name: "InvalidSyntax"
+      metadata: {docs: "Value could not be parsed."}
+    }
+    variants: {
+      name: "InvalidEncoding"
+      metadata: {docs: "Value was not valid Unicode at the process environment boundary."}
+    }
+    variants: {
+      name: "Incompatible"
+      metadata: {docs: "Value conflicts with another explicitly selected option."}
+    }
+  }
+  enums: {
+    name: "PostgresSetupErrorReason"
+    metadata: {
+      docs: "PostgreSQL setup failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidConnectionUri"
+      metadata: {docs: "Connection URI could not be parsed by the PostgreSQL client."}
+    }
+    variants: {
+      name: "PoolUnavailable"
+      metadata: {docs: "Pool construction or first connection acquisition failed."}
+    }
+    variants: {
+      name: "TlsTrustUnavailable"
+      metadata: {docs: "TLS trust roots could not be loaded."}
+    }
+    variants: {
+      name: "TlsTrustInvalid"
+      metadata: {docs: "A custom TLS trust file was malformed or contained no certificates."}
+    }
+    variants: {
+      name: "TlsTrustTooLarge"
+      metadata: {docs: "A custom TLS trust file exceeded the bounded startup policy."}
+    }
+    variants: {
+      name: "TlsConfigurationUnavailable"
+      metadata: {docs: "TLS client configuration could not be constructed."}
+    }
+  }
+  enums: {
+    name: "PostgresQueryErrorReason"
+    metadata: {
+      docs: "PostgreSQL query failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ConnectionUnavailable"
+      metadata: {docs: "A pooled connection could not be acquired."}
+    }
+    variants: {
+      name: "QueryFailed"
+      metadata: {docs: "A query failed."}
+    }
+    variants: {
+      name: "SerializationConflict"
+      metadata: {docs: "PostgreSQL rejected the transaction due to a serialization conflict."}
+    }
+    variants: {
+      name: "DeadlockDetected"
+      metadata: {docs: "PostgreSQL detected a transaction deadlock."}
+    }
+    variants: {
+      name: "ConstraintViolation"
+      metadata: {docs: "A schema constraint rejected the operation."}
+    }
+    variants: {
+      name: "LockUnavailable"
+      metadata: {docs: "A requested lock could not be acquired within policy."}
+    }
+    variants: {
+      name: "QueryCancelled"
+      metadata: {docs: "PostgreSQL cancelled the query, including statement-timeout expiry."}
+    }
+    variants: {
+      name: "TransactionFailed"
+      metadata: {docs: "A transaction failed to begin, commit, or roll back."}
+    }
+    variants: {
+      name: "MigrationLockUnavailable"
+      metadata: {docs: "The application migration lock could not be acquired."}
+    }
+  }
+  enums: {
+    name: "PostgresRetryHint"
+    metadata: {
+      docs: "Bounded guidance for an app-owned retry policy."
+      docs: ""
+      docs: "A retry hint never makes an operation safe to retry by itself. Callers must"
+      docs: "still prove idempotency and enforce bounded attempts, deadlines, and jitter."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "DoNotRetry"
+      metadata: {docs: "Do not automatically retry this failure."}
+    }
+    variants: {
+      name: "RestartTransaction"
+      metadata: {docs: "Restart the complete transaction from its first statement."}
+    }
+    variants: {
+      name: "RetryIdempotentOperation"
+      metadata: {docs: "Retry only when the complete operation is idempotent."}
+    }
+    variants: {
+      name: "RetryIdempotentOperationAfterBackoff"
+      metadata: {docs: "Retry an idempotent operation after bounded randomized backoff."}
+    }
+  }
+};

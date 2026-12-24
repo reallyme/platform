@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
-
 use super::error::{AppConfigDocumentError, AppConfigDocumentErrorReason};
 use super::url::validate_secure_url;
 
@@ -17,49 +15,11 @@ const MAX_ENDPOINTS: usize = 16;
 const MAX_LOCATOR_TAGS: usize = 16;
 const MAX_IDENTIFIER_BYTES: usize = 64;
 
-/// Raw reusable endpoint-source document.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AppServiceEndpointSourceDocument {
-    /// Singleton static endpoint URL.
-    #[serde(default)]
-    pub base_url: Option<String>,
-    /// Static endpoint URLs in preference order.
-    #[serde(default)]
-    pub endpoints: Vec<String>,
-    /// Endpoint selection policy token.
-    #[serde(default)]
-    pub endpoint_selection: Option<String>,
-    /// Optional service locator.
-    #[serde(default)]
-    pub locator: Option<AppServiceLocatorDocument>,
-}
+include!("../../generated/documents/app_service_endpoint_source_document.rs");
 
-/// Raw reusable service-locator document.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AppServiceLocatorDocument {
-    /// Locator mode token.
-    pub mode: String,
-    /// Located Tailscale Service token.
-    pub service: String,
-    /// Optional Tailscale Service tags retained for policy/debug metadata.
-    #[serde(default)]
-    pub tags: Vec<String>,
-    /// Optional endpoint port. Host-level resolver defaults may supply this.
-    #[serde(default)]
-    pub port: Option<u16>,
-    /// Optional endpoint URL scheme. Host-level resolver defaults may supply this.
-    #[serde(default)]
-    pub scheme: Option<String>,
-}
+include!("../../generated/documents/app_service_locator_document.rs");
 
-/// Validated source for a downstream service endpoint set.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppServiceEndpointSource {
-    source: AppServiceEndpointSourceKind,
-    endpoint_selection: AppServiceEndpointSelection,
-}
+include!("../../generated/native/sdk_config_document_service_endpoint.rs");
 
 impl AppServiceEndpointSource {
     /// Builds a validated endpoint source from a raw config document.
@@ -102,9 +62,9 @@ impl AppServiceEndpointSource {
             .transpose()?;
 
         let source = match (static_endpoints, locator) {
-            (Some(endpoints), Some(locator)) => AppServiceEndpointSourceKind::StaticWithLocator(
-                AppServiceStaticEndpointsWithLocator { endpoints, locator },
-            ),
+            (Some(endpoints), Some(locator)) => {
+                AppServiceEndpointSourceKind::StaticWithLocator { endpoints, locator }
+            }
             (Some(endpoints), None) => AppServiceEndpointSourceKind::Static(endpoints),
             (None, Some(locator)) => AppServiceEndpointSourceKind::Locator(locator),
             (None, None) => {
@@ -128,8 +88,8 @@ impl AppServiceEndpointSource {
     /// Returns static endpoints if this source is statically configured.
     pub const fn static_endpoints(&self) -> Option<&AppServiceStaticEndpoints> {
         match &self.source {
-            AppServiceEndpointSourceKind::Static(endpoints) => Some(endpoints),
-            AppServiceEndpointSourceKind::StaticWithLocator(source) => Some(&source.endpoints),
+            AppServiceEndpointSourceKind::Static(endpoints)
+            | AppServiceEndpointSourceKind::StaticWithLocator { endpoints, .. } => Some(endpoints),
             AppServiceEndpointSourceKind::Locator(_) => None,
         }
     }
@@ -138,8 +98,8 @@ impl AppServiceEndpointSource {
     pub const fn locator(&self) -> Option<&AppServiceLocator> {
         match &self.source {
             AppServiceEndpointSourceKind::Static(_) => None,
-            AppServiceEndpointSourceKind::StaticWithLocator(source) => Some(&source.locator),
-            AppServiceEndpointSourceKind::Locator(locator) => Some(locator),
+            AppServiceEndpointSourceKind::StaticWithLocator { locator, .. }
+            | AppServiceEndpointSourceKind::Locator(locator) => Some(locator),
         }
     }
 
@@ -172,26 +132,16 @@ impl AppServiceEndpointSource {
 
 /// Concrete endpoint source kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AppServiceEndpointSourceKind {
+enum AppServiceEndpointSourceKind {
     /// Static endpoint list from config.
     Static(AppServiceStaticEndpoints),
     /// Locator-backed endpoint source.
     Locator(AppServiceLocator),
     /// Locator-backed source with static fallback endpoints.
-    StaticWithLocator(AppServiceStaticEndpointsWithLocator),
-}
-
-/// Static fallback endpoints paired with a service locator.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppServiceStaticEndpointsWithLocator {
-    endpoints: AppServiceStaticEndpoints,
-    locator: AppServiceLocator,
-}
-
-/// Static service endpoint list.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppServiceStaticEndpoints {
-    endpoints: Vec<AppServiceEndpointUrl>,
+    StaticWithLocator {
+        endpoints: AppServiceStaticEndpoints,
+        locator: AppServiceLocator,
+    },
 }
 
 impl AppServiceStaticEndpoints {
@@ -210,26 +160,6 @@ impl AppServiceStaticEndpoints {
     pub fn endpoints(&self) -> &[AppServiceEndpointUrl] {
         self.endpoints.as_slice()
     }
-}
-
-/// Runtime service-locator resolver supplied by the host process.
-///
-/// App crates use this trait to stay independent of the concrete discovery
-/// adapter. Native servers can back it with Tailscale Services metadata,
-/// MagicDNS, or Tailscale LAN announcements without teaching app config about
-/// those transport details.
-pub trait AppServiceEndpointResolver: Send + Sync {
-    /// Resolves a locator into concrete HTTP(S) endpoint URLs.
-    fn resolve(
-        &self,
-        locator: &AppServiceLocator,
-    ) -> Result<AppServiceLocatedEndpoints, AppServiceEndpointResolutionError>;
-}
-
-/// Endpoint set returned by a runtime service-locator resolver.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppServiceLocatedEndpoints {
-    endpoints: Vec<AppServiceEndpointUrl>,
 }
 
 impl AppServiceLocatedEndpoints {
@@ -252,13 +182,6 @@ impl AppServiceLocatedEndpoints {
     }
 }
 
-/// Typed service-locator resolution error.
-#[derive(Debug, thiserror::Error, Clone, Copy, PartialEq, Eq)]
-#[error("service endpoint resolution failed")]
-pub struct AppServiceEndpointResolutionError {
-    reason: AppServiceEndpointResolutionErrorReason,
-}
-
 impl AppServiceEndpointResolutionError {
     /// Constructs a typed service-locator resolution error.
     pub const fn new(reason: AppServiceEndpointResolutionErrorReason) -> Self {
@@ -270,25 +193,6 @@ impl AppServiceEndpointResolutionError {
         self.reason
     }
 }
-
-/// Low-cardinality service-locator resolution failure reason.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppServiceEndpointResolutionErrorReason {
-    /// The resolver does not support the requested locator provider.
-    UnsupportedLocatorProvider,
-    /// The resolver is not ready or has no discovery source available.
-    ResolverUnavailable,
-    /// The locator matched no currently available endpoints.
-    EndpointNotFound,
-    /// The discovery source returned an invalid endpoint set.
-    InvalidEndpointSet,
-    /// The discovery source returned an invalid endpoint URL.
-    InvalidEndpointUrl,
-}
-
-/// Validated HTTPS service endpoint, with plaintext allowed only on loopback.
-#[derive(Clone, PartialEq, Eq)]
-pub struct AppServiceEndpointUrl(String);
 
 impl AppServiceEndpointUrl {
     /// Constructs a validated endpoint URL.
@@ -309,17 +213,6 @@ impl std::fmt::Debug for AppServiceEndpointUrl {
             .field(&"[REDACTED]")
             .finish()
     }
-}
-
-/// Endpoint selection policy for static or located endpoints.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppServiceEndpointSelection {
-    /// Prefer the first/nearest endpoint.
-    NearestNode,
-    /// Rotate primary endpoint per request.
-    RoundRobin,
-    /// Use endpoints as ordered failover candidates.
-    Failover,
 }
 
 impl AppServiceEndpointSelection {

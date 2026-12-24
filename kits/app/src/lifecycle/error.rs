@@ -3,27 +3,7 @@
 
 use thiserror::Error;
 
-/// Low-cardinality app lifecycle failure kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppLifecycleErrorKind {
-    /// App configuration was invalid or incomplete.
-    Configuration,
-    /// A dependency required by the app was unavailable.
-    DependencyUnavailable,
-    /// Startup, cleanup, or task execution timed out.
-    Timeout,
-    /// The app does not implement the requested lifecycle operation.
-    NotImplemented,
-    /// The host requested cancellation or shutdown.
-    Cancelled,
-}
-
-/// Typed app lifecycle failure.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("app lifecycle operation failed")]
-pub struct AppLifecycleError {
-    kind: AppLifecycleErrorKind,
-}
+include!("../generated/native/sdk_lifecycle_error.rs");
 
 impl AppLifecycleError {
     /// Constructs a lifecycle failure.

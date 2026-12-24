@@ -5,7 +5,6 @@
 
 use super::{TypesenseError, TypesenseResult, TypesenseTransportReason};
 use reqwest::Response;
-use serde::de::DeserializeOwned;
 use zeroize::Zeroizing;
 
 // Large enough for a full bulk response while preventing unbounded upstream
@@ -51,10 +50,7 @@ fn append_sensitive_chunk(body: &mut Zeroizing<Vec<u8>>, chunk: &[u8]) -> Typese
     Ok(())
 }
 
-pub(super) async fn decode_json<T: DeserializeOwned>(response: Response) -> TypesenseResult<T> {
-    let body = read_body(response).await?;
-    serde_json::from_slice(&body).map_err(|_| invalid_body())
-}
+include!("../generated/response_codec.rs");
 
 fn invalid_body() -> TypesenseError {
     TypesenseError::Transport {

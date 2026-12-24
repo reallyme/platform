@@ -1,0 +1,108 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_task_supervisor"
+  implementations: {
+    owner: "TaskSetCapacity"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      result: "Result<Self, TaskSetError>"
+    }
+    operations: {
+      name: "as_usize"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "BackgroundTaskSet"
+    operations: {
+      name: "new"
+      result: "Self"
+    }
+    operations: {
+      name: "with_capacity"
+      parameters: {
+        name: "capacity"
+        rust_type: "TaskSetCapacity"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "shutdown_token"
+      receiver: "&self"
+      result: "ShutdownToken"
+    }
+    operations: {
+      name: "is_shutdown_requested"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "tracked_task_count"
+      receiver: "&self"
+      result: "usize"
+    }
+    operations: {
+      name: "task_capacity"
+      constant: true
+      receiver: "&self"
+      result: "TaskSetCapacity"
+    }
+    operations: {
+      name: "shutdown_reason"
+      receiver: "&self"
+      result: "Option<ShutdownReason>"
+    }
+    operations: {
+      name: "begin_shutdown"
+      receiver: "&self"
+      parameters: {
+        name: "reason"
+        rust_type: "ShutdownReason"
+      }
+      result: "bool"
+    }
+  }
+  records: {
+    name: "TaskSetCapacity"
+    metadata: {
+      docs: "Validated maximum number of tracked background tasks."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "usize"}
+  }
+  constants: {
+    name: "DEFAULT_BACKGROUND_TASK_CAPACITY"
+    rust_type: "TaskSetCapacity"
+    metadata: {docs: "Default maximum number of tracked background tasks in a task set."}
+    limit_source: "DEFAULT_BACKGROUND_TASK_CAPACITY_VALUE"
+  }
+  constants: {
+    name: "MAX_BACKGROUND_TASK_CAPACITY"
+    rust_type: "TaskSetCapacity"
+    metadata: {
+      docs: "Platform maximum number of tracked background tasks in a task set."
+      docs: ""
+      docs: "The task set owns one join handle per task. Keeping a reviewed maximum"
+      docs: "prevents accidental unbounded lifecycle tracking in server processes."
+    }
+    limit_source: "MAX_BACKGROUND_TASK_CAPACITY_VALUE"
+  }
+};

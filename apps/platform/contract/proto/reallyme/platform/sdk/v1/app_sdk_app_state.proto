@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_app_state"
+  records: {
+    plain_constructor: {
+      constant: true
+      docs: "Constructs app state from validated app config."
+    }
+    name: "StandardAppState"
+    metadata: {
+      docs: "Generic host-neutral app state wrapper."
+      docs: ""
+      docs: "Stores validated app-owned configuration without acquiring runtime or"
+      docs: "infrastructure responsibilities. Apps with additional host-neutral resources"
+      docs: "can supply their own state type."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    generics: "<TConfig>"
+    fields: {
+      name: "config"
+      rust_type: "TConfig"
+    }
+  }
+  implementations: {
+    owner: "StandardAppState<TConfig>"
+    generics: "<TConfig>"
+    operations: {
+      name: "config"
+      metadata: {docs: "Returns the validated app config."}
+      receiver: "&self"
+      constant: true
+      result: "&TConfig"
+      borrow_field: "config"
+    }
+  }
+};

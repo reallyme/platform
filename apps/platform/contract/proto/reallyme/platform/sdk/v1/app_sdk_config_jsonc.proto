@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_config_jsonc"
+  json_binding: NATIVE_JSON_BINDING_APP_JSONC
+  records: {
+    name: "AppConfigParseError"
+    metadata: {
+      docs: "JSONC app config parse error."
+      derives: [
+        "Debug",
+        "Error",
+        "Clone",
+        "PartialEq",
+        "Eq"
+      ]
+      error: "app JSONC config failed parsing"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "AppConfigParseErrorReason"
+    }
+  }
+  enums: {
+    name: "AppConfigParseErrorReason"
+    metadata: {
+      docs: "Low-cardinality JSONC parse failure reason."
+      derives: [
+        "Debug",
+        "Clone",
+        "Copy",
+        "PartialEq",
+        "Eq"
+      ]
+    }
+    variants: {
+      name: "UnclosedComment"
+      metadata: {docs: "A block comment was opened but never closed."}
+    }
+    variants: {
+      name: "TooLong"
+      metadata: {docs: "The JSONC input exceeded the parse size limit."}
+    }
+    variants: {
+      name: "InvalidJson"
+      metadata: {docs: "The comment-stripped input was not valid JSON for the target type."}
+    }
+  }
+  implementations: {
+    owner: "AppConfigParseError"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs a parse error."}
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "AppConfigParseErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "reason"
+      metadata: {docs: "Returns the typed parse failure reason."}
+      constant: true
+      receiver: "self"
+      result: "AppConfigParseErrorReason"
+      copy_field: "reason"
+    }
+  }
+  functions: {
+    name: "strip_jsonc_comments"
+    metadata: {docs: "Removes JSONC comments from caller-supplied text."}
+    parameters: {
+      name: "value"
+      rust_type: "&str"
+    }
+    result: "Result<String, AppConfigParseError>"
+  }
+};

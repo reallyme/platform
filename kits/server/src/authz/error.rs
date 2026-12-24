@@ -3,36 +3,7 @@
 
 use thiserror::Error;
 
-/// Why a permission name is invalid.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PermissionValidationErrorReason {
-    /// The value was empty.
-    Empty,
-    /// The value exceeded the supported maximum length.
-    TooLong,
-    /// The value contained unsupported characters.
-    InvalidCharacters,
-}
-
-/// Authorization infrastructure failure kinds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AuthzErrorKind {
-    /// The backend dependency required for authorization is unavailable.
-    BackendUnavailable,
-    /// The authorization runtime is misconfigured.
-    InvalidConfiguration,
-    /// The permission name is invalid.
-    InvalidPermission(PermissionValidationErrorReason),
-    /// Internal infrastructure failure.
-    Internal,
-}
-
-/// Typed authorization infrastructure failures.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("authorization infrastructure failed")]
-pub struct AuthzError {
-    kind: AuthzErrorKind,
-}
+include!("../generated/native/sdk_authz_error.rs");
 
 impl AuthzError {
     /// Creates an authorization infrastructure failure.

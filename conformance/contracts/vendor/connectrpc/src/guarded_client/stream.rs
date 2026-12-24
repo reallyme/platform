@@ -9,11 +9,7 @@ use buffa::sensitive::{GuardedOwnedView, ZeroizeOnDrop};
 use buffa::{DecodeOptions, Message, MessageView, ViewLifetimeParametric};
 use bytes::Bytes;
 
-/// A bounded streaming response with private wiping owners for retained messages.
-pub struct ServerStream<B, V> {
-    inner: SharedServerStream<B, V>,
-    decode: DecodeOptions,
-}
+include!("../guarded/generated/sdk_guarded_client_stream.rs");
 
 impl<B, V> ServerStream<B, V> {
     pub(super) fn new(inner: SharedServerStream<B, V>, decode: DecodeOptions) -> Self {
@@ -28,15 +24,11 @@ where
     V: ViewLifetimeParametric + ZeroizeOnDrop + Send,
     V::Owned: Message + JsonDeserialize + ZeroizeOnDrop,
 {
-    /// Response headers are available before the first message is consumed.
-    #[must_use]
-    pub fn headers(&self) -> &http::HeaderMap {
+    fn headers_impl(&self) -> &http::HeaderMap {
         self.inner.headers()
     }
 
-    /// Decode the next message without requiring the shared-wire message trait.
-    /// Terminal errors, including failed guarded admission, remain sticky.
-    pub async fn message<M>(&mut self) -> Result<Option<GuardedOwnedView<V>>, ConnectError>
+    async fn message_impl<M>(&mut self) -> Result<Option<GuardedOwnedView<V>>, ConnectError>
     where
         V: MessageView<'static, Owned = M>,
         M: Message + JsonDeserialize + ZeroizeOnDrop,
@@ -62,15 +54,11 @@ where
         self.inner.end.get_or_insert(end).replay()
     }
 
-    /// Trailing metadata is retained for clean and failed terminal outcomes.
-    #[must_use]
-    pub fn trailers(&self) -> Option<&http::HeaderMap> {
+    fn trailers_impl(&self) -> Option<&http::HeaderMap> {
         self.inner.trailers()
     }
 
-    /// Inspect the same terminal error returned by subsequent message calls.
-    #[must_use]
-    pub fn error(&self) -> Option<&ConnectError> {
+    fn error_impl(&self) -> Option<&ConnectError> {
         self.inner.error()
     }
 }

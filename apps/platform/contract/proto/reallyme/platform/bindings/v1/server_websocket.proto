@@ -1,0 +1,173 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "http/websocket/connection"
+    features: "http"
+    features: "websocket"
+    imports: "crate::http::WebSocketConnectionRuntime"
+    imports: "crate::http::WebSocketConnectionHooks"
+    imports: "crate::http::WebSocketLimits"
+    imports: "crate::http::WebSocketHeartbeatConfig"
+    imports: "crate::http::WebSocketShutdownConfig"
+    imports: "crate::http::WebSocketConnectionLimiter"
+    imports: "crate::http::WebSocketConnectionHandle"
+    imports: "crate::http::WebSocketMessage"
+    imports: "crate::http::WebSocketSendError"
+    imports: "crate::http::WebSocketCloseReason"
+    imports: "crate::http::websocket_upgrade_response"
+    imports: "crate::http::WebSocketUpgrade"
+    imports: "crate::http::WebSocketConnectionContext"
+    imports: "crate::http::WebSocketMessageHandler"
+    imports: "::std::sync::Arc"
+    imports: "crate::task::ShutdownToken"
+    imports: "::axum::response::Response"
+    owners {
+      name: "WebSocketConnectionRuntime"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "limits"
+          rust_type: "WebSocketLimits"
+        }
+        arguments {
+          name: "heartbeat"
+          rust_type: "WebSocketHeartbeatConfig"
+        }
+        arguments {
+          name: "shutdown_config"
+          rust_type: "WebSocketShutdownConfig"
+        }
+        arguments {
+          name: "shutdown"
+          rust_type: "ShutdownToken"
+        }
+        arguments {
+          name: "hooks"
+          rust_type: "Arc<dyn WebSocketConnectionHooks>"
+        }
+        arguments {
+          name: "connection_limiter"
+          rust_type: "WebSocketConnectionLimiter"
+        }
+        result: "Self"
+      }
+      methods {
+        name: "hooks"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        result: "Arc<dyn WebSocketConnectionHooks>"
+      }
+    }
+    owners {
+      name: "WebSocketConnectionHandle"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "send_message"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "message"
+          rust_type: "WebSocketMessage"
+        }
+        result: "Result<(), WebSocketSendError>"
+      }
+      methods {
+        name: "close"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "reason"
+          rust_type: "WebSocketCloseReason"
+        }
+        result: "Result<(), WebSocketSendError>"
+      }
+    }
+    functions {
+      name: "websocket_upgrade_response"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "Handler"
+      arguments {
+        name: "upgrade"
+        rust_type: "WebSocketUpgrade"
+      }
+      arguments {
+        name: "context"
+        rust_type: "WebSocketConnectionContext"
+      }
+      arguments {
+        name: "runtime"
+        rust_type: "WebSocketConnectionRuntime"
+      }
+      arguments {
+        name: "handler"
+        rust_type: "Handler"
+      }
+      result: "Response"
+      bounds {
+        parameter: "Handler"
+        constraints: "WebSocketMessageHandler"
+      }
+    }
+  }
+  modules {
+    source: "http/websocket/connection/model"
+    features: "http"
+    features: "websocket"
+    imports: "crate::http::WebSocketConnectionLimiter"
+    imports: "crate::http::WebSocketConnectionPermit"
+    owners {
+      name: "WebSocketConnectionLimiter"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+    }
+    owners {
+      name: "WebSocketConnectionPermit"
+      opaque {
+      }
+    }
+  }
+  modules {
+    source: "http/websocket/shutdown"
+    features: "http"
+    features: "websocket"
+    imports: "crate::http::gracefully_close_websocket"
+    imports: "crate::http::WebSocket"
+    imports: "crate::http::WebSocketCloseReason"
+    imports: "crate::http::WebSocketShutdownConfig"
+    functions {
+      name: "gracefully_close_websocket"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "socket"
+        rust_type: "&mut WebSocket"
+      }
+      arguments {
+        name: "reason"
+        rust_type: "WebSocketCloseReason"
+      }
+      arguments {
+        name: "shutdown"
+        rust_type: "WebSocketShutdownConfig"
+      }
+    }
+  }
+};

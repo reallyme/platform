@@ -1,0 +1,184 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "mcp/sdk_wasm"
+  worker_api: {
+    resource_metadata_path: "/.well-known/oauth-protected-resource/mcp"
+    rejection: "unauthenticated"
+    rejection: "insufficient_scope"
+    rejection: "origin_rejected"
+    rejection: "unavailable"
+    max_stream_limit_ms: 86400000
+    stream_limits: {
+      name: "lifetimeMs"
+      default_ms: 600000
+      description: "Absolute response lifetime."
+    }
+    stream_limits: {
+      name: "idleMs"
+      default_ms: 120000
+      description: "Maximum wait while the reader has demand."
+    }
+    stream_limits: {
+      name: "stallMs"
+      default_ms: 30000
+      description: "Maximum time without downstream demand."
+    }
+    capabilities: {
+      name: "StatelessTools"
+      methods: {
+        name: "list"
+        result: "readonly Tool[]"
+      }
+      methods: {
+        name: "call"
+        description: "Pass the request signal to cancellable host operations."
+        parameters: {
+          name: "name"
+          type: "string"
+        }
+        parameters: {
+          name: "argumentsValue"
+          type: "Readonly<Record<string, unknown>>"
+        }
+        parameters: {
+          name: "signal"
+          type: "AbortSignal"
+          optional: true
+        }
+        result: "Promise<CallToolResult>"
+      }
+      methods: {
+        name: "invalidArguments"
+        description: "Map invalid arguments for a visible tool to an application failure."
+        optional: true
+        parameters: {
+          name: "name"
+          type: "string"
+        }
+        result: "CallToolResult | undefined"
+      }
+    }
+    capabilities: {
+      name: "McpOAuthGate"
+      methods: {
+        name: "metadata"
+        parameters: {
+          name: "request"
+          type: "Request"
+        }
+        result: "Response"
+      }
+      methods: {
+        name: "authorize"
+        parameters: {
+          name: "request"
+          type: "Request"
+        }
+        result: "Promise<Decision>"
+      }
+      methods: {
+        name: "reject"
+        parameters: {
+          name: "status"
+          type: "Rejection"
+        }
+        result: "Response"
+      }
+    }
+    operations: {
+      name: "serveStatelessMcp"
+      description: "Serve one Streamable HTTP request after host admission."
+      parameters: {
+        name: "request"
+        type: "Request"
+      }
+      parameters: {
+        name: "implementation"
+        type: "Implementation"
+      }
+      parameters: {
+        name: "tools"
+        type: "StatelessTools"
+      }
+      parameters: {
+        name: "options"
+        type: "McpWorkerOptions"
+      }
+      result: "Promise<Response>"
+    }
+    operations: {
+      name: "serveStatefulMcp"
+      description: "Serve a host-authenticated session pinned to its owner for its entire lifetime."
+      parameters: {
+        name: "request"
+        type: "Request"
+      }
+      parameters: {
+        name: "session"
+        type: "StatefulMcpSession"
+      }
+      parameters: {
+        name: "options"
+        type: "McpWorkerOptions"
+      }
+      result: "Promise<Response>"
+    }
+    operations: {
+      name: "createMcpOAuth"
+      description: "Use the configured issuer to authorize one independent MCP request."
+      parameters: {
+        name: "input"
+        type: "unknown"
+      }
+      parameters: {
+        name: "scope"
+        type: "string"
+      }
+      parameters: {
+        name: "fetchIntrospection"
+        type: "McpOAuthTransport"
+        optional: true
+      }
+      result: "McpOAuthGate | undefined"
+    }
+  }
+  functions: {
+    name: "inspect_mcp_request_wasm"
+    metadata: {js_name: "inspectMcpRequest"}
+    parameters: {
+      name: "bytes"
+      rust_type: "Box<[u8]>"
+    }
+    parameters: {
+      name: "limit"
+      rust_type: "u32"
+    }
+    parameters: {
+      name: "stateful"
+      rust_type: "bool"
+    }
+    parameters: {
+      name: "version_header"
+      rust_type: "Option<String>"
+    }
+    result: "i32"
+  }
+  functions: {
+    name: "default_request_bytes"
+    metadata: {js_name: "mcpDefaultRequestBytes"}
+    result: "u32"
+  }
+  functions: {
+    name: "maximum_request_bytes"
+    metadata: {js_name: "mcpMaximumRequestBytes"}
+    result: "u32"
+  }
+};

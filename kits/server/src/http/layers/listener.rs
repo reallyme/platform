@@ -11,6 +11,8 @@ use tower::{Layer, Service};
 
 use crate::http::{HttpListenerIdentity, HttpListenerName, HttpListenerVisibility};
 
+include!("../../generated/native/sdk_http_layers_listener.rs");
+
 /// Creates middleware that attaches the runtime-selected listener identity.
 ///
 /// The identity comes from the concrete socket/listener configuration, never

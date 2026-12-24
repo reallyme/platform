@@ -21,10 +21,12 @@ use reallyme_app_kit::mcp_contract::{
 };
 use secrecy::{ExposeSecret, SecretString};
 use thiserror::Error;
-use url::{Position, Url, form_urlencoded};
+use url::{Position, Url};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::http::{ErrorCode, JsonErrorResponse, PublicHttpError};
+
+include!("../generated/native/introspection_codec.rs");
 
 const MCP: &str = "/mcp";
 const METADATA: &str = "/.well-known/oauth-protected-resource/mcp";
@@ -37,26 +39,7 @@ const TIMEOUT: Duration = Duration::from_secs(4);
 const MAXIMUM_FORM_BYTES: usize = 16384;
 const MAXIMUM_INTROSPECTION_BYTES: usize = 8192;
 
-/// OAuth resource configuration uses a confidential Authn introspection client.
-pub struct McpOAuthConfig {
-    /// Canonical MCP URL advertised to clients and required as token audience.
-    pub resource: Url,
-    /// Canonical HTTPS issuer origin without a path or trailing slash.
-    pub issuer: String,
-    /// Required OAuth scope for this MCP surface.
-    pub scope: String,
-    /// Authn introspection client identifier.
-    pub client_id: String,
-    /// Authn introspection client secret.
-    pub client_secret: SecretString,
-}
-
-/// Subject authenticated by the MCP resource middleware for the current request.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct McpOAuthSubject {
-    subject: Zeroizing<String>,
-    scopes: Zeroizing<String>,
-}
+include!("../generated/native/sdk_authn_mcp_oauth.rs");
 
 impl McpOAuthSubject {
     /// Returns the issuer-assigned opaque identifier for host grant evaluation.
@@ -69,13 +52,6 @@ impl McpOAuthSubject {
     pub fn has_scope(&self, scope: &str) -> bool {
         !scope.is_empty() && self.scopes.split(' ').any(|candidate| candidate == scope)
     }
-}
-
-/// Configuration failures contain no input or credential data.
-#[derive(Debug, Error)]
-#[error("Invalid MCP OAuth resource configuration ({reason:?})")]
-pub struct McpOAuthConfigError {
-    reason: ConfigReason,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -242,18 +218,7 @@ impl McpOAuth {
             client_id: self.config.client_id.as_str().into(),
             client_secret: self.config.client_secret.expose_secret().into(),
         };
-        // RFC 7662 uses form encoding for the request. Preallocate its bounded
-        // worst-case size to keep credentials out of abandoned allocations.
-        let form = {
-            let mut form =
-                form_urlencoded::Serializer::new(String::with_capacity(MAXIMUM_FORM_BYTES));
-            form.append_pair("token", request.token.as_str());
-            form.append_pair("token_type_hint", request.token_type_hint.as_str());
-            form.append_pair("client_id", request.client_id.as_str());
-            form.append_pair("client_secret", request.client_secret.as_str());
-            Zeroizing::new(form.finish())
-        };
-        drop(request);
+        let form = introspection_form(request)?;
         let envelope = BoundedHttpsRequest::new(
             HttpsMethod::Post,
             INTROSPECT,
@@ -273,8 +238,7 @@ impl McpOAuth {
         {
             return Err(Denial::Unavailable);
         }
-        let result = serde_json::from_slice::<TokenIntrospection>(response.body())
-            .map_err(|_| Denial::Unavailable)?;
+        let result = decode_introspection(response.body())?;
         self.validate_introspection(result)
     }
 

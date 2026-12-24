@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_ports_descriptor"
+  implementations: {
+    owner: "AppPortDescriptor"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "name"
+        rust_type: "AppPortName"
+      }
+      parameters: {
+        name: "required"
+        rust_type: "bool"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "&self"
+      result: "&AppPortName"
+    }
+    operations: {
+      name: "required"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+  }
+  records: {
+    name: "AppPortDescriptor"
+    metadata: {
+      docs: "Host-neutral app port descriptor."
+      docs: ""
+      docs: "Apps define which ports they require; app-kit defines the common descriptor"
+      docs: "shape used by native hosts, Worker hosts, and tests."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "name"
+      rust_type: "AppPortName"
+    }
+    fields: {
+      name: "required"
+      rust_type: "bool"
+    }
+  }
+};

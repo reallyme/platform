@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_ports_downstream"
+  implementations: {
+    owner: "AppDownstreamPortDescriptor"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "port"
+        rust_type: "AppPortDescriptor"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "port"
+      constant: true
+      receiver: "&self"
+      result: "&AppPortDescriptor"
+    }
+  }
+  records: {
+    name: "AppDownstreamPortDescriptor"
+    metadata: {
+      docs: "Host-neutral downstream port descriptor."
+      docs: ""
+      docs: "Downstream ports are app-owned outbound boundaries: another app, a remote"
+      docs: "capability, or an external provider that the app calls through a typed"
+      docs: "contract. The host supplies the concrete binding; this descriptor records"
+      docs: "the required capability independently of its transport or deployment."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "port"
+      rust_type: "AppPortDescriptor"
+    }
+  }
+};

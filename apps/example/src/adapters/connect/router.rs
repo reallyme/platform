@@ -10,12 +10,9 @@ use crate::app::ExampleAppContext;
 
 use super::service::ExampleConnectService;
 
-/// Builds the app-owned Connect router.
-///
-/// The example app carries a real Buf/protobuf contract, but generated Connect
-/// handlers remain transport adapters only. The app core stays host-neutral and
-/// the native server host owns the process lifecycle.
-pub fn connect_router(context: ExampleAppContext) -> Router {
+reallyme_example_contract::bind_example_api!(connect_router);
+
+fn connect_router_impl(context: ExampleAppContext) -> Router {
     Arc::new(ExampleConnectService::new(context)).register(Router::new())
 }
 

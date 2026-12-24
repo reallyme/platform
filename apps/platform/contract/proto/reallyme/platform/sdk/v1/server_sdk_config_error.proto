@@ -1,0 +1,511 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_error"
+  enums: {
+    name: "ConfigError"
+    metadata: {
+      docs: "Typed configuration loading and validation failures."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidEnvVarName"
+      metadata: {
+        docs: "A service provided an invalid environment variable name literal."
+        error: "environment variable name is invalid"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "EnvVarNameErrorReason"
+        metadata: {docs: "Why the literal is invalid."}
+      }
+    }
+    variants: {
+      name: "MissingRequiredVariable"
+      metadata: {
+        docs: "A required variable is not present in the environment."
+        error: "required environment variable is missing"
+      }
+      fields: {
+        name: "name"
+        rust_type: "EnvVarName"
+        metadata: {docs: "Name of the missing environment variable."}
+      }
+    }
+    variants: {
+      name: "InvalidUnicode"
+      metadata: {
+        docs: "The variable exists but cannot be represented as valid UTF-8 text."
+        error: "environment variable is not valid unicode"
+      }
+      fields: {
+        name: "name"
+        rust_type: "EnvVarName"
+        metadata: {docs: "Name of the non-Unicode environment variable."}
+      }
+    }
+    variants: {
+      name: "InvalidValue"
+      metadata: {
+        docs: "The variable exists but does not satisfy the expected parser."
+        error: "environment variable has an invalid value"
+      }
+      fields: {
+        name: "name"
+        rust_type: "EnvVarName"
+        metadata: {docs: "Name of the invalid environment variable."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValueErrorReason"
+        metadata: {docs: "Why the value is invalid."}
+      }
+    }
+    variants: {
+      name: "MissingProductionCriticalVariable"
+      metadata: {
+        docs: "A production-critical variable was omitted in a production-like"
+        docs: "environment."
+        error: "production-critical environment variable is missing"
+      }
+      fields: {
+        name: "name"
+        rust_type: "EnvVarName"
+        metadata: {docs: "Name of the missing environment variable."}
+      }
+      fields: {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+        metadata: {docs: "Environment in which it was required."}
+      }
+    }
+    variants: {
+      name: "InvalidBindAddressConfig"
+      metadata: {
+        docs: "Bind-address configuration is invalid."
+        error: "bind address configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "BindAddressConfigField"
+        metadata: {docs: "The invalid bind-address field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidTimeoutConfig"
+      metadata: {
+        docs: "Timeout configuration is invalid."
+        error: "timeout configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "TimeoutConfigField"
+        metadata: {docs: "The invalid timeout field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidBodyLimitConfig"
+      metadata: {
+        docs: "Body-limit configuration is invalid."
+        error: "body limit configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "BodyLimitConfigField"
+        metadata: {docs: "The invalid body-limit field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidConcurrencyLimitConfig"
+      metadata: {
+        docs: "Runtime concurrency-limit configuration is invalid."
+        error: "concurrency limit configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "ConcurrencyLimitConfigField"
+        metadata: {docs: "The invalid concurrency-limit field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidCorsConfig"
+      metadata: {
+        docs: "CORS configuration is invalid."
+        error: "cors configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "CorsConfigField"
+        metadata: {docs: "The invalid CORS field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "CorsPolicyDisallowedInEnvironment"
+      metadata: {
+        docs: "CORS policy is not allowed in the configured service environment."
+        error: "cors policy is not allowed in the configured environment"
+      }
+      fields: {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+        metadata: {docs: "The service environment that rejects this CORS policy."}
+      }
+    }
+    variants: {
+      name: "InvalidHttpServerConfig"
+      metadata: {
+        docs: "HTTP server configuration is invalid."
+        error: "http server configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "HttpServerConfigField"
+        metadata: {docs: "The invalid HTTP field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidHttp3ServerConfig"
+      metadata: {
+        docs: "HTTP/3 server configuration is invalid."
+        error: "http3 server configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "Http3ServerConfigField"
+        metadata: {docs: "The invalid HTTP/3 field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidGrpcServerConfig"
+      metadata: {
+        docs: "gRPC server configuration is invalid."
+        error: "grpc server configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "GrpcServerConfigField"
+        metadata: {docs: "The invalid gRPC field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+    variants: {
+      name: "InvalidObservabilityConfig"
+      metadata: {
+        docs: "Observability configuration is invalid."
+        error: "observability configuration is invalid"
+      }
+      fields: {
+        name: "field"
+        rust_type: "ObservabilityConfigField"
+        metadata: {docs: "The invalid observability field."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigValidationErrorReason"
+        metadata: {docs: "Why the field is invalid."}
+      }
+    }
+  }
+  enums: {
+    name: "EnvVarNameErrorReason"
+    metadata: {
+      docs: "Why an environment variable name literal is invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "The name is empty."}
+    }
+    variants: {
+      name: "InvalidCharacters"
+      metadata: {docs: "The name contains unsupported characters."}
+    }
+  }
+  enums: {
+    name: "ConfigValueErrorReason"
+    metadata: {
+      docs: "Why an environment-derived value could not be parsed."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidSocketAddress"
+      metadata: {docs: "The value is not a valid socket address."}
+    }
+    variants: {
+      name: "InvalidInteger"
+      metadata: {docs: "The value is not a valid integer."}
+    }
+    variants: {
+      name: "InvalidServiceEnvironment"
+      metadata: {docs: "The value is not a valid service environment."}
+    }
+    variants: {
+      name: "InvalidLogFormat"
+      metadata: {docs: "The value is not a supported log format."}
+    }
+    variants: {
+      name: "InvalidBoolean"
+      metadata: {docs: "The value is not a valid boolean."}
+    }
+  }
+  enums: {
+    name: "ConfigValidationErrorReason"
+    metadata: {
+      docs: "Why a validated config field is invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The field must be greater than zero."}
+    }
+    variants: {
+      name: "MustBeAtLeastMinimum"
+      metadata: {docs: "The field must be at least the configured minimum."}
+    }
+    variants: {
+      name: "MustBeLessThanOrEqualToMaximum"
+      metadata: {docs: "The field must be less than or equal to the configured maximum."}
+    }
+    variants: {
+      name: "MustBeNonEmpty"
+      metadata: {docs: "The field must not be empty."}
+    }
+    variants: {
+      name: "InvalidHeaderValue"
+      metadata: {docs: "The field must be a valid header value."}
+    }
+    variants: {
+      name: "InvalidOrigin"
+      metadata: {docs: "The field must be a syntactically valid origin."}
+    }
+    variants: {
+      name: "UnsupportedProtocol"
+      metadata: {docs: "The configured protocol is recognized but not supported by this build."}
+    }
+    variants: {
+      name: "InvalidNetworkRange"
+      metadata: {docs: "The field must be a valid IP address or CIDR range."}
+    }
+  }
+  enums: {
+    name: "BindAddressConfigField"
+    metadata: {
+      docs: "Bind-address config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Port"
+      metadata: {docs: "The TCP port number."}
+    }
+  }
+  enums: {
+    name: "TimeoutConfigField"
+    metadata: {
+      docs: "Timeout config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "RequestTimeout"
+      metadata: {docs: "The per-request timeout."}
+    }
+  }
+  enums: {
+    name: "BodyLimitConfigField"
+    metadata: {
+      docs: "Body-limit config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "RequestBodyLimitBytes"
+      metadata: {docs: "The maximum request body size in bytes."}
+    }
+  }
+  enums: {
+    name: "ConcurrencyLimitConfigField"
+    metadata: {
+      docs: "Concurrency-limit config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "HttpInFlightRequests"
+      metadata: {docs: "Maximum concurrent HTTP requests."}
+    }
+    variants: {
+      name: "GrpcInFlightRequests"
+      metadata: {docs: "Maximum concurrent gRPC requests."}
+    }
+    variants: {
+      name: "WebSocketConnections"
+      metadata: {docs: "Maximum concurrent WebSocket connections."}
+    }
+  }
+  enums: {
+    name: "CorsConfigField"
+    metadata: {
+      docs: "CORS config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "AllowOrigin"
+      metadata: {docs: "The allowed origin value."}
+    }
+  }
+  enums: {
+    name: "HttpServerConfigField"
+    metadata: {
+      docs: "HTTP config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "BindAddress"
+      metadata: {docs: "The server bind address."}
+    }
+    variants: {
+      name: "Security"
+      metadata: {docs: "Generic HTTP security posture."}
+    }
+  }
+  enums: {
+    name: "Http3ServerConfigField"
+    metadata: {
+      docs: "HTTP/3 config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Enabled"
+      metadata: {docs: "Whether HTTP/3 over QUIC is enabled."}
+    }
+  }
+  enums: {
+    name: "GrpcServerConfigField"
+    metadata: {
+      docs: "gRPC config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "BindAddress"
+      metadata: {docs: "The server bind address."}
+    }
+  }
+  enums: {
+    name: "ObservabilityConfigField"
+    metadata: {
+      docs: "Observability config fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "TracingFilterDirectives"
+      metadata: {docs: "The tracing filter directives."}
+    }
+    variants: {
+      name: "MetricsIdleTimeout"
+      metadata: {docs: "The metrics idle timeout."}
+    }
+    variants: {
+      name: "HttpRequestLogSampleRate"
+      metadata: {docs: "HTTP request log sample rate."}
+    }
+    variants: {
+      name: "HttpSlowRequestThreshold"
+      metadata: {docs: "HTTP slow request threshold."}
+    }
+  }
+};

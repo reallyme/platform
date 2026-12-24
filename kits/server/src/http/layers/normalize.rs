@@ -26,10 +26,7 @@ use super::super::ids::request_id_from_headers;
 use super::super::response::JsonErrorResponse;
 use super::listener::listener_name_for_request;
 
-/// Layer that normalizes transport-generated HTTP error responses into the
-/// stable JSON public error envelope.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NormalizeHttpErrorResponsesLayer;
+include!("../../generated/native/sdk_http_layers_normalize.rs");
 
 /// Creates middleware that normalizes transport-generated HTTP errors into the
 /// stable JSON envelope where `server-kit` has a deliberate public mapping.

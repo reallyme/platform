@@ -14,14 +14,14 @@ use super::validation::validate_nats_url;
 use super::{JetStreamCredentials, JetStreamTlsPolicy};
 use crate::error::JetStreamError;
 
-/// Connects a core NATS client for JetStream use.
-pub async fn connect_client(nats_url: &str) -> Result<async_nats::Client, JetStreamError> {
+include!("../generated/native/sdk_config_connection.rs");
+
+async fn connect_client_impl(nats_url: &str) -> Result<async_nats::Client, JetStreamError> {
     let tls_policy = JetStreamTlsPolicy::derive_from_url(nats_url)?;
     connect_with_credentials(nats_url, tls_policy, &JetStreamCredentials::None).await
 }
 
-/// Connects a core NATS client for JetStream use with explicit credentials.
-pub async fn connect_with_credentials(
+async fn connect_with_credentials_impl(
     nats_url: &str,
     tls_policy: JetStreamTlsPolicy,
     credentials: &JetStreamCredentials,
@@ -29,10 +29,7 @@ pub async fn connect_with_credentials(
     connect_with_tls_roots(nats_url, tls_policy, credentials, None).await
 }
 
-/// Connects with credentials while trusting only the supplied certificate roots.
-///
-/// The custom roots are not combined with host or bundled public roots.
-pub async fn connect_with_credentials_and_custom_tls_roots(
+async fn connect_with_credentials_and_custom_tls_roots_impl(
     nats_url: &str,
     tls_policy: JetStreamTlsPolicy,
     credentials: &JetStreamCredentials,
@@ -128,10 +125,7 @@ fn build_nats_tls_config(
         .map_err(|_| JetStreamError::ConnectFailed)
 }
 
-/// Connects a core NATS client for JetStream use with explicit credentials.
-///
-/// This name is kept for backwards compatibility.
-pub async fn connect_client_with_credentials(
+async fn connect_client_with_credentials_impl(
     nats_url: &str,
     tls_policy: JetStreamTlsPolicy,
     credentials: &JetStreamCredentials,

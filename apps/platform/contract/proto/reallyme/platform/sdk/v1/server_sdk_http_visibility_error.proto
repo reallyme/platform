@@ -1,0 +1,119 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_visibility_error"
+  enums: {
+    name: "HttpRoutePolicyError"
+    metadata: {
+      docs: "Typed route-policy validation error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ListenerName"
+      metadata: {
+        docs: "HTTP listener name failed validation."
+        error: "http listener name failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "HttpRoutePolicyErrorReason"
+        metadata: {docs: "Validation reason."}
+      }
+    }
+    variants: {
+      name: "VisibilityClass"
+      metadata: {
+        docs: "Custom visibility class failed validation."
+        error: "http visibility class failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "HttpRoutePolicyErrorReason"
+        metadata: {docs: "Validation reason."}
+      }
+    }
+    variants: {
+      name: "RoutePrefix"
+      metadata: {
+        docs: "HTTP route prefix failed validation."
+        error: "http route prefix failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "HttpRoutePolicyErrorReason"
+        metadata: {docs: "Validation reason."}
+      }
+    }
+    variants: {
+      name: "RateLimitTier"
+      metadata: {
+        docs: "HTTP route rate-limit tier name failed validation."
+        error: "http rate-limit tier name failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "HttpRoutePolicyErrorReason"
+        metadata: {docs: "Validation reason."}
+      }
+    }
+    variants: {
+      name: "AuthPolicy"
+      metadata: {
+        docs: "HTTP route auth policy name failed validation."
+        error: "http auth policy name failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "HttpRoutePolicyErrorReason"
+        metadata: {docs: "Validation reason."}
+      }
+    }
+  }
+  enums: {
+    name: "HttpRoutePolicyErrorReason"
+    metadata: {
+      docs: "Low-cardinality route-policy validation reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "Value is empty."}
+    }
+    variants: {
+      name: "TooLong"
+      metadata: {docs: "Value is too long."}
+    }
+    variants: {
+      name: "InvalidBoundary"
+      metadata: {docs: "Value starts or ends with an invalid delimiter."}
+    }
+    variants: {
+      name: "InvalidCharacters"
+      metadata: {docs: "Value contains unsupported characters."}
+    }
+    variants: {
+      name: "InvalidRouteShape"
+      metadata: {docs: "Route prefix is not a stable absolute path prefix."}
+    }
+    variants: {
+      name: "Duplicate"
+      metadata: {docs: "A route prefix was configured more than once."}
+    }
+  }
+};

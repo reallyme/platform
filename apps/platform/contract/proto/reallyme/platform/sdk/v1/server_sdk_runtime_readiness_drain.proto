@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_readiness_drain"
+  implementations: {
+    owner: "ReadinessDrainDelayError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "ReadinessDrainDelayErrorReason"
+    }
+  }
+  implementations: {
+    owner: "ReadinessDrainDelay"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, ReadinessDrainDelayError>"
+    }
+    operations: {
+      name: "as_duration"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  records: {
+    name: "ReadinessDrainDelay"
+    metadata: {
+      docs: "Time allowed for traffic routers to observe NotReady before listeners drain."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Duration"}
+  }
+  records: {
+    name: "ReadinessDrainDelayError"
+    metadata: {
+      docs: "Typed readiness propagation delay validation failure."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "invalid readiness drain delay"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "ReadinessDrainDelayErrorReason"
+    }
+  }
+  enums: {
+    name: "ReadinessDrainDelayErrorReason"
+    metadata: {
+      docs: "Invalid readiness propagation delay reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ExceedsMaximum"
+      metadata: {docs: "The requested delay exceeds the bounded propagation window."}
+    }
+  }
+};

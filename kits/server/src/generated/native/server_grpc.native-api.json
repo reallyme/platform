@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_grpc.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/grpc/deadline.rs",
+      "declaration": "pub fn apply_client_timeout<T>(request: &mut Request<T>, timeout: GrpcTimeout) {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::apply_client_timeout;\nuse crate::grpc::GrpcTimeout;\nuse ::tonic::Request;\nfn verify<T>(request: &mut Request<T>, timeout: GrpcTimeout) { apply_client_timeout(request, timeout) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/deadline.rs",
+      "declaration": "pub fn caller_timeout<T>(request: &Request<T>) -> Result<Option<GrpcTimeout>, GrpcDeadlineError> {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::caller_timeout;\nuse crate::grpc::GrpcDeadlineError;\nuse crate::grpc::GrpcTimeout;\nuse ::tonic::Request;\nfn verify<T>(request: &Request<T>) -> Result<Option<GrpcTimeout>, GrpcDeadlineError> { caller_timeout(request) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/deadline.rs",
+      "declaration": "pub fn effective_timeout<T>(request: &Request<T>, maximum_timeout: GrpcTimeout) -> Result<GrpcTimeout, GrpcDeadlineError> {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::effective_timeout;\nuse crate::grpc::GrpcDeadlineError;\nuse crate::grpc::GrpcTimeout;\nuse ::tonic::Request;\nfn verify<T>(request: &Request<T>, maximum_timeout: GrpcTimeout) -> Result<GrpcTimeout, GrpcDeadlineError> { effective_timeout(request, maximum_timeout) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/deadline.rs",
+      "declaration": "pub async fn run_with_timeout<F, T>(timeout: GrpcTimeout, future: F) -> Result<T, GrpcDeadlineError> where F: Future<Output = T>, {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::run_with_timeout;\nuse crate::grpc::GrpcDeadlineError;\nuse crate::grpc::GrpcTimeout;\nuse ::std::future::Future;\nfn verify<F, T>(timeout: GrpcTimeout, future: F) -> impl ::std::future::Future<Output = Result<T, GrpcDeadlineError>> where F: Future<Output = T>, { run_with_timeout(timeout, future) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/health.rs",
+      "declaration": "pub async fn set_named_service_status<Service>(reporter: &mut GrpcHealthReporter, response: HealthResponse) where Service: NamedService, {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::set_named_service_status;\nuse crate::grpc::GrpcHealthReporter;\nuse ::tonic::server::NamedService;\nuse crate::health::HealthResponse;\nfn verify<Service>(reporter: &mut GrpcHealthReporter, response: HealthResponse) -> impl ::std::future::Future<Output = ()> where Service: NamedService, { set_named_service_status::<Service>(reporter, response) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/health.rs",
+      "declaration": "pub async fn set_readiness_status<Service>(reporter: &mut GrpcHealthReporter, readiness: &Readiness) where Service: NamedService, {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::set_readiness_status;\nuse crate::grpc::GrpcHealthReporter;\nuse ::tonic::server::NamedService;\nuse crate::health::Readiness;\nfn verify<Service>(reporter: &mut GrpcHealthReporter, readiness: &Readiness) -> impl ::std::future::Future<Output = ()> where Service: NamedService, { set_readiness_status::<Service>(reporter, readiness) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/interceptors.rs",
+      "declaration": "#[derive(Clone)] pub struct GrpcSecurityInterceptor<Authentication, Authorization> {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::GrpcSecurityInterceptor;\nfn verify<Authentication, Authorization>(value: GrpcSecurityInterceptor<Authentication, Authorization>) -> GrpcSecurityInterceptor<Authentication, Authorization> { value }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/interceptors.rs",
+      "declaration": "impl<Authentication, Authorization> GrpcSecurityInterceptor<Authentication, Authorization> { pub fn new(authentication: Authentication, authorization: Authorization) -> Self {} }",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::GrpcSecurityInterceptor;\nfn verify<Authentication, Authorization>(authentication: Authentication, authorization: Authorization) -> GrpcSecurityInterceptor<Authentication, Authorization> { GrpcSecurityInterceptor::new(authentication, authorization) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/metadata.rs",
+      "declaration": "pub fn correlation_ids_from_request<T>(request: &Request<T>) -> Option<GrpcCorrelationIds> {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::correlation_ids_from_request;\nuse crate::grpc::GrpcCorrelationIds;\nuse ::tonic::Request;\nfn verify<T>(request: &Request<T>) -> Option<GrpcCorrelationIds> { correlation_ids_from_request(request) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/metadata.rs",
+      "declaration": "pub fn request_id_from_request<T>(request: &Request<T>) -> Option<RequestId> {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::request_id_from_request;\nuse ::tonic::Request;\nuse crate::transport::RequestId;\nfn verify<T>(request: &Request<T>) -> Option<RequestId> { request_id_from_request(request) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/metadata.rs",
+      "declaration": "pub fn trace_id_from_request<T>(request: &Request<T>) -> Option<TraceId> {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::trace_id_from_request;\nuse ::tonic::Request;\nuse crate::transport::TraceId;\nfn verify<T>(request: &Request<T>) -> Option<TraceId> { trace_id_from_request(request) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/metadata.rs",
+      "declaration": "pub fn attach_correlation_ids<T>(request: &mut Request<T>) -> Result<GrpcCorrelationIds, GrpcMetadataError> {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::attach_correlation_ids;\nuse crate::grpc::GrpcCorrelationIds;\nuse crate::grpc::GrpcMetadataError;\nuse ::tonic::Request;\nfn verify<T>(request: &mut Request<T>) -> Result<GrpcCorrelationIds, GrpcMetadataError> { attach_correlation_ids(request) }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/reflection.rs",
+      "declaration": "pub struct ReflectionServiceBuilder {}",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::ReflectionServiceBuilder;\nfn verify(value: ReflectionServiceBuilder) -> ReflectionServiceBuilder { value }\n"
+    },
+    {
+      "source": "kits/server/src/grpc/reflection.rs",
+      "declaration": "impl ReflectionServiceBuilder { pub fn build_v1(self) -> Result<tonic_reflection::pb::v1::server_reflection_server::ServerReflectionServer<impl tonic_reflection::server::v1::ServerReflection,>, tonic_reflection::server::Error,> {} }",
+      "guard": "#[cfg(feature = \"tonic-grpc\")]",
+      "probe": "use crate::grpc::ReflectionServiceBuilder;\nfn verify(receiver: ReflectionServiceBuilder) -> Result<tonic_reflection::pb::v1::server_reflection_server::ServerReflectionServer<impl tonic_reflection::server::v1::ServerReflection,>, tonic_reflection::server::Error,> { ReflectionServiceBuilder::build_v1(receiver) }\n"
+    }
+  ]
+}

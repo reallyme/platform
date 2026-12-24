@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/app_transport.proto",
+  "root": "kits/app/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/app/src/adapters/http/native/client.rs",
+      "declaration": "#[derive(Clone)] pub struct BoundedHttpsClient {}",
+      "guard": "#[cfg(feature = \"native-http\")]",
+      "probe": "fn verify(value: BoundedHttpsClient) -> BoundedHttpsClient { value }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/native/client.rs",
+      "declaration": "impl BoundedHttpsClient { pub async fn execute(&self, request: BoundedHttpsRequest<'_>) -> Result<BoundedHttpsResponse, HttpsTransportError> {} }",
+      "guard": "#[cfg(feature = \"native-http\")]",
+      "probe": "fn verify(receiver: &BoundedHttpsClient, request: BoundedHttpsRequest<'_>) -> impl ::std::future::Future<Output = Result<BoundedHttpsResponse, HttpsTransportError>> { BoundedHttpsClient::execute(receiver, request) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/native/request.rs",
+      "declaration": "impl<'a> BoundedHttpsRequest<'a> { pub fn new(method: HttpsMethod, target: &'a str, body: &'a [u8], timeout: Duration, limits: HttpsExchangeLimits) -> Result<Self, HttpsTransportError> {} }",
+      "guard": "#[cfg(feature = \"native-http\")]",
+      "probe": "use ::std::time::Duration;\nfn verify<'a>(method: HttpsMethod, target: &'a str, body: &'a [u8], timeout: Duration, limits: HttpsExchangeLimits) -> Result<BoundedHttpsRequest<'a>, HttpsTransportError> { BoundedHttpsRequest::new(method, target, body, timeout, limits) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/native/request.rs",
+      "declaration": "impl<'a> BoundedHttpsRequest<'a> { pub fn get(target: &'a str, timeout: Duration, limits: HttpsExchangeLimits) -> Result<Self, HttpsTransportError> {} }",
+      "guard": "#[cfg(feature = \"native-http\")]",
+      "probe": "use ::std::time::Duration;\nfn verify<'a>(target: &'a str, timeout: Duration, limits: HttpsExchangeLimits) -> Result<BoundedHttpsRequest<'a>, HttpsTransportError> { BoundedHttpsRequest::get(target, timeout, limits) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/native/request.rs",
+      "declaration": "impl<'a> BoundedHttpsRequest<'a> { pub fn with_content_type(mut self, content_type: &'static str) -> Result<Self, HttpsTransportError> {} }",
+      "guard": "#[cfg(feature = \"native-http\")]",
+      "probe": "fn verify<'a>(receiver: BoundedHttpsRequest<'a>, content_type: &'static str) -> Result<BoundedHttpsRequest<'a>, HttpsTransportError> { BoundedHttpsRequest::with_content_type(receiver, content_type) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/native/request.rs",
+      "declaration": "impl<'a> BoundedHttpsRequest<'a> { pub fn with_accept(mut self, accept: &'static str) -> Result<Self, HttpsTransportError> {} }",
+      "guard": "#[cfg(feature = \"native-http\")]",
+      "probe": "fn verify<'a>(receiver: BoundedHttpsRequest<'a>, accept: &'static str) -> Result<BoundedHttpsRequest<'a>, HttpsTransportError> { BoundedHttpsRequest::with_accept(receiver, accept) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/native/request.rs",
+      "declaration": "impl<'a> BoundedHttpsRequest<'a> { #[must_use] pub const fn with_captured_response_header(mut self, header: CapturedResponseHeader) -> Self {} }",
+      "guard": "#[cfg(feature = \"native-http\")]",
+      "probe": "fn verify<'a>(receiver: BoundedHttpsRequest<'a>, header: CapturedResponseHeader) -> BoundedHttpsRequest<'a> { BoundedHttpsRequest::with_captured_response_header(receiver, header) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/worker/fetch.rs",
+      "declaration": "impl FetchResponse { pub async fn bytes(&mut self, maximum: usize) -> Result<Zeroizing<Vec<u8>>> {} }",
+      "guard": "#[cfg(feature = \"worker-http\")]",
+      "probe": "use crate::adapters::http::worker::FetchResponse;\nuse crate::adapters::http::worker::Result;\nuse ::zeroize::Zeroizing;\nfn verify(receiver: &mut FetchResponse, maximum: usize) -> impl ::std::future::Future<Output = Result<Zeroizing<Vec<u8>>>> { FetchResponse::bytes(receiver, maximum) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/worker/fetch.rs",
+      "declaration": "pub async fn fetch(request: &web_sys::Request) -> Result<FetchResponse> {}",
+      "guard": "#[cfg(feature = \"worker-http\")]",
+      "probe": "use crate::adapters::http::worker::FetchResponse;\nuse crate::adapters::http::worker::Result;\nuse crate::adapters::http::worker::fetch;\nfn verify(request: &web_sys::Request) -> impl ::std::future::Future<Output = Result<FetchResponse>> { fetch(request) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/worker/response.rs",
+      "declaration": "impl Response { pub async fn bytes(&mut self, maximum: usize) -> Result<Zeroizing<Vec<u8>>> {} }",
+      "guard": "#[cfg(feature = \"worker-http\")]",
+      "probe": "use crate::adapters::http::worker::Response;\nuse crate::adapters::http::worker::Result;\nuse ::zeroize::Zeroizing;\nfn verify(receiver: &mut Response, maximum: usize) -> impl ::std::future::Future<Output = Result<Zeroizing<Vec<u8>>>> { Response::bytes(receiver, maximum) }\n"
+    },
+    {
+      "source": "kits/app/src/adapters/http/worker/request.rs",
+      "declaration": "impl Request { pub async fn bytes(&mut self, maximum: usize) -> Result<Zeroizing<Vec<u8>>> {} }",
+      "guard": "#[cfg(feature = \"worker-http\")]",
+      "probe": "use crate::adapters::http::worker::Request;\nuse crate::adapters::http::worker::Result;\nuse ::zeroize::Zeroizing;\nfn verify(receiver: &mut Request, maximum: usize) -> impl ::std::future::Future<Output = Result<Zeroizing<Vec<u8>>>> { Request::bytes(receiver, maximum) }\n"
+    }
+  ]
+}

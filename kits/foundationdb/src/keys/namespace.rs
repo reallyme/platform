@@ -5,11 +5,7 @@
 
 use crate::keys::{error::KeyLabelError, validation::validate_static_key_label};
 
-/// Stable namespace label for a family of keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KeyNamespace {
-    value: &'static str,
-}
+include!("../generated/native/sdk_keys_namespace.rs");
 
 impl KeyNamespace {
     /// Creates a namespace from a compile-time allowlisted value.

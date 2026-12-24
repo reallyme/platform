@@ -3,22 +3,12 @@
 
 use std::fmt;
 
-use serde::Serialize;
 use thiserror::Error;
 use uuid::Uuid;
 
-/// Identifier parsing failures for request and trace IDs.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum IdentifierValueError {
-    /// The value is not a valid UUID.
-    #[error("identifier value is not a valid uuid")]
-    InvalidUuid,
-}
+include!("../generated/native/sdk_transport_ids.rs");
 
-/// Typed request identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
-#[serde(transparent)]
-pub struct RequestId(Uuid);
+include!("../generated/documents/request_id.rs");
 
 impl RequestId {
     /// Creates a fresh request identifier.
@@ -52,10 +42,7 @@ impl fmt::Display for RequestId {
     }
 }
 
-/// Typed trace identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
-#[serde(transparent)]
-pub struct TraceId(Uuid);
+include!("../generated/documents/trace_id.rs");
 
 impl TraceId {
     /// Creates a fresh trace identifier.

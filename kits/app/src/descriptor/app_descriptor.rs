@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
-
 use crate::auth::{AppCapability, AppPermission};
 use crate::config::AppConfigSource;
 use crate::lifecycle::{
@@ -13,29 +11,9 @@ use crate::metrics::AppMetricNamespace;
 use crate::ports::AppAdapterKind;
 use crate::registration::AppDependency;
 
-/// Host-neutral descriptor for a ReallyMe app.
-///
-/// This descriptor is the standard app-kit summary of what an app is and what
-/// it exposes. It intentionally does not contain host runtime objects such as
-/// Axum routers, tonic services, listener sockets, shutdown tokens, or task
-/// handles.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppDescriptor",
-    try_from = "crate::app_contract::AppDescriptor"
-)]
-pub struct AppDescriptor {
-    metadata: AppMetadata,
-    config_source: Option<AppConfigSource>,
-    metric_namespace: AppMetricNamespace,
-    dependencies: Vec<AppDependency>,
-    permissions: Vec<AppPermission>,
-    capabilities: Vec<AppCapability>,
-    adapters: Vec<AppAdapterKind>,
-    startup_checks: Vec<AppStartupCheckDescriptor>,
-    background_tasks: Vec<AppBackgroundTaskDescriptor>,
-    cleanup_hooks: Vec<AppCleanupHookDescriptor>,
-}
+include!("../generated/native/app_descriptor.rs");
+
+include!("../generated/native/sdk_descriptor_app_descriptor.rs");
 
 impl AppDescriptor {
     /// Constructs an app descriptor with no optional declarations.

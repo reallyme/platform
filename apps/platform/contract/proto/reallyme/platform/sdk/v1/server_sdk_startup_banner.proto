@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_startup_banner"
+  implementations: {
+    owner: "StartupBanner"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "text"
+        rust_type: "&'static str"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "text"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  functions: {
+    name: "should_emit_startup_banner"
+    constant: true
+    parameters: {
+      name: "banner"
+      rust_type: "StartupBanner"
+    }
+    parameters: {
+      name: "service_environment"
+      rust_type: "ServiceEnvironment"
+    }
+    parameters: {
+      name: "log_format"
+      rust_type: "LogFormat"
+    }
+    result: "bool"
+  }
+  records: {
+    name: "StartupBanner"
+    metadata: {
+      docs: "Static, host-supplied startup banner content."
+      docs: ""
+      docs: "The runtime accepts only a `&'static str` so server composition keeps"
+      docs: "ownership of the operator-facing text. It deliberately does not accept a"
+      docs: "runtime-configured string: startup output must not become an unbounded or"
+      docs: "secret-bearing configuration channel."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+    }
+    fields: {
+      name: "text"
+      rust_type: "&'static str"
+    }
+  }
+};

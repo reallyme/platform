@@ -10,40 +10,17 @@ use crate::runtime::{HttpRateLimitScope, HttpRateLimitTierPolicy};
 
 use super::{OVERFLOW_SHARD_LIMIT, RateLimitRegistry};
 
+include!("../../generated/native/sdk_runtime_rate_limit_read.rs");
+
 /// Read-only access to the registry used by one native listener.
 #[derive(Clone)]
 pub struct RateLimitReader(Arc<OnceLock<Arc<RateLimitRegistry>>>);
-
-/// Low-cardinality reasons a live rate-limit snapshot could not be read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RateLimitReadErrorReason {
-    /// The runtime has not initialized the listener's registry.
-    ListenerNotStarted,
-    /// The live registry cannot safely produce a snapshot.
-    StateUnavailable,
-}
-
-/// Typed error from a live rate-limit read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("rate-limit state unavailable: {reason:?}")]
-pub struct RateLimitReadError {
-    reason: RateLimitReadErrorReason,
-}
 
 impl RateLimitReadError {
     /// Returns the safe failure reason.
     pub const fn reason(self) -> RateLimitReadErrorReason {
         self.reason
     }
-}
-
-/// Aggregate state and policy of one configured rate-limit tier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RateLimitTierSnapshot {
-    policy: HttpRateLimitTierPolicy,
-    effective_source_capacity: usize,
-    retained_buckets: usize,
-    overflow_buckets: usize,
 }
 
 impl RateLimitTierSnapshot {

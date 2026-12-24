@@ -8,19 +8,7 @@ use std::fmt::Write as _;
 
 use thiserror::Error;
 
-/// Maximum tenant-name length accepted by the Platform convention.
-///
-/// The deliberately conservative bound keeps tenant identifiers small enough
-/// for configuration, metrics, and operational tooling while leaving ample
-/// room for descriptive deployment-owned names.
-pub const MAX_FOUNDATIONDB_TENANT_NAME_LENGTH: usize = 63;
-
-/// Validated FoundationDB tenant name owned without heap allocation.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct FoundationDbTenantName {
-    bytes: [u8; MAX_FOUNDATIONDB_TENANT_NAME_LENGTH],
-    length: u8,
-}
+include!("../generated/native/sdk_fdb_tenant_name.rs");
 
 impl FoundationDbTenantName {
     /// Validates and copies a tenant name.
@@ -72,9 +60,8 @@ impl FoundationDbTenantName {
 
 impl fmt::Debug for FoundationDbTenantName {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("FoundationDbTenantName(")?;
-        fmt::Display::fmt(self, formatter)?;
-        formatter.write_char(')')
+        // Derived diagnostics on tenant errors must not disclose deployment identifiers.
+        formatter.write_str("FoundationDbTenantName([redacted])")
     }
 }
 
@@ -85,34 +72,6 @@ impl fmt::Display for FoundationDbTenantName {
         }
         Ok(())
     }
-}
-
-/// FoundationDB tenant-name validation error.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-pub enum FoundationDbTenantNameError {
-    /// The candidate violates the stable tenant-name convention.
-    #[error("invalid foundationdb tenant name: {reason}")]
-    Invalid {
-        /// Stable, non-sensitive validation reason.
-        reason: FoundationDbTenantNameErrorReason,
-    },
-}
-
-/// Stable FoundationDB tenant-name validation reasons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-pub enum FoundationDbTenantNameErrorReason {
-    /// The candidate is empty.
-    #[error("empty")]
-    Empty,
-    /// The candidate exceeds the supported bound.
-    #[error("too long")]
-    TooLong,
-    /// The candidate contains a character outside the allowlist.
-    #[error("invalid character")]
-    InvalidCharacter,
-    /// The candidate begins or ends with a hyphen.
-    #[error("invalid boundary")]
-    InvalidBoundary,
 }
 
 #[cfg(test)]

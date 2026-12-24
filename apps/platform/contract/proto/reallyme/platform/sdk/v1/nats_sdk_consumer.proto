@@ -1,0 +1,345 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_consumer"
+  enums: {
+    name: "JetStreamAckDisposition"
+    metadata: {
+      docs: "Supported JetStream acknowledgment dispositions."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Ack"
+      metadata: {docs: "Positively acknowledge successful handling."}
+    }
+    variants: {
+      name: "Nak"
+      metadata: {docs: "Negative-acknowledge for later retry."}
+    }
+    variants: {
+      name: "Term"
+      metadata: {docs: "Terminate further redelivery attempts."}
+    }
+    variants: {
+      name: "Progress"
+      metadata: {docs: "Extend the broker's acknowledgment deadline while work continues."}
+    }
+  }
+  records: {
+    name: "JetStreamDeliveryInfo"
+    metadata: {
+      docs: "Reusable JetStream delivery metadata extracted from the server ack subject."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Default"
+    }
+    fields: {
+      name: "stream_sequence"
+      rust_type: "Option<u64>"
+    }
+    fields: {
+      name: "consumer_sequence"
+      rust_type: "Option<u64>"
+    }
+    fields: {
+      name: "pending"
+      rust_type: "Option<u64>"
+    }
+  }
+  records: {
+    name: "JetStreamDelivery"
+    metadata: {docs: "Generic consumed JetStream delivery with ack/nak/term helpers."}
+    fields: {
+      name: "subject"
+      rust_type: "String"
+    }
+    fields: {
+      name: "payload"
+      rust_type: "Bytes"
+    }
+    fields: {
+      name: "headers"
+      rust_type: "Option<async_nats::HeaderMap>"
+    }
+    fields: {
+      name: "info"
+      rust_type: "JetStreamDeliveryInfo"
+    }
+    fields: {
+      name: "acker"
+      rust_type: "JetStreamDeliveryAcker"
+    }
+  }
+  records: {
+    name: "JetStreamPullConsumer"
+    metadata: {docs: "Shared JetStream pull-consumer with reusable message helpers."}
+    generics: "<B = ContextConsumerBackend>"
+    fields: {
+      name: "config"
+      rust_type: "JetStreamConsumerConfig"
+    }
+    fields: {
+      name: "backend"
+      rust_type: "B"
+    }
+    constraints: "B: JetStreamConsumerBackend"
+  }
+  implementations: {
+    owner: "JetStreamDeliveryInfo"
+    operations: {
+      name: "new"
+      metadata: {docs: "Constructs delivery metadata."}
+      constant: true
+      parameters: {
+        name: "stream_sequence"
+        rust_type: "Option<u64>"
+      }
+      parameters: {
+        name: "consumer_sequence"
+        rust_type: "Option<u64>"
+      }
+      parameters: {
+        name: "pending"
+        rust_type: "Option<u64>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "stream_sequence"
+      metadata: {docs: "Returns the JetStream stream sequence when available."}
+      constant: true
+      receiver: "&self"
+      result: "Option<u64>"
+      copy_field: "stream_sequence"
+    }
+    operations: {
+      name: "consumer_sequence"
+      metadata: {docs: "Returns the JetStream consumer sequence when available."}
+      constant: true
+      receiver: "&self"
+      result: "Option<u64>"
+      copy_field: "consumer_sequence"
+    }
+    operations: {
+      name: "pending"
+      metadata: {docs: "Returns the remaining pending message count when available."}
+      constant: true
+      receiver: "&self"
+      result: "Option<u64>"
+      copy_field: "pending"
+    }
+  }
+  implementations: {
+    owner: "JetStreamDelivery"
+    operations: {
+      name: "subject"
+      metadata: {docs: "Returns the message subject."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "payload"
+      metadata: {docs: "Returns the message payload bytes."}
+      receiver: "&self"
+      result: "&[u8]"
+    }
+    operations: {
+      name: "headers"
+      metadata: {docs: "Returns the optional message headers."}
+      receiver: "&self"
+      result: "Option<&async_nats::HeaderMap>"
+    }
+    operations: {
+      name: "info"
+      metadata: {docs: "Returns parsed JetStream delivery metadata."}
+      constant: true
+      receiver: "&self"
+      result: "JetStreamDeliveryInfo"
+      copy_field: "info"
+    }
+    operations: {
+      name: "ack"
+      metadata: {docs: "Sends an explicit positive acknowledgment."}
+      asynchronous: true
+      receiver: "&self"
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "ack_confirmed"
+      metadata: {docs: "Sends a positive acknowledgment and waits for server confirmation."}
+      asynchronous: true
+      receiver: "&self"
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "nak"
+      metadata: {docs: "Sends a negative acknowledgment without an explicit delay override."}
+      asynchronous: true
+      receiver: "&self"
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "nak_with_delay"
+      metadata: {docs: "Sends a negative acknowledgment with an explicit redelivery delay."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "delay"
+        rust_type: "Duration"
+      }
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "term"
+      metadata: {docs: "Terminates further redelivery attempts."}
+      asynchronous: true
+      receiver: "&self"
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "in_progress"
+      metadata: {
+        docs: "Extends the broker acknowledgment deadline for a long-running handler."
+        docs: ""
+        docs: "Callers must send progress before each `ack_wait` interval elapses;"
+        docs: "this operation does not acknowledge or terminate the delivery."
+      }
+      asynchronous: true
+      receiver: "&self"
+      result: "Result<(), JetStreamError>"
+    }
+  }
+  implementations: {
+    owner: "JetStreamPullConsumer<ContextConsumerBackend>"
+    operations: {
+      name: "connect"
+      metadata: {docs: "Connects a consumer-backed JetStream context using the provided config."}
+      asynchronous: true
+      parameters: {
+        name: "config"
+        rust_type: "JetStreamConsumerConfig"
+      }
+      result: "Result<Self, JetStreamError>"
+    }
+    operations: {
+      name: "from_client"
+      metadata: {
+        docs: "Constructs a consumer from an existing NATS client and validated config."
+        docs: ""
+        docs: "`ack_timeout` is used both by the JetStream context and the explicit per-delivery"
+        docs: "ack timeout so stalled broker responses are fenced twice in the same timeout budget."
+      }
+      parameters: {
+        name: "client"
+        rust_type: "async_nats::Client"
+      }
+      parameters: {
+        name: "config"
+        rust_type: "JetStreamConsumerConfig"
+      }
+      result: "Self"
+    }
+  }
+  implementations: {
+    owner: "JetStreamPullConsumer<B>"
+    generics: "<B>"
+    constraints: "B: JetStreamConsumerBackend"
+    operations: {
+      name: "new_with_backend"
+      metadata: {docs: "Constructs a consumer from a validated config and a backend implementation."}
+      parameters: {
+        name: "config"
+        rust_type: "JetStreamConsumerConfig"
+      }
+      parameters: {
+        name: "backend"
+        rust_type: "B"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "config"
+      metadata: {docs: "Returns the validated config."}
+      constant: true
+      receiver: "&self"
+      result: "&JetStreamConsumerConfig"
+      borrow_field: "config"
+    }
+    operations: {
+      name: "validate_startup"
+      metadata: {docs: "Validates startup access to the configured stream and consumer."}
+      asynchronous: true
+      receiver: "&self"
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "pull"
+      metadata: {docs: "Pulls a bounded batch of deliveries."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "max_messages"
+        rust_type: "usize"
+      }
+      parameters: {
+        name: "expires"
+        rust_type: "Duration"
+      }
+      result: "Result<JetStreamDeliveryStream, JetStreamError>"
+    }
+  }
+  traits: {
+    name: "JetStreamConsumerBackend"
+    metadata: {docs: "Backend abstraction used by the shared JetStream pull-consumer."}
+    bounds: "Send + Sync"
+    operations: {
+      name: "validate_startup"
+      metadata: {docs: "Validates that the backend can reach the configured stream and consumer."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "config"
+        rust_type: "&JetStreamConsumerConfig"
+      }
+      result: "Result<(), JetStreamError>"
+    }
+    operations: {
+      name: "pull"
+      metadata: {docs: "Pulls up to `max_messages` deliveries."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "config"
+        rust_type: "&JetStreamConsumerConfig"
+      }
+      parameters: {
+        name: "max_messages"
+        rust_type: "usize"
+      }
+      parameters: {
+        name: "expires"
+        rust_type: "Duration"
+      }
+      result: "Result<JetStreamDeliveryStream, JetStreamError>"
+    }
+  }
+  aliases: {
+    name: "JetStreamDeliveryStream"
+    metadata: {docs: "Stream of JetStream deliveries produced by a bounded pull request."}
+    rust_type: "BoxStream<'static, Result<JetStreamDelivery, JetStreamError>>"
+  }
+};

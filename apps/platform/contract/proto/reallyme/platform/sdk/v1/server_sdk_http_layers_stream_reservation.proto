@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_layers_stream_reservation"
+  implementations: {
+    owner: "HttpStreamAdmission"
+    operations: {
+      name: "try_reserve"
+      receiver: "&self"
+      result: "Result<(), HttpStreamAdmissionErrorReason>"
+    }
+  }
+  enums: {
+    name: "HttpStreamAdmissionErrorReason"
+    metadata: {
+      docs: "Reasons a handler cannot proceed with a streamed response."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "Eq"
+      derives: "PartialEq"
+      derives: "thiserror::Error"
+    }
+    variants: {
+      name: "Busy"
+      metadata: {
+        docs: "All listener stream slots are occupied."
+        error: "stream capacity exhausted"
+      }
+    }
+    variants: {
+      name: "Closed"
+      metadata: {
+        docs: "The request has finished or was cancelled."
+        error: "stream admission closed"
+      }
+    }
+  }
+};

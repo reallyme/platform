@@ -99,6 +99,8 @@ impl ForwardedMetadataDebugReason {
     }
 }
 
+include!("../../generated/native/sdk_http_layers_security.rs");
+
 /// Layer that applies generic HTTP hardening before app handlers run.
 #[derive(Debug, Clone)]
 pub struct HttpSecurityLayer {

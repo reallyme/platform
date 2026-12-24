@@ -5,8 +5,7 @@ use std::fmt;
 
 use crate::config::SecretString;
 
-/// Generic bearer-token credentials.
-pub struct BearerToken(SecretString);
+include!("../generated/native/sdk_authn_credentials.rs");
 
 impl BearerToken {
     /// Creates a bearer-token wrapper.
@@ -36,9 +35,6 @@ impl fmt::Debug for BearerToken {
     }
 }
 
-/// Generic API-key credentials.
-pub struct ApiKey(SecretString);
-
 impl ApiKey {
     /// Creates an API-key wrapper.
     pub fn new(value: impl Into<String>) -> Self {
@@ -67,9 +63,6 @@ impl fmt::Debug for ApiKey {
     }
 }
 
-/// Generic service-token credentials.
-pub struct ServiceToken(SecretString);
-
 impl ServiceToken {
     /// Creates a service-token wrapper.
     pub fn new(value: impl Into<String>) -> Self {
@@ -96,22 +89,6 @@ impl fmt::Debug for ServiceToken {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("ServiceToken([REDACTED])")
     }
-}
-
-/// Generic authentication credentials accepted by infrastructure adapters.
-///
-/// This enum intentionally models only credential *shapes*. It does not
-/// implement JWT validation, user-database lookup, or product-specific token
-/// semantics.
-pub enum Credentials {
-    /// Explicit anonymous request.
-    Anonymous,
-    /// Generic bearer token.
-    BearerToken(BearerToken),
-    /// Generic API key.
-    ApiKey(ApiKey),
-    /// Generic service token.
-    ServiceToken(ServiceToken),
 }
 
 impl fmt::Debug for Credentials {

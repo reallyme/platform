@@ -22,19 +22,7 @@ const DEFAULT_BACKGROUND_TASK_CAPACITY_VALUE: usize = 1024;
 const MAX_BACKGROUND_TASK_CAPACITY_VALUE: usize = 16_384;
 const ABORT_SETTLE_GRACE: Duration = Duration::from_millis(100);
 
-/// Default maximum number of tracked background tasks in a task set.
-pub const DEFAULT_BACKGROUND_TASK_CAPACITY: TaskSetCapacity =
-    TaskSetCapacity(DEFAULT_BACKGROUND_TASK_CAPACITY_VALUE);
-/// Platform maximum number of tracked background tasks in a task set.
-///
-/// The task set owns one join handle per task. Keeping a reviewed maximum
-/// prevents accidental unbounded lifecycle tracking in server processes.
-pub const MAX_BACKGROUND_TASK_CAPACITY: TaskSetCapacity =
-    TaskSetCapacity(MAX_BACKGROUND_TASK_CAPACITY_VALUE);
-
-/// Validated maximum number of tracked background tasks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TaskSetCapacity(usize);
+include!("../generated/native/sdk_task_supervisor.rs");
 
 impl TaskSetCapacity {
     /// Constructs a validated background-task set capacity.

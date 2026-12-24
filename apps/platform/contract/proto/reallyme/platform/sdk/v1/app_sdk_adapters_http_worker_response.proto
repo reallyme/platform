@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_worker_response"
+  json_binding: NATIVE_JSON_BINDING_WORKER_RESPONSE
+  records: {
+    name: "Response"
+    metadata: {docs: "A Web response whose construction failures have already been classified."}
+    fields: {
+      rust_type: "web_sys::Response"
+      parent_visible: true
+    }
+  }
+};

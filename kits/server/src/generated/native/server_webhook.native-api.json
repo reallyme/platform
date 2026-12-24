@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_webhook.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/webhook.rs",
+      "declaration": "#[derive(Clone)] pub struct WebhookEndpoint {}",
+      "guard": "#[cfg(feature = \"webhook\")]",
+      "probe": "use crate::webhook::WebhookEndpoint;\nfn verify(value: WebhookEndpoint) -> WebhookEndpoint { value }\n"
+    },
+    {
+      "source": "kits/server/src/webhook.rs",
+      "declaration": "impl WebhookEndpoint { pub async fn deliver(&self, method: &'static str, encoding: WebhookEncoding, payload: Zeroizing<Vec<u8>>) -> Result<Bytes, WebhookErrorReason> {} }",
+      "guard": "#[cfg(feature = \"webhook\")]",
+      "probe": "use crate::webhook::WebhookEndpoint;\nuse crate::webhook::WebhookEncoding;\nuse crate::webhook::WebhookErrorReason;\nuse ::bytes::Bytes;\nuse ::zeroize::Zeroizing;\nfn verify(receiver: &WebhookEndpoint, method: &'static str, encoding: WebhookEncoding, payload: Zeroizing<Vec<u8>>) -> impl ::std::future::Future<Output = Result<Bytes, WebhookErrorReason>> { WebhookEndpoint::deliver(receiver, method, encoding, payload) }\n"
+    },
+    {
+      "source": "kits/server/src/webhook/json.rs",
+      "declaration": "#[derive(Clone)] pub struct JsonWebhookEndpoint {}",
+      "guard": "#[cfg(feature = \"webhook\")]",
+      "probe": "use crate::webhook::JsonWebhookEndpoint;\nfn verify(value: JsonWebhookEndpoint) -> JsonWebhookEndpoint { value }\n"
+    },
+    {
+      "source": "kits/server/src/webhook/json.rs",
+      "declaration": "impl JsonWebhookEndpoint { pub async fn deliver(&self, payload: Zeroizing<Vec<u8>>) -> Result<StatusCode, WebhookErrorReason> {} }",
+      "guard": "#[cfg(feature = \"webhook\")]",
+      "probe": "use crate::webhook::JsonWebhookEndpoint;\nuse crate::webhook::WebhookErrorReason;\nuse ::axum::http::StatusCode;\nuse ::zeroize::Zeroizing;\nfn verify(receiver: &JsonWebhookEndpoint, payload: Zeroizing<Vec<u8>>) -> impl ::std::future::Future<Output = Result<StatusCode, WebhookErrorReason>> { JsonWebhookEndpoint::deliver(receiver, payload) }\n"
+    }
+  ]
+}

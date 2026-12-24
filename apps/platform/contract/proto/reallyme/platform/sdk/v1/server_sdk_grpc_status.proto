@@ -1,0 +1,133 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_status"
+  records: {
+    name: "StaticGrpcStatus"
+    metadata: {
+      docs: "Static gRPC status helper for transport-safe code and message pairs."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "code"
+      rust_type: "GrpcStatusCode"
+    }
+    fields: {
+      name: "message"
+      rust_type: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "StaticGrpcStatus"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "code"
+        rust_type: "GrpcStatusCode"
+      }
+      parameters: {
+        name: "message"
+        rust_type: "&'static str"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "code"
+      receiver: "&self"
+      result: "GrpcStatusCode"
+    }
+    operations: {
+      name: "message"
+      receiver: "&self"
+      result: "&'static str"
+    }
+  }
+  enums: {
+    name: "GrpcStatusCode"
+    metadata: {
+      docs: "Stable gRPC status codes emitted by infrastructure and service adapters."
+      docs: ""
+      docs: "These variants intentionally model transport semantics only. They are more"
+      docs: "precise than a generic \"conflict\" bucket so callers can distinguish"
+      docs: "`AlreadyExists`, `FailedPrecondition`, `Aborted`, and `DeadlineExceeded`"
+      docs: "according to the actual failure mode."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidArgument"
+      metadata: {docs: "The caller supplied invalid input."}
+    }
+    variants: {
+      name: "Unauthenticated"
+      metadata: {docs: "The caller could not be authenticated."}
+    }
+    variants: {
+      name: "PermissionDenied"
+      metadata: {docs: "The caller is authenticated but not authorized."}
+    }
+    variants: {
+      name: "NotFound"
+      metadata: {docs: "The requested resource does not exist."}
+    }
+    variants: {
+      name: "AlreadyExists"
+      metadata: {docs: "The resource already exists."}
+    }
+    variants: {
+      name: "FailedPrecondition"
+      metadata: {docs: "The system state does not satisfy a required precondition."}
+    }
+    variants: {
+      name: "Aborted"
+      metadata: {docs: "The operation was aborted due to concurrency or sequencing issues."}
+    }
+    variants: {
+      name: "ResourceExhausted"
+      metadata: {docs: "Capacity or quota has been exceeded."}
+    }
+    variants: {
+      name: "DeadlineExceeded"
+      metadata: {docs: "The request exceeded its deadline."}
+    }
+    variants: {
+      name: "Unavailable"
+      metadata: {docs: "The downstream service is temporarily unavailable."}
+    }
+    variants: {
+      name: "Internal"
+      metadata: {docs: "An unexpected internal failure occurred."}
+    }
+  }
+  traits: {
+    name: "ToGrpcStatus"
+    metadata: {
+      docs: "Converts a type into a gRPC status."
+      docs: ""
+      docs: "Service-specific errors should implement this trait when they need full"
+      docs: "control over both transport code and safe public error text. Implementations"
+      docs: "must not leak internal diagnostics, secret material, downstream names, or"
+      docs: "other non-public details through the returned status message."
+    }
+    operations: {
+      name: "to_grpc_status"
+      metadata: {docs: "Converts the value into a gRPC status."}
+      receiver: "&self"
+      result: "Status"
+    }
+  }
+};

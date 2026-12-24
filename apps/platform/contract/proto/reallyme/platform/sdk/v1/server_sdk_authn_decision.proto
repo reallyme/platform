@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_authn_decision"
+  implementations: {
+    owner: "AuthenticationDecision"
+    operations: {
+      name: "into_principal"
+      receiver: "self"
+      result: "Option<Principal>"
+    }
+  }
+  enums: {
+    name: "AuthenticationDecision"
+    metadata: {
+      must_use_reason: "authentication decisions must be enforced or explicitly discarded"
+      docs: "Result of an authentication attempt."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Authenticated"
+      metadata: {
+        docs: "The credentials were accepted and an authenticated principal was"
+        docs: "produced."
+      }
+      fields: {rust_type: "AuthenticatedPrincipal"}
+    }
+    variants: {
+      name: "Anonymous"
+      metadata: {docs: "The request resolved explicitly as anonymous."}
+    }
+    variants: {
+      name: "Rejected"
+      metadata: {docs: "The credentials were rejected without an infrastructure failure."}
+    }
+  }
+};

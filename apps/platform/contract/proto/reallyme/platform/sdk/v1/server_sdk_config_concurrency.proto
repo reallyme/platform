@@ -1,0 +1,222 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_concurrency"
+  implementations: {
+    owner: "ConnectionLimitError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "ConnectionLimitErrorReason"
+    }
+  }
+  implementations: {
+    owner: "ConnectionLimitConfig"
+    operations: {
+      name: "secure_defaults"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "new"
+      parameters: {
+        name: "max_live"
+        rust_type: "usize"
+      }
+      parameters: {
+        name: "max_per_source"
+        rust_type: "usize"
+      }
+      result: "Result<Self, ConnectionLimitError>"
+    }
+    operations: {
+      name: "max_live"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+    operations: {
+      name: "max_per_source"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "RuntimeConcurrencyLimit"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "usize"
+      }
+      parameters: {
+        name: "field"
+        rust_type: "ConcurrencyLimitConfigField"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_usize"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+    operations: {
+      name: "enforcement"
+      constant: true
+      receiver: "self"
+      result: "ResourceLimitEnforcement"
+    }
+  }
+  constants: {
+    name: "DEFAULT_HTTP_IN_FLIGHT_REQUEST_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {
+      docs: "Default maximum number of concurrent HTTP requests handled by one server process."
+      docs: ""
+      docs: "This is intentionally conservative. It prevents accidental unbounded request"
+      docs: "fan-in while leaving enough headroom for ordinary API workloads. Server"
+      docs: "compositions can raise or lower it explicitly after load testing."
+    }
+    number: 4096
+  }
+  constants: {
+    name: "DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {docs: "Default maximum number of concurrent gRPC requests handled by one server process."}
+    number: 4096
+  }
+  constants: {
+    name: "DEFAULT_WEBSOCKET_CONNECTION_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {
+      docs: "Default maximum number of active WebSocket connections per runtime config."
+      docs: ""
+      docs: "WebSocket connections are long-lived and can hold memory for bounded"
+      docs: "queues, heartbeat state, and app handlers. The default therefore starts"
+      docs: "lower than HTTP/gRPC request concurrency and should be tuned per server"
+      docs: "composition after load testing."
+    }
+    number: 1024
+  }
+  constants: {
+    name: "MAX_IN_FLIGHT_REQUEST_LIMIT_VALUE"
+    rust_type: "usize"
+    metadata: {
+      docs: "Platform maximum for runtime in-flight request limits."
+      docs: ""
+      docs: "A single process accepting more concurrent application requests than this"
+      docs: "usually indicates missing admission control or a need for horizontal scale."
+    }
+    number: 65536
+  }
+  enums: {
+    name: "ConnectionLimitErrorReason"
+    metadata: {
+      docs: "Classified connection admission limit validation failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ZeroGlobal"
+      metadata: {docs: "The global connection bound must be positive."}
+    }
+    variants: {
+      name: "ZeroPerSource"
+      metadata: {docs: "The per-source connection bound must be positive."}
+    }
+    variants: {
+      name: "AboveMaximum"
+      metadata: {docs: "A configured bound exceeds the platform maximum."}
+    }
+    variants: {
+      name: "PerSourceExceedsGlobal"
+      metadata: {docs: "Per-source capacity cannot exceed the listener-wide capacity."}
+    }
+  }
+  enums: {
+    name: "ResourceLimitEnforcement"
+    metadata: {
+      docs: "Runtime resource-limit enforcement model."
+      docs: ""
+      docs: "Pingora uses approximate estimators for some high-scale observations. For"
+      docs: "ReallyMe admission control we intentionally use exact, fail-closed limits:"
+      docs: "a request or connection is either admitted by a bounded limiter or rejected"
+      docs: "through a stable public overload response."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ExactFailClosed"
+      metadata: {docs: "Exact in-process fail-closed enforcement."}
+    }
+  }
+  records: {
+    name: "ConnectionLimitError"
+    metadata: {
+      docs: "Typed validation error for connection admission limits."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "invalid connection limit: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "ConnectionLimitErrorReason"
+    }
+  }
+  records: {
+    name: "RuntimeConcurrencyLimit"
+    metadata: {
+      docs: "Validated in-flight request concurrency limit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "usize"}
+  }
+  constants: {
+    name: "DEFAULT_HTTP_IN_FLIGHT_REQUEST_LIMIT"
+    rust_type: "RuntimeConcurrencyLimit"
+    metadata: {docs: "Default HTTP in-flight request limit."}
+    limit_source: "DEFAULT_HTTP_IN_FLIGHT_REQUEST_LIMIT_VALUE"
+  }
+  constants: {
+    name: "DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT"
+    rust_type: "RuntimeConcurrencyLimit"
+    metadata: {docs: "Default gRPC in-flight request limit."}
+    limit_source: "DEFAULT_GRPC_IN_FLIGHT_REQUEST_LIMIT_VALUE"
+  }
+  constants: {
+    name: "DEFAULT_WEBSOCKET_CONNECTION_LIMIT"
+    rust_type: "RuntimeConcurrencyLimit"
+    metadata: {docs: "Default WebSocket active-connection limit."}
+    limit_source: "DEFAULT_WEBSOCKET_CONNECTION_LIMIT_VALUE"
+  }
+  constants: {
+    name: "MAX_IN_FLIGHT_REQUEST_LIMIT"
+    rust_type: "RuntimeConcurrencyLimit"
+    metadata: {docs: "Maximum accepted runtime concurrency limit."}
+    limit_source: "MAX_IN_FLIGHT_REQUEST_LIMIT_VALUE"
+  }
+};

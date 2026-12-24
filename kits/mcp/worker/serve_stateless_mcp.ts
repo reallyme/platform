@@ -17,24 +17,12 @@ import { CfWorkerJsonSchemaValidator } from '@modelcontextprotocol/sdk/validatio
 import {
   checkMcpRequest,
   invalidArgumentsResponse,
-  type McpWorkerOptions,
   reject,
   withoutCaching,
 } from './request_guard.ts';
+import type { McpWorkerOptions, StatelessTools } from './src/generated/worker_api.ts';
 
 const emptyArguments: Readonly<Record<string, unknown>> = Object.freeze(Object.create(null));
-
-export interface StatelessTools {
-  readonly list: () => readonly Tool[];
-  /** Pass the request signal to cancellable host operations such as outbound delivery. */
-  readonly call: (
-    name: string,
-    argumentsValue: Readonly<Record<string, unknown>>,
-    signal?: AbortSignal,
-  ) => Promise<CallToolResult>;
-  /** Map a visible tool's invalid arguments to its generated application failure. */
-  readonly invalidArguments?: (name: string) => CallToolResult | undefined;
-}
 
 /** Serve one JSON-response Streamable HTTP request after host admission. */
 export async function serveStatelessMcp(

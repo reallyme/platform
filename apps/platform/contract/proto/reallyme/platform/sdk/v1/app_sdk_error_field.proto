@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_error_field"
+  enums: {
+    name: "AppKitField"
+    metadata: {
+      docs: "App-kit field that failed validation."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "AppName"
+      metadata: {docs: "App name."}
+    }
+    variants: {
+      name: "AppVersion"
+      metadata: {docs: "App version."}
+    }
+    variants: {
+      name: "ConfigSource"
+      metadata: {docs: "App config source name."}
+    }
+    variants: {
+      name: "LifecycleName"
+      metadata: {docs: "App lifecycle item name."}
+    }
+    variants: {
+      name: "MetricNamespace"
+      metadata: {docs: "App metric namespace."}
+    }
+    variants: {
+      name: "MetricName"
+      metadata: {docs: "App metric name."}
+    }
+    variants: {
+      name: "PermissionName"
+      metadata: {docs: "App permission name."}
+    }
+    variants: {
+      name: "CapabilityName"
+      metadata: {docs: "App capability name."}
+    }
+    variants: {
+      name: "PortName"
+      metadata: {docs: "App port name."}
+    }
+    variants: {
+      name: "ContractName"
+      metadata: {docs: "App contract name."}
+    }
+    variants: {
+      name: "DependencyBinding"
+      metadata: {docs: "App dependency binding."}
+    }
+    variants: {
+      name: "ErrorCode"
+      metadata: {docs: "App error code."}
+    }
+  }
+};

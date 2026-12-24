@@ -18,37 +18,7 @@ const MAX_REGISTERED_SERVICES: usize = 64;
 const MAX_SERVICE_NAME_BYTES: usize = 255;
 const RUNTIME_HEALTH_SERVICE_NAME: &str = "grpc.health.v1.Health";
 
-/// Stable reasons a gRPC route set cannot be composed safely.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GrpcAppRoutesErrorReason {
-    /// A service name is not a canonical protobuf service identifier.
-    InvalidServiceName,
-    /// The service name is owned by the runtime health implementation.
-    ReservedServiceName,
-    /// A service name was registered twice.
-    DuplicateServiceName,
-    /// The route set exceeded its reviewed service count.
-    TooManyServices,
-}
-
-/// Stream registration is independent of the published service error contract.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum GrpcStreamMethodErrorReason {
-    /// A declared stream must reference a unique method on a registered service.
-    #[error("invalid or duplicate gRPC stream method")]
-    InvalidStreamMethod,
-    /// The listener has too many streaming methods.
-    #[error("gRPC stream method limit reached")]
-    TooManyStreamMethods,
-}
-
-/// Typed gRPC route composition failure.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid gRPC app routes")]
-pub struct GrpcAppRoutesError {
-    reason: GrpcAppRoutesErrorReason,
-}
+include!("../../generated/native/sdk_runtime_grpc_app_routes.rs");
 
 impl GrpcAppRoutesError {
     /// Returns the bounded reason without exposing service names.

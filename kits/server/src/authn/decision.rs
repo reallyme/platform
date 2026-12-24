@@ -3,18 +3,7 @@
 
 use super::principal::{AuthenticatedPrincipal, Principal};
 
-/// Result of an authentication attempt.
-#[must_use = "authentication decisions must be enforced or explicitly discarded"]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AuthenticationDecision {
-    /// The credentials were accepted and an authenticated principal was
-    /// produced.
-    Authenticated(AuthenticatedPrincipal),
-    /// The request resolved explicitly as anonymous.
-    Anonymous,
-    /// The credentials were rejected without an infrastructure failure.
-    Rejected,
-}
+include!("../generated/native/sdk_authn_decision.rs");
 
 impl AuthenticationDecision {
     /// Converts a successful authentication outcome into a generic principal.

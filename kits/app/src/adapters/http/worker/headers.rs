@@ -3,8 +3,7 @@
 
 use super::{Result, WorkerHttpErrorReason};
 
-/// A Web Headers handle; values are never included in adapter errors or Debug output.
-pub struct Headers(pub(super) web_sys::Headers);
+include!("../../../generated/native/sdk_adapters_http_worker_headers.rs");
 
 impl Headers {
     /// Creates an empty header collection.

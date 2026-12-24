@@ -25,6 +25,8 @@ use crate::task::ShutdownToken;
 
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 
+include!("../generated/native/sdk_runtime_mutual_tls.rs");
+
 /// Verified leaf from the current TLS connection. Hosts must still check
 /// authorization and revocation for each operation.
 #[derive(Clone)]
@@ -79,17 +81,6 @@ pub(super) struct ListenerTls {
     pub(super) require_client: bool,
     pub(super) config: Arc<ServerConfig>,
     require_h2: bool,
-}
-
-/// Safe configuration failures before opening a listener.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
-pub enum ListenerTlsErrorReason {
-    /// A nonempty client trust store is required.
-    #[error("invalid listener client trust")]
-    ClientTrust,
-    /// The TLS provider or supplied server identity cannot be used.
-    #[error("invalid listener identity")]
-    ServerIdentity,
 }
 
 impl ListenerMutualTls {

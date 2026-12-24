@@ -23,7 +23,7 @@ fn read_bounded(input: impl Read) -> Result<Zeroizing<Vec<u8>>, ErrorReason> {
     Ok(bytes)
 }
 
-pub fn generate() -> Result<CodeGeneratorResponse, ErrorReason> {
+pub(super) fn generate() -> Result<CodeGeneratorResponse, ErrorReason> {
     let input = read_bounded(std::io::stdin().lock())?;
     let options = DecodeOptions::new().with_max_message_size(MAX_PLUGIN_BYTES);
     let request: CodeGeneratorRequest = options

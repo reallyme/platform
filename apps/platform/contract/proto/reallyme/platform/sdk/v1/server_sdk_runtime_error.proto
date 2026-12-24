@@ -1,0 +1,548 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_error"
+  implementations: {
+    owner: "ServerRuntimeError"
+    operations: {
+      name: "kind"
+      constant: true
+      receiver: "&self"
+      result: "ServerRuntimeErrorKind"
+    }
+    operations: {
+      name: "operational_source"
+      constant: true
+      receiver: "&self"
+      result: "OperationalFailureSource"
+    }
+    operations: {
+      name: "retry_disposition"
+      constant: true
+      receiver: "&self"
+      result: "RetryDisposition"
+    }
+  }
+  implementations: {
+    owner: "RuntimeListenerBindErrorReason"
+    operations: {
+      name: "from_io_error_kind"
+      constant: true
+      parameters: {
+        name: "kind"
+        rust_type: "std::io::ErrorKind"
+      }
+      result: "Self"
+    }
+  }
+  enums: {
+    name: "ServerRuntimeTransport"
+    metadata: {
+      docs: "Transport listener or serving surface managed by the runtime."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Http"
+      metadata: {docs: "HTTP/JSON transport."}
+    }
+    variants: {
+      name: "Grpc"
+      metadata: {docs: "gRPC transport."}
+    }
+  }
+  enums: {
+    name: "ServerRuntimeErrorKind"
+    metadata: {
+      docs: "Low-cardinality server runtime failure kind."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Observability"
+      metadata: {docs: "Observability setup failed."}
+    }
+    variants: {
+      name: "Startup"
+      metadata: {docs: "Startup validation failed."}
+    }
+    variants: {
+      name: "ListenerBind"
+      metadata: {docs: "A listener could not be bound."}
+    }
+    variants: {
+      name: "StartupCheck"
+      metadata: {docs: "A app-provided startup check failed."}
+    }
+    variants: {
+      name: "AppComposition"
+      metadata: {docs: "Runtime app composition was invalid."}
+    }
+    variants: {
+      name: "ListenerComposition"
+      metadata: {docs: "Runtime listener composition was invalid."}
+    }
+    variants: {
+      name: "AppCleanup"
+      metadata: {docs: "Runtime app cleanup failed."}
+    }
+    variants: {
+      name: "TaskRegistration"
+      metadata: {docs: "Background task registration failed."}
+    }
+    variants: {
+      name: "Shutdown"
+      metadata: {docs: "Shutdown coordination failed."}
+    }
+    variants: {
+      name: "MissingRequiredField"
+      metadata: {docs: "Required runtime input was not provided."}
+    }
+  }
+  enums: {
+    name: "OperationalFailureSource"
+    metadata: {
+      docs: "Operational source classification for runtime failures."
+      docs: ""
+      docs: "This captures Pingora's useful operational categories while preserving"
+      docs: "ReallyMe's stricter typed-error policy: sources are low-cardinality enums,"
+      docs: "not erased boxed errors or string context."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Runtime"
+      metadata: {docs: "Runtime framework or process orchestration failed."}
+    }
+    variants: {
+      name: "App"
+      metadata: {docs: "App-provided behavior failed at a runtime boundary."}
+    }
+    variants: {
+      name: "Transport"
+      metadata: {docs: "Transport listener or serving infrastructure failed."}
+    }
+    variants: {
+      name: "Configuration"
+      metadata: {docs: "Startup/configuration input failed validation."}
+    }
+  }
+  enums: {
+    name: "RetryDisposition"
+    metadata: {
+      docs: "Retry guidance for operational runtime failures."
+      docs: ""
+      docs: "This is deliberately coarse and safe for logs/metrics. It must not encode"
+      docs: "product-specific retry policy or leak internal details."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "NotRetryable"
+      metadata: {docs: "Retrying the same startup/shutdown action without changing inputs is not expected to help."}
+    }
+    variants: {
+      name: "Retryable"
+      metadata: {docs: "Retrying may succeed if the process/runtime condition changes."}
+    }
+    variants: {
+      name: "RetryAfterConfigurationChange"
+      metadata: {docs: "Retrying may succeed only after validated configuration or composition changes."}
+    }
+  }
+  enums: {
+    name: "ServerRuntimeError"
+    metadata: {
+      docs: "Typed server runtime orchestration failures."
+      derives: "Debug"
+      derives: "Error"
+    }
+    variants: {
+      name: "Observability"
+      metadata: {
+        docs: "Observability initialization failed."
+        error: "server runtime observability initialization failed"
+      }
+      fields: {
+        name: "source"
+        rust_type: "ObservabilityError"
+        metadata: {docs: "Typed observability source error."}
+      }
+    }
+    variants: {
+      name: "Startup"
+      metadata: {
+        docs: "Startup validation failed."
+        error: "server runtime startup validation failed"
+      }
+      fields: {
+        name: "source"
+        rust_type: "StartupError"
+        metadata: {docs: "Typed startup source error."}
+      }
+    }
+    variants: {
+      name: "StartupBannerWriteFailed"
+      metadata: {
+        docs: "Startup banner output failed."
+        error: "server runtime startup banner write failed"
+      }
+    }
+    variants: {
+      name: "ListenerBind"
+      metadata: {
+        docs: "A transport listener could not be bound."
+        error: "server runtime listener bind failed"
+      }
+      fields: {
+        name: "transport"
+        rust_type: "ServerRuntimeTransport"
+        metadata: {docs: "Transport that failed to bind."}
+      }
+      fields: {
+        name: "bind_address"
+        rust_type: "SocketAddr"
+        metadata: {docs: "Validated socket address the runtime attempted to bind."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "RuntimeListenerBindErrorReason"
+        metadata: {docs: "Low-cardinality operating-system bind failure reason."}
+      }
+    }
+    variants: {
+      name: "StartupCheck"
+      metadata: {
+        docs: "A app-provided startup check failed before readiness."
+        error: "runtime app startup check failed"
+      }
+      fields: {
+        name: "check_name"
+        rust_type: "TaskName"
+        metadata: {docs: "Startup check name."}
+      }
+      fields: {
+        name: "kind"
+        rust_type: "TaskExecutionErrorKind"
+        metadata: {docs: "Low-cardinality failure kind."}
+      }
+    }
+    variants: {
+      name: "AppComposition"
+      metadata: {
+        docs: "Runtime app composition failed validation."
+        error: "server runtime app composition failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "RuntimeAppCompositionErrorReason"
+        metadata: {docs: "Typed app-composition failure reason."}
+      }
+    }
+    variants: {
+      name: "ListenerComposition"
+      metadata: {
+        docs: "Runtime listener composition failed validation."
+        error: "server runtime listener composition failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "RuntimeListenerCompositionErrorReason"
+        metadata: {docs: "Typed listener-composition failure reason."}
+      }
+    }
+    variants: {
+      name: "AppCleanup"
+      metadata: {
+        docs: "A app-provided cleanup hook failed or exceeded its deadline."
+        error: "runtime app cleanup failed"
+      }
+      fields: {
+        name: "hook_name"
+        rust_type: "TaskName"
+        metadata: {docs: "Cleanup hook name."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "RuntimeAppCleanupErrorReason"
+        metadata: {docs: "Typed cleanup failure reason."}
+      }
+    }
+    variants: {
+      name: "TaskRegistration"
+      metadata: {
+        docs: "A managed background task could not be registered."
+        error: "server runtime background task registration failed"
+      }
+      fields: {
+        name: "source"
+        rust_type: "ShutdownError"
+        metadata: {docs: "Typed shutdown/task-registration error."}
+      }
+    }
+    variants: {
+      name: "Shutdown"
+      metadata: {
+        docs: "Coordinated shutdown failed."
+        error: "server runtime shutdown failed"
+      }
+      fields: {
+        name: "source"
+        rust_type: "ShutdownError"
+        metadata: {docs: "Typed shutdown source error."}
+      }
+    }
+    variants: {
+      name: "MissingRequiredField"
+      metadata: {
+        docs: "A required builder field was omitted."
+        error: "server runtime builder is missing a required field"
+      }
+      fields: {
+        name: "field"
+        rust_type: "ServerRuntimeRequiredField"
+        metadata: {docs: "Missing field."}
+      }
+    }
+  }
+  enums: {
+    name: "RuntimeListenerBindErrorReason"
+    metadata: {
+      docs: "Low-cardinality listener bind failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "AddressInUse"
+      metadata: {docs: "The address is already in use by another process or socket state."}
+    }
+    variants: {
+      name: "PermissionDenied"
+      metadata: {docs: "The process does not have permission to bind the requested address."}
+    }
+    variants: {
+      name: "AddressNotAvailable"
+      metadata: {docs: "The requested local address is not available on this host."}
+    }
+    variants: {
+      name: "Other"
+      metadata: {docs: "The operating system returned a different bind failure."}
+    }
+  }
+  enums: {
+    name: "RuntimeAppCompositionErrorReason"
+    metadata: {
+      docs: "Typed runtime app-composition validation reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "DuplicateAppName"
+      metadata: {docs: "The runtime was given the same app name more than once."}
+    }
+    variants: {
+      name: "DuplicateHttpMount"
+      metadata: {docs: "The runtime was given two apps mounted at the same HTTP path."}
+    }
+    variants: {
+      name: "UnknownDependency"
+      metadata: {docs: "A runtime app depends on an app that is not registered in the runtime."}
+    }
+    variants: {
+      name: "DuplicateDependency"
+      metadata: {docs: "A runtime app lists the same dependency more than once."}
+    }
+    variants: {
+      name: "DependencyCycle"
+      metadata: {docs: "Runtime app dependencies contain a cycle."}
+    }
+    variants: {
+      name: "RouteConflict"
+      metadata: {docs: "App routers contain overlapping routes or mount paths."}
+    }
+  }
+  enums: {
+    name: "RuntimeListenerCompositionErrorReason"
+    metadata: {
+      docs: "Typed runtime listener-composition validation reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "DuplicateListenerPort"
+      metadata: {docs: "Two runtime listeners were configured with the same network port."}
+    }
+    variants: {
+      name: "DuplicateHttpListenerName"
+      metadata: {docs: "Two HTTP listeners were configured with the same listener name."}
+    }
+    variants: {
+      name: "DuplicateGrpcListenerName"
+      metadata: {docs: "Two gRPC listeners were configured with the same managed task name."}
+    }
+    variants: {
+      name: "DuplicateRateLimitTier"
+      metadata: {docs: "A rate-limit tier name was configured more than once on one listener."}
+    }
+    variants: {
+      name: "UnknownRateLimitTier"
+      metadata: {docs: "A listener or route refers to a rate-limit tier that is not configured."}
+    }
+    variants: {
+      name: "UnenforcedAuthPolicy"
+      metadata: {
+        docs: "A listener or route cannot enforce its required authentication policy."
+        docs: "This includes HTTP/3 without a usable TLS 1.3 server identity."
+      }
+    }
+    variants: {
+      name: "RouteConflict"
+      metadata: {docs: "Runtime-owned and app/server routes overlap."}
+    }
+  }
+  enums: {
+    name: "RuntimeAppCleanupErrorReason"
+    metadata: {
+      docs: "Typed runtime app cleanup failure reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "TimedOut"
+      metadata: {docs: "Cleanup exceeded the bounded runtime cleanup timeout."}
+    }
+    variants: {
+      name: "Panicked"
+      metadata: {docs: "An app cleanup callback unwound."}
+    }
+    variants: {
+      name: "Failed"
+      metadata: {docs: "Cleanup returned a typed operational failure."}
+      fields: {
+        name: "kind"
+        rust_type: "TaskExecutionErrorKind"
+        metadata: {docs: "Low-cardinality failure kind."}
+      }
+    }
+  }
+  enums: {
+    name: "RuntimeAppAdapterError"
+    metadata: {
+      docs: "Generic error used by app-owned native-server adapters."
+      docs: ""
+      docs: "App crates should use this instead of defining one adapter error enum per"
+      docs: "app unless they have genuinely app-specific server-adapter failure modes."
+      docs: "The type deliberately stores only low-cardinality typed reasons from"
+      docs: "app-kit/server-kit and never raw config values or framework debug output."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "AppMetadata"
+      metadata: {
+        docs: "Host-neutral app metadata failed validation."
+        error: "runtime app metadata failed validation"
+      }
+      fields: {
+        name: "field"
+        rust_type: "AppKitField"
+        metadata: {docs: "App-kit field that failed validation."}
+      }
+      fields: {
+        name: "reason"
+        rust_type: "AppKitErrorReason"
+        metadata: {docs: "App-kit validation reason."}
+      }
+    }
+    variants: {
+      name: "RuntimeRegistration"
+      metadata: {
+        docs: "Server-runtime app registration failed validation."
+        error: "runtime app server registration failed validation"
+      }
+      fields: {
+        name: "source"
+        rust_type: "StartupError"
+        metadata: {docs: "Server-kit startup validation failure."}
+      }
+    }
+    variants: {
+      name: "AppConfigDocument"
+      metadata: {
+        docs: "App JSONC config document failed validation."
+        error: "runtime app config document failed validation"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "AppConfigDocumentErrorReason"
+        metadata: {docs: "App-kit config validation reason."}
+      }
+    }
+  }
+  enums: {
+    name: "ServerRuntimeRequiredField"
+    metadata: {
+      docs: "Required server runtime builder fields."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ServerName"
+      metadata: {docs: "Server process name."}
+    }
+    variants: {
+      name: "ObservabilityConfig"
+      metadata: {docs: "Observability configuration."}
+    }
+    variants: {
+      name: "BuildInfo"
+      metadata: {docs: "Build information."}
+    }
+    variants: {
+      name: "Readiness"
+      metadata: {docs: "Readiness state."}
+    }
+    variants: {
+      name: "ShutdownTimeout"
+      metadata: {docs: "Shutdown timeout."}
+    }
+  }
+};

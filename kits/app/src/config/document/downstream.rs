@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use super::error::{AppConfigDocumentError, AppConfigDocumentErrorReason};
 use super::raw::RawDownstreamEndpointConfig;
-pub use super::service_endpoint::{
+use super::service_endpoint::{
     AppServiceEndpointResolutionError, AppServiceEndpointResolver, AppServiceEndpointSelection,
     AppServiceEndpointSource, AppServiceEndpointUrl, AppServiceLocatedEndpoints, AppServiceLocator,
     AppServiceStaticEndpoints,
@@ -13,11 +13,7 @@ pub use super::service_endpoint::{
 use super::url::AppDownstreamBaseUrl;
 use crate::ports::AppPortName;
 
-/// Standard downstream endpoint collection.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppDownstreamConfig {
-    endpoints: BTreeMap<AppPortName, AppDownstreamEndpointConfig>,
-}
+include!("../../generated/native/sdk_config_document_downstream.rs");
 
 impl AppDownstreamConfig {
     /// Returns a downstream endpoint by typed port name.
@@ -66,12 +62,6 @@ impl TryFrom<BTreeMap<String, RawDownstreamEndpointConfig>> for AppDownstreamCon
 
         Ok(Self { endpoints })
     }
-}
-
-/// Standard downstream endpoint config.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppDownstreamEndpointConfig {
-    source: AppServiceEndpointSource,
 }
 
 impl AppDownstreamEndpointConfig {

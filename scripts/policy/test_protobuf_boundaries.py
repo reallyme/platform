@@ -42,9 +42,9 @@ class ProtobufBoundaryTests(unittest.TestCase):
         self.assertFalse(MODULE.audit_source("apps/example/src/greeting.rs", source,
                                              {"HelloResponse"}))
 
-    def test_configuration_exception_does_not_allow_new_types_in_the_same_file(self):
+    def test_configuration_must_be_generated_even_for_previously_exempt_types(self):
         source = '#[derive(Deserialize)]\nstruct RawExampleServerConfig {}'
-        self.assertFalse(MODULE.audit_source("servers/example/src/config.rs", source, set()))
+        self.assertTrue(MODULE.audit_source("servers/example/src/config.rs", source, set()))
         self.assertTrue(MODULE.audit_source("servers/example/src/config.rs",
                                             source.replace("RawExampleServerConfig", "AppRecord"), set()))
 

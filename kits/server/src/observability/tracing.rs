@@ -13,14 +13,7 @@ use crate::startup::ServerName;
 
 use super::error::ObservabilityError;
 
-/// Supported tracing output modes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TracingOutputMode {
-    /// Structured JSON logs intended for production ingestion.
-    Json,
-    /// Compact human-readable logs intended for local development.
-    Pretty,
-}
+include!("../generated/native/sdk_observability_tracing.rs");
 
 impl TracingOutputMode {
     fn from_log_format(value: LogFormat) -> Self {

@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_tailscale"
+  implementations: {
+    owner: "TailscaleServiceResolver"
+    operations: {
+      name: "from_document"
+      parameters: {
+        name: "document"
+        rust_type: "TailscaleServiceResolverConfigDocument"
+      }
+      result: "Result<Self, TailscaleResolverConfigError>"
+    }
+  }
+  implementations: {
+    owner: "TailscaleResolverConfigError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "TailscaleResolverConfigErrorReason"
+    }
+  }
+  records: {
+    name: "TailscaleResolverConfigError"
+    metadata: {
+      docs: "Typed Tailscale resolver configuration error."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "Tailscale service resolver configuration failed"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "TailscaleResolverConfigErrorReason"
+    }
+  }
+  enums: {
+    name: "TailscaleResolverConfigErrorReason"
+    metadata: {
+      docs: "Low-cardinality Tailscale resolver configuration failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MissingDnsSuffix"
+      metadata: {docs: "A suffix is required to keep service names inside the tailnet domain."}
+    }
+    variants: {
+      name: "InvalidDnsSuffix"
+      metadata: {docs: "MagicDNS suffix was malformed."}
+    }
+    variants: {
+      name: "InvalidScheme"
+      metadata: {docs: "Default or locator scheme was unsupported."}
+    }
+    variants: {
+      name: "InvalidPort"
+      metadata: {docs: "Default or locator port was invalid."}
+    }
+  }
+  records: {
+    name: "TailscaleServiceResolver"
+    metadata: {
+      docs: "Resolver that maps a Tailscale Service locator to a stable MagicDNS URL."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "config"
+      rust_type: "TailscaleServiceResolverConfig"
+    }
+  }
+};

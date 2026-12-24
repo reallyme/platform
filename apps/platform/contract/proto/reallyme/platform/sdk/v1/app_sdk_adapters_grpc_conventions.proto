@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_grpc_conventions"
+  records: {
+    name: "GrpcAdapterConventions"
+    metadata: {
+      docs: "Host-neutral policy surface for app-owned gRPC adapters."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+  }
+  implementations: {
+    owner: "GrpcAdapterConventions"
+    constants: {
+      name: "APP_STARTS_LISTENER"
+      rust_type: "bool"
+      metadata: {docs: "App adapters should not start listeners."}
+      flag: false
+    }
+    constants: {
+      name: "APP_OWNS_REFLECTION_POLICY"
+      rust_type: "bool"
+      metadata: {docs: "App adapters should not own reflection policy."}
+      flag: false
+    }
+    constants: {
+      name: "APP_EXPOSES_INTERNAL_ERRORS"
+      rust_type: "bool"
+      metadata: {docs: "App adapters should not expose internal errors."}
+      flag: false
+    }
+  }
+};

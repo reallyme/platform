@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/foundationdb_administration.proto",
+  "root": "kits/foundationdb/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/admin.rs",
+      "declaration": "pub async fn ensure_tenant(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> FdbResult<()> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::ensure_tenant;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = FdbResult<()>> { ensure_tenant(connector, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/admin.rs",
+      "declaration": "pub async fn repair_tenant_metadata(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> FdbResult<()> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::repair_tenant_metadata;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = FdbResult<()>> { repair_tenant_metadata(connector, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/admin.rs",
+      "declaration": "pub async fn recover_interrupted_delete(connector: &FoundationDbConnector, tenant: FoundationDbTenantName, expected_tenant_id: i64) -> FdbResult<()> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::recover_interrupted_delete;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName, expected_tenant_id: i64) -> impl ::std::future::Future<Output = FdbResult<()>> { recover_interrupted_delete(connector, tenant, expected_tenant_id) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/admin.rs",
+      "declaration": "pub async fn delete_tenant(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> FdbResult<()> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::delete_tenant;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = FdbResult<()>> { delete_tenant(connector, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/admin.rs",
+      "declaration": "pub async fn delete_recorded_tenant(connector: &FoundationDbConnector, tenant: FoundationDbTenantName, original_id: i64) -> FdbResult<()> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::delete_recorded_tenant;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName, original_id: i64) -> impl ::std::future::Future<Output = FdbResult<()>> { delete_recorded_tenant(connector, tenant, original_id) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/admin.rs",
+      "declaration": "pub async fn tenant_exists(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> FdbResult<bool> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::tenant_exists;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = FdbResult<bool>> { tenant_exists(connector, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/admin.rs",
+      "declaration": "pub async fn tenant_id(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> FdbResult<Option<i64>> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::tenant_id;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = FdbResult<Option<i64>>> { tenant_id(connector, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/recorded_delete.rs",
+      "declaration": "pub async fn tenant_admin_cluster_id(connector: &FoundationDbConnector) -> FdbResult<TenantAdminClusterId> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::tenant_admin_cluster_id;\nuse crate::fdb::tenant::admin::TenantAdminClusterId;\nfn verify(connector: &FoundationDbConnector) -> impl ::std::future::Future<Output = FdbResult<TenantAdminClusterId>> { tenant_admin_cluster_id(connector) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/recorded_delete.rs",
+      "declaration": "pub async fn reconcile_recorded_delete(connector: &FoundationDbConnector, tenant: FoundationDbTenantName, original_id: i64) -> FdbResult<TenantDeleteResolution> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reconcile_recorded_delete;\nuse crate::fdb::tenant::admin::TenantDeleteResolution;\nfn verify(connector: &FoundationDbConnector, tenant: FoundationDbTenantName, original_id: i64) -> impl ::std::future::Future<Output = FdbResult<TenantDeleteResolution>> { reconcile_recorded_delete(connector, tenant, original_id) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservation_types.rs",
+      "declaration": "impl ReservationControlTenant { pub async fn lookup(connector: &FoundationDbConnector, name: FoundationDbTenantName) -> ReservationResult<Self> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationControlTenant;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nfn verify(connector: &FoundationDbConnector, name: FoundationDbTenantName) -> impl ::std::future::Future<Output = ReservationResult<ReservationControlTenant>> { ReservationControlTenant::lookup(connector, name) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservations.rs",
+      "declaration": "pub struct ReservationStore<'a> {}",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nfn verify<'a>(value: ReservationStore<'a>) -> ReservationStore<'a> { value }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservations.rs",
+      "declaration": "impl<'a> ReservationStore<'a> { pub fn new(connector: &'a FoundationDbConnector, control: ReservationControlTenant) -> Self {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationControlTenant;\nuse crate::fdb::tenant::admin::reservations::ReservationStore;\nfn verify<'a>(connector: &'a FoundationDbConnector, control: ReservationControlTenant) -> ReservationStore<'a> { ReservationStore::new(connector, control) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservations.rs",
+      "declaration": "impl<'a> ReservationStore<'a> { pub async fn delete(&self, intent: ReservationIntent) -> ReservationResult<TenantDeleteResolution> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationIntent;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nuse crate::fdb::tenant::admin::TenantDeleteResolution;\nfn verify<'a>(receiver: &ReservationStore<'a>, intent: ReservationIntent) -> impl ::std::future::Future<Output = ReservationResult<TenantDeleteResolution>> { ReservationStore::delete(receiver, intent) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservations.rs",
+      "declaration": "impl<'a> ReservationStore<'a> { pub async fn resume(&self, intent: ReservationIntent) -> ReservationResult<TenantDeleteResolution> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationIntent;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nuse crate::fdb::tenant::admin::TenantDeleteResolution;\nfn verify<'a>(receiver: &ReservationStore<'a>, intent: ReservationIntent) -> impl ::std::future::Future<Output = ReservationResult<TenantDeleteResolution>> { ReservationStore::resume(receiver, intent) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservations.rs",
+      "declaration": "impl<'a> ReservationStore<'a> { pub async fn takeover(&self, tenant: FoundationDbTenantName) -> ReservationResult<TenantDeleteResolution> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nuse crate::fdb::tenant::admin::TenantDeleteResolution;\nfn verify<'a>(receiver: &ReservationStore<'a>, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = ReservationResult<TenantDeleteResolution>> { ReservationStore::takeover(receiver, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservation_cutoff.rs",
+      "declaration": "impl ReservationStore<'_> { pub async fn capture_intent(&self, tenant: FoundationDbTenantName) -> ReservationResult<Option<ReservationIntent>> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationIntent;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nfn verify(receiver: &ReservationStore<'_>, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = ReservationResult<Option<ReservationIntent>>> { ReservationStore::capture_intent(receiver, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservation_cutoff.rs",
+      "declaration": "impl ReservationStore<'_> { pub async fn cutoff(&self, tenant: FoundationDbTenantName) -> ReservationResult<ReservationGeneration> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationGeneration;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nfn verify(receiver: &ReservationStore<'_>, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = ReservationResult<ReservationGeneration>> { ReservationStore::cutoff(receiver, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservation_cutoff.rs",
+      "declaration": "impl ReservationStore<'_> { pub async fn advance_cutoff(&self, tenant: FoundationDbTenantName, target: ReservationGeneration) -> ReservationResult<ReservationGeneration> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationGeneration;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nfn verify(receiver: &ReservationStore<'_>, tenant: FoundationDbTenantName, target: ReservationGeneration) -> impl ::std::future::Future<Output = ReservationResult<ReservationGeneration>> { ReservationStore::advance_cutoff(receiver, tenant, target) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservation_pruning.rs",
+      "declaration": "impl ReservationStore<'_> { pub async fn prune_completed(&self, intent: ReservationIntent) -> ReservationResult<TenantDeleteResolution> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationIntent;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nuse crate::fdb::tenant::admin::TenantDeleteResolution;\nfn verify(receiver: &ReservationStore<'_>, intent: ReservationIntent) -> impl ::std::future::Future<Output = ReservationResult<TenantDeleteResolution>> { ReservationStore::prune_completed(receiver, intent) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/reservation_pruning.rs",
+      "declaration": "impl ReservationStore<'_> { pub async fn reclaim_tombstone(&self, intent: ReservationIntent) -> ReservationResult<()> {} }",
+      "guard": "#[cfg(feature = \"tenant-admin\")]",
+      "probe": "use crate::fdb::tenant::admin::reservations::ReservationStore;\nuse crate::fdb::tenant::admin::reservations::ReservationIntent;\nuse crate::fdb::tenant::admin::reservations::ReservationResult;\nfn verify(receiver: &ReservationStore<'_>, intent: ReservationIntent) -> impl ::std::future::Future<Output = ReservationResult<()>> { ReservationStore::reclaim_tombstone(receiver, intent) }\n"
+    }
+  ]
+}

@@ -30,6 +30,8 @@ use super::super::response::JsonErrorResponse;
 use super::listener::listener_name_for_request;
 use super::stream_reservation::PendingStream;
 
+include!("../../generated/native/sdk_http_layers_concurrency.rs");
+
 /// Layer that bounds concurrent in-flight HTTP requests.
 #[derive(Debug, Clone)]
 pub struct HttpConcurrencyLimitLayer {

@@ -1,0 +1,263 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "valkey/sdk_connector"
+  records: {
+    name: "ValkeyHealthReport"
+    metadata: {
+      docs: "Low-cardinality readiness snapshot for a Valkey connector."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "tls_enabled"
+      rust_type: "bool"
+      exposed: true
+      metadata: {docs: "Whether certificate-validated TLS is active."}
+    }
+    fields: {
+      name: "database"
+      rust_type: "u32"
+      exposed: true
+      metadata: {docs: "Selected logical database number."}
+    }
+    fields: {
+      name: "protocol"
+      rust_type: "ValkeyProtocolVersion"
+      exposed: true
+      metadata: {docs: "Protocol negotiated by the connector."}
+    }
+  }
+  records: {
+    name: "ValkeyConnector"
+    metadata: {
+      docs: "Reconnecting, multiplexed Valkey database connector."
+      docs: ""
+      docs: "The connector is cheap to clone and shares one bounded connection manager."
+      docs: "Its generic query methods discard driver diagnostics and expose only stable"
+      docs: "kit errors, while typed convenience methods provide common cache, lease,"
+      docs: "and counter behavior."
+      derives: "Clone"
+    }
+    fields: {
+      name: "connection"
+      rust_type: "ConnectionManager"
+    }
+    fields: {
+      name: "key_prefix"
+      rust_type: "Vec<u8>"
+    }
+    fields: {
+      name: "database"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "tls_enabled"
+      rust_type: "bool"
+    }
+  }
+  enums: {
+    name: "ValkeyProtocolVersion"
+    metadata: {
+      docs: "Wire protocol selected for managed Valkey connections."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Resp3"
+      metadata: {
+        docs: "RESP3, required by this connector for modern typed responses and push"
+        docs: "handling during reconnect detection."
+      }
+    }
+  }
+  implementations: {
+    owner: "ValkeyConnector"
+    operations: {
+      name: "connect"
+      metadata: {docs: "Establishes and authenticates the initial connection."}
+      asynchronous: true
+      parameters: {
+        name: "config"
+        rust_type: "&ValkeyConfig"
+      }
+      result: "ValkeyResult<Self>"
+    }
+    operations: {
+      name: "health_check"
+      metadata: {docs: "Verifies that the server accepts commands on the current connection."}
+      asynchronous: true
+      receiver: "&self"
+      result: "ValkeyResult<()>"
+    }
+    operations: {
+      name: "health_report"
+      metadata: {docs: "Verifies readiness and returns bounded, non-sensitive connector state."}
+      asynchronous: true
+      receiver: "&self"
+      result: "ValkeyResult<ValkeyHealthReport>"
+    }
+    operations: {
+      name: "query"
+      metadata: {
+        docs: "Executes an app-owned command through the bounded managed connection."
+        docs: ""
+        docs: "Command names must be fixed by application code. Untrusted data belongs"
+        docs: "only in encoded command arguments, never in the command name. Apps that"
+        docs: "use keys should call [`Self::namespaced_key`] so deployments retain"
+        docs: "namespace isolation. Raw driver diagnostics are discarded at this"
+        docs: "boundary and never become application errors or logs."
+      }
+      generics: "<T>"
+      constraints: "T: FromRedisValue"
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "command"
+        rust_type: "&ValkeyCommand"
+      }
+      result: "ValkeyResult<T>"
+    }
+    operations: {
+      name: "query_pipeline"
+      metadata: {
+        docs: "Executes an app-owned pipeline through the bounded managed connection."
+        docs: ""
+        docs: "A pipeline is not atomic unless the caller explicitly enables"
+        docs: "transaction mode on the pipeline. The same namespace and untrusted-input"
+        docs: "requirements as [`Self::query`] apply."
+      }
+      generics: "<T>"
+      constraints: "T: FromRedisValue"
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "pipeline"
+        rust_type: "&ValkeyPipeline"
+      }
+      result: "ValkeyResult<T>"
+    }
+    operations: {
+      name: "get"
+      metadata: {docs: "Reads a value, returning `None` when the key is absent or expired."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "key"
+        rust_type: "&ValkeyKey"
+      }
+      result: "ValkeyResult<Option<ValkeyValue>>"
+    }
+    operations: {
+      name: "set_with_ttl"
+      metadata: {docs: "Stores a value with a mandatory expiration."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "key"
+        rust_type: "&ValkeyKey"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "&ValkeyValue"
+      }
+      parameters: {
+        name: "ttl"
+        rust_type: "ValkeyTimeToLive"
+      }
+      result: "ValkeyResult<()>"
+    }
+    operations: {
+      name: "set_if_absent_with_ttl"
+      metadata: {docs: "Acquires a lease only when its key is absent, always with an expiration."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "key"
+        rust_type: "&ValkeyKey"
+      }
+      parameters: {
+        name: "value"
+        rust_type: "&ValkeyValue"
+      }
+      parameters: {
+        name: "ttl"
+        rust_type: "ValkeyTimeToLive"
+      }
+      result: "ValkeyResult<bool>"
+    }
+    operations: {
+      name: "delete"
+      metadata: {docs: "Deletes a key and reports whether it existed."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "key"
+        rust_type: "&ValkeyKey"
+      }
+      result: "ValkeyResult<bool>"
+    }
+    operations: {
+      name: "release_lease"
+      metadata: {docs: "Atomically releases a lease only when the stored token still matches."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "key"
+        rust_type: "&ValkeyKey"
+      }
+      parameters: {
+        name: "lease_token"
+        rust_type: "&ValkeyValue"
+      }
+      result: "ValkeyResult<bool>"
+    }
+    operations: {
+      name: "increment_with_ttl"
+      metadata: {docs: "Atomically increments a counter and sets its TTL only when first created."}
+      asynchronous: true
+      receiver: "&self"
+      parameters: {
+        name: "key"
+        rust_type: "&ValkeyKey"
+      }
+      parameters: {
+        name: "increment"
+        rust_type: "NonZeroU64"
+      }
+      parameters: {
+        name: "ttl"
+        rust_type: "ValkeyTimeToLive"
+      }
+      result: "ValkeyResult<u64>"
+    }
+    operations: {
+      name: "namespaced_key"
+      metadata: {
+        docs: "Builds the deployment namespace plus a validated application key."
+        docs: ""
+        docs: "The returned buffer clears its allocation on drop and can be passed"
+        docs: "directly to a Valkey command as binary data."
+      }
+      receiver: "&self"
+      parameters: {
+        name: "key"
+        rust_type: "&ValkeyKey"
+      }
+      result: "ValkeyResult<Zeroizing<Vec<u8>>>"
+    }
+  }
+};

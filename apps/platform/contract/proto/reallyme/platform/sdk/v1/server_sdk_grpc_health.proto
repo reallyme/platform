@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_health"
+  functions: {
+    name: "grpc_health_serving_status"
+    parameters: {
+      name: "response"
+      rust_type: "HealthResponse"
+    }
+    result: "GrpcHealthServingStatus"
+  }
+  transport_exports: TRANSPORT_EXPORT_GRPC_HEALTH_SERVING_STATUS
+  transport_exports: TRANSPORT_EXPORT_GRPC_HEALTH_REPORTER
+  transport_exports: TRANSPORT_EXPORT_HEALTH_REPORTER
+};

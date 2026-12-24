@@ -11,6 +11,7 @@ import {
   TokenIntrospectionRequestSchema,
   TokenIntrospectionSchema,
 } from './src/generated/reallyme/platform/mcp/v1/oauth_pb.js';
+import { mcpResourceMetadataPath } from './src/generated/worker_api.js';
 const maximumTokenBytes = 4096;
 const maximumResponseBytes = 8192;
 const maximumClientSecretBytes = 512;
@@ -27,7 +28,6 @@ const configuration = z.strictObject({
   clientId: slug,
   clientSecret: z.string().min(1).max(maximumClientSecretBytes),
 });
-export const mcpResourceMetadataPath = '/.well-known/oauth-protected-resource/mcp';
 function resourceUrl(raw, path) {
   const url = new URL(raw);
   if (

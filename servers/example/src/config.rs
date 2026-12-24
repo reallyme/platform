@@ -16,53 +16,17 @@ use reallyme_server_kit::config::{
     TrustedProxyHeaderFamily, TrustedProxyHeaders, TrustedProxyRange,
 };
 use reallyme_server_kit::task::ShutdownTimeout;
-use serde::Deserialize;
+
+use zeroize::Zeroizing;
 
 use crate::error::{ExampleServerError, ExampleServerErrorReason};
 
 const MAX_SERVER_CONFIG_BYTES: u64 = 1_048_576;
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawExampleServerConfig {
-    application_profile: AppConfigProfile,
-    bind_address: SocketAddr,
-    request_timeout_seconds: u64,
-    request_body_limit_bytes: usize,
-    metrics_idle_timeout_seconds: u64,
-    shutdown_timeout_seconds: u64,
-    connection_limits: Option<RawConnectionLimits>,
-    #[serde(default)]
-    allowed_hosts: Vec<String>,
-    #[serde(default)]
-    trusted_proxy_ranges: Vec<String>,
-    external_origin_policy: Option<RawExternalOriginPolicy>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawConnectionLimits {
-    max_live: usize,
-    max_per_source: usize,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawExternalOriginPolicy {
-    header_family: RawTrustedProxyHeaderFamily,
-    trusted_forwarded_host: bool,
-    trusted_forwarded_proto: bool,
-    require_https_external_scheme: bool,
-    strict_forwarded_header_consistency: bool,
-    strip_raw_proxy_headers: bool,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum RawTrustedProxyHeaderFamily {
-    Forwarded,
-    XForwarded,
-}
+include!("generated/documents/raw_example_server_config.rs");
+include!("generated/documents/raw_connection_limits.rs");
+include!("generated/documents/raw_external_origin_policy.rs");
+include!("generated/documents/raw_trusted_proxy_header_family.rs");
 
 pub(crate) struct ExampleServerConfig {
     application_profile: AppConfigProfile,
@@ -82,7 +46,9 @@ impl ExampleServerConfig {
         let initial_capacity = usize::try_from(read_limit).map_err(|_| {
             ExampleServerError::new(ExampleServerErrorReason::ServerConfigFileTooLarge)
         })?;
-        let mut bytes = Vec::with_capacity(initial_capacity);
+        // Keep the original buffer guarded even when the file is truncated,
+        // malformed UTF-8, or rejected before the JSONC parser runs.
+        let mut bytes = Zeroizing::new(Vec::with_capacity(initial_capacity));
         file.take(read_limit).read_to_end(&mut bytes).map_err(|_| {
             ExampleServerError::new(ExampleServerErrorReason::ServerConfigFileUnreadable)
         })?;
@@ -93,10 +59,10 @@ impl ExampleServerConfig {
             ));
         }
 
-        let document = String::from_utf8(bytes).map_err(|_| {
+        let document = std::str::from_utf8(&bytes).map_err(|_| {
             ExampleServerError::new(ExampleServerErrorReason::ServerConfigFileNotUtf8)
         })?;
-        Self::from_jsonc_str(document.as_str())
+        Self::from_jsonc_str(document)
     }
 
     fn from_jsonc_str(value: &str) -> Result<Self, ExampleServerError> {

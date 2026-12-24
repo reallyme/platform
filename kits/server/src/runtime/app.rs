@@ -17,13 +17,7 @@ use std::sync::Arc;
 
 const MAX_APP_HTTP_MOUNT_PATH_BYTES: usize = 128;
 
-/// Validated name for a logical app hosted by a server runtime.
-///
-/// An app is a logical service unit inside one server process. App names flow
-/// into startup diagnostics and composition validation, so they use the same
-/// conservative DNS-label-style shape as server and task names.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppName(String);
+include!("../generated/native/sdk_runtime_app.rs");
 
 impl AppName {
     /// Constructs a validated app name.
@@ -57,17 +51,6 @@ impl AppName {
         self.0.as_str()
     }
 }
-
-/// Validated HTTP mount point for an app router.
-///
-/// Mount paths are server-composition concerns rather than app behavior. The
-/// root mount `/` merges the app router directly into the process router.
-/// Non-root mounts are static absolute path prefixes such as `/api` or
-/// `/internal-admin`; query strings, fragments, whitespace, and wildcard-like
-/// patterns are rejected so route composition remains deterministic and
-/// reviewable.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppHttpMountPath(String);
 
 impl AppHttpMountPath {
     /// Constructs a validated app HTTP mount path.
@@ -120,23 +103,11 @@ impl AppHttpMountPath {
     }
 }
 
-/// Opaque handle to a runtime app for typed dependency declarations.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RuntimeAppHandle {
-    name: AppName,
-}
-
 impl RuntimeAppHandle {
     /// Returns the app name represented by this handle.
     pub fn name(&self) -> &AppName {
         &self.name
     }
-}
-
-/// Required dependency on another app hosted by the same runtime.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RuntimeAppDependency {
-    name: AppName,
 }
 
 impl RuntimeAppDependency {

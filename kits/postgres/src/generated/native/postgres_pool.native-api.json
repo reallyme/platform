@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/postgres_pool.proto",
+  "root": "kits/postgres/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/postgres/src/connector.rs",
+      "declaration": "pub struct PostgresPooledConnection<'a> {}",
+      "guard": "",
+      "probe": "fn verify<'a>(value: PostgresPooledConnection<'a>) -> PostgresPooledConnection<'a> { value }\n"
+    },
+    {
+      "source": "kits/postgres/src/connector.rs",
+      "declaration": "#[derive(Clone)] pub struct PostgresPool {}",
+      "guard": "",
+      "probe": "fn verify(value: PostgresPool) -> PostgresPool { value }\n"
+    },
+    {
+      "source": "kits/postgres/src/connector.rs",
+      "declaration": "impl PostgresPool { pub async fn connect(config: &PostgresConfig) -> PostgresResult<Self> {} }",
+      "guard": "",
+      "probe": "fn verify(config: &PostgresConfig) -> impl ::std::future::Future<Output = PostgresResult<PostgresPool>> { PostgresPool::connect(config) }\n"
+    },
+    {
+      "source": "kits/postgres/src/connector.rs",
+      "declaration": "impl PostgresPool { pub async fn get(&self) -> PostgresResult<PostgresPooledConnection<'_>> {} }",
+      "guard": "",
+      "probe": "fn verify<'borrow>(receiver: &'borrow PostgresPool) -> impl ::std::future::Future<Output = PostgresResult<PostgresPooledConnection<'borrow>>> { PostgresPool::get(receiver) }\n"
+    },
+    {
+      "source": "kits/postgres/src/connector.rs",
+      "declaration": "impl PostgresPool { pub async fn health_check(&self) -> PostgresResult<()> {} }",
+      "guard": "",
+      "probe": "fn verify(receiver: &PostgresPool) -> impl ::std::future::Future<Output = PostgresResult<()>> { PostgresPool::health_check(receiver) }\n"
+    },
+    {
+      "source": "kits/postgres/src/connector.rs",
+      "declaration": "impl PostgresPool { pub async fn health_report(&self) -> PostgresResult<PostgresHealthReport> {} }",
+      "guard": "",
+      "probe": "fn verify(receiver: &PostgresPool) -> impl ::std::future::Future<Output = PostgresResult<PostgresHealthReport>> { PostgresPool::health_report(receiver) }\n"
+    },
+    {
+      "source": "kits/postgres/src/transaction.rs",
+      "declaration": "pub async fn begin_transaction<'connection, 'pool>(connection: &'connection mut PostgresPooledConnection<'pool>, policy: PostgresTransactionPolicy) -> PostgresResult<Transaction<'connection>> {}",
+      "guard": "",
+      "probe": "use ::tokio_postgres::Transaction;\nfn verify<'connection, 'pool>(connection: &'connection mut PostgresPooledConnection<'pool>, policy: PostgresTransactionPolicy) -> impl ::std::future::Future<Output = PostgresResult<Transaction<'connection>>> { begin_transaction(connection, policy) }\n"
+    },
+    {
+      "source": "kits/postgres/src/transaction.rs",
+      "declaration": "pub async fn begin_migration_transaction<'connection, 'pool>(connection: &'connection mut PostgresPooledConnection<'pool>, lock_id: PostgresMigrationLockId) -> PostgresResult<Transaction<'connection>> {}",
+      "guard": "",
+      "probe": "use ::tokio_postgres::Transaction;\nfn verify<'connection, 'pool>(connection: &'connection mut PostgresPooledConnection<'pool>, lock_id: PostgresMigrationLockId) -> impl ::std::future::Future<Output = PostgresResult<Transaction<'connection>>> { begin_migration_transaction(connection, lock_id) }\n"
+    },
+    {
+      "source": "kits/postgres/src/transaction.rs",
+      "declaration": "pub async fn commit_transaction(transaction: Transaction<'_>) -> PostgresResult<()> {}",
+      "guard": "",
+      "probe": "use ::tokio_postgres::Transaction;\nfn verify(transaction: Transaction<'_>) -> impl ::std::future::Future<Output = PostgresResult<()>> { commit_transaction(transaction) }\n"
+    },
+    {
+      "source": "kits/postgres/src/transaction.rs",
+      "declaration": "pub async fn rollback_transaction(transaction: Transaction<'_>) -> PostgresResult<()> {}",
+      "guard": "",
+      "probe": "use ::tokio_postgres::Transaction;\nfn verify(transaction: Transaction<'_>) -> impl ::std::future::Future<Output = PostgresResult<()>> { rollback_transaction(transaction) }\n"
+    }
+  ]
+}

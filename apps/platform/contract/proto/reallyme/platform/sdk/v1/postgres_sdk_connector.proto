@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "postgres/sdk_connector"
+  records: {
+    name: "PostgresHealthReport"
+    metadata: {
+      docs: "Low-cardinality PostgreSQL pool health snapshot."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "connections"
+      rust_type: "u32"
+      exposed: true
+      metadata: {docs: "Total connections currently owned by the pool."}
+    }
+    fields: {
+      name: "idle_connections"
+      rust_type: "u32"
+      exposed: true
+      metadata: {docs: "Connections currently idle and immediately available."}
+    }
+    fields: {
+      name: "tls_enabled"
+      rust_type: "bool"
+      exposed: true
+      metadata: {docs: "Whether certificate-validated TLS is active."}
+    }
+  }
+};

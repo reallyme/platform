@@ -13,6 +13,8 @@ use super::{MAX_EVENT, WebhookEndpoint, WebhookErrorReason, post_body, read_ack}
 
 const MAX_PATH_BYTES: usize = 2048;
 
+include!("../generated/native/sdk_webhook_json.rs");
+
 /// A fixed JSON webhook route with the same mTLS identity and shared capacity
 /// as its provisioned endpoint. The route cannot be changed by an event.
 #[derive(Clone)]

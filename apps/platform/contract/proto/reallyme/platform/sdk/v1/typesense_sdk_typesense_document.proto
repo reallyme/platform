@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_document"
+  records: {
+    name: "DocumentId"
+    metadata: {
+      docs: "Validated Typesense document id."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+      derives: "Hash"
+      derives: "serde::Serialize"
+      derives: "serde::Deserialize"
+      validate_string: true
+    }
+    fields: {rust_type: "String"}
+  }
+  implementations: {
+    owner: "DocumentId"
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses a document id."}
+      parameters: {
+        name: "raw"
+        rust_type: "impl Into<String>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the id as a string slice."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+      borrow_field: "0"
+    }
+  }
+  traits: {
+    name: "SearchDocument"
+    metadata: {
+      docs: "Trait implemented by documents that can be written to a Typesense collection."
+      docs: ""
+      docs: "This trait is intended for static dispatch in generic indexing helpers. It is"
+      docs: "not designed as a trait-object API."
+    }
+    bounds: "serde::Serialize + Send + Sync"
+    operations: {
+      name: "document_id"
+      metadata: {docs: "Returns the document id used by Typesense."}
+      receiver: "&self"
+      result: "&DocumentId"
+    }
+  }
+};

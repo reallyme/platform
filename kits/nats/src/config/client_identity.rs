@@ -13,13 +13,7 @@ use crate::error::JetStreamError;
 const MAX_CERTIFICATE_CHAIN_LENGTH: usize = 8;
 const MAX_DER_BYTES: usize = 64 * 1024;
 
-/// Validated client certificate chain and provider-owned signing key.
-///
-/// The DER key is borrowed only while importing it into rustls' signing
-/// provider. Its secret owner erases the input before construction returns.
-pub struct JetStreamClientIdentity {
-    certified_key: Arc<CertifiedKey>,
-}
+include!("../generated/native/sdk_config_client_identity.rs");
 
 impl JetStreamClientIdentity {
     /// Imports a matching certificate and key without retaining a plaintext DER copy.

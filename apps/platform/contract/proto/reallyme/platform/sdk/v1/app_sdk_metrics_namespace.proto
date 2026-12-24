@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_metrics_namespace"
+  implementations: {
+    owner: "AppMetricNamespace"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "AppMetricNamespace"
+    metadata: {
+      docs: "Validated app metric namespace."
+      docs: ""
+      docs: "The namespace should normally match a bounded app name transformed into"
+      docs: "metric-token form, for example `reallyme_api`. It must never contain tenant,"
+      docs: "user, request, or product object identifiers."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+};

@@ -4,7 +4,7 @@
 use axum::http::HeaderValue;
 
 /// Prometheus text exposition content type.
-pub const PROMETHEUS_TEXT_CONTENT_TYPE: HeaderValue =
+pub(super) const PROMETHEUS_TEXT_CONTENT_TYPE: HeaderValue =
     HeaderValue::from_static("text/plain; version=0.0.4; charset=utf-8");
 
 const APPLICATION_JSON: &[u8] = b"application/json";

@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "hsm_connect/sdk_service"
+  records: {
+    name: "SigningGrant"
+    metadata: {
+      docs: "A host-authenticated workload's key grant."
+      docs: ""
+      docs: "The transport middleware inserts this value after verifying workload"
+      docs: "credentials and resolving the authorized key from deployment policy."
+      derives: "Clone"
+    }
+    fields: {rust_type: "[u8; 32]"}
+  }
+  implementations: {
+    owner: "SigningGrant"
+    operations: {
+      name: "new"
+      metadata: {docs: "Grant one authenticated workload access to the pinned key fingerprint."}
+      constant: true
+      parameters: {
+        name: "fingerprint"
+        rust_type: "[u8; 32]"
+      }
+      result: "Self"
+    }
+  }
+  functions: {
+    name: "register"
+    metadata: {
+      docs: "Mount a signing capability. Requests without the authenticated host grant fail closed."
+      docs: "The signing procedure has an explicit transport limit. Hosts requiring a smaller limit"
+      docs: "can set it on this procedure after registration."
+    }
+    parameters: {
+      name: "router"
+      rust_type: "Router"
+    }
+    parameters: {
+      name: "signer"
+      rust_type: "Arc<dyn Signer>"
+    }
+    result: "Router"
+  }
+};

@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_worker_fetch"
+  records: {
+    name: "FetchResponse"
+    metadata: {docs: "A fetch response with a thirty-second whole-exchange deadline."}
+    fields: {
+      name: "inner"
+      rust_type: "web_sys::Response"
+    }
+    fields: {
+      name: "deadline"
+      rust_type: "Deadline"
+    }
+    fields: {
+      name: "_abort"
+      rust_type: "AbortOnDrop"
+    }
+  }
+  implementations: {
+    owner: "FetchResponse"
+    operations: {
+      name: "status_code"
+      receiver: "&self"
+      result: "u16"
+    }
+    operations: {
+      name: "headers"
+      receiver: "&self"
+      result: "Headers"
+    }
+  }
+};

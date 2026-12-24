@@ -58,6 +58,7 @@ fn rejects_duplicate_keys_at_root_and_inside_nested_policy_objects() {
     for document in [
         r#"{"downstream":{},"downstream":{"auth":"other"}}"#,
         r#"{"cors":{"allowed_origins":[],"allowed_origins":["https://evil.example"]}}"#,
+        r#"{"scope":true,"\u0073cope":false}"#,
         r#"{"entries":[{"policy":"allow","policy":"deny"}]}"#,
     ] {
         let result = parse_jsonc_config::<serde_json::Value>(document);

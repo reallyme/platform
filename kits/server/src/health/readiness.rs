@@ -2,33 +2,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_app_kit::http_contract as wire;
-use serde::{Serialize, Serializer};
 use tokio::sync::watch;
 
-/// Typed readiness state used to decide whether a service should receive new
-/// traffic.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReadinessState {
-    /// The service is ready to receive traffic.
-    Ready,
-    /// The service should not receive traffic.
-    NotReady,
-}
+include!("../generated/native/readiness_state.rs");
 
-impl ReadinessState {
-    pub(super) const fn wire_state(self) -> wire::ReadinessState {
-        match self {
-            Self::Ready => wire::ReadinessState::Ready,
-            Self::NotReady => wire::ReadinessState::NotReady,
-        }
-    }
-}
-
-impl Serialize for ReadinessState {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.wire_state().serialize(serializer)
-    }
-}
+include!("../generated/native/sdk_health_readiness.rs");
 
 /// Shared readiness controller.
 ///
@@ -155,13 +133,6 @@ impl ReadinessWatcher {
             .map_err(|_| ReadinessWatchError::Closed)?;
         Ok(self.current())
     }
-}
-
-/// Readiness watcher failures.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReadinessWatchError {
-    /// The readiness publisher was dropped.
-    Closed,
 }
 
 #[cfg(test)]

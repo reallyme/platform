@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_error_kit"
+  implementations: {
+    owner: "AppKitError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "field"
+        rust_type: "AppKitField"
+      }
+      parameters: {
+        name: "reason"
+        rust_type: "AppKitErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "field"
+      constant: true
+      receiver: "self"
+      result: "AppKitField"
+    }
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "AppKitErrorReason"
+    }
+  }
+  enums: {
+    name: "AppKitErrorReason"
+    metadata: {
+      docs: "Typed app-kit validation error reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "The value was empty."}
+    }
+    variants: {
+      name: "TooLong"
+      metadata: {docs: "The value was too long."}
+    }
+    variants: {
+      name: "InvalidBoundary"
+      metadata: {docs: "The value had an invalid boundary."}
+    }
+    variants: {
+      name: "InvalidCharacter"
+      metadata: {docs: "The value contained invalid characters."}
+    }
+  }
+  records: {
+    name: "AppKitError"
+    metadata: {
+      docs: "App-kit validation error."
+      docs: ""
+      docs: "This error intentionally carries only low-cardinality enums. It never"
+      docs: "includes raw app config, secrets, URLs, tokens, or arbitrary parser text."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "app-kit validation failed"
+    }
+    fields: {
+      name: "field"
+      rust_type: "AppKitField"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "AppKitErrorReason"
+    }
+  }
+};

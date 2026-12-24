@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_response_admission"
+  implementations: {
+    owner: "HttpResponseWriter"
+    operations: {
+      name: "accept"
+      receiver: "self"
+      parameters: {
+        name: "response"
+        rust_type: "Response<Bytes>"
+      }
+      result: "Result<(), HttpResponseWriteError>"
+    }
+  }
+  enums: {
+    name: "HttpResponseWriteError"
+    metadata: {
+      docs: "A guarded HTTP reply was rejected before the writer took ownership."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Closed"
+      metadata: {
+        docs: "The request expired or its receiver has been closed."
+        error: "HTTP response admission is closed"
+      }
+    }
+    variants: {
+      name: "InvalidResponse"
+      metadata: {
+        docs: "The selected response is not finite or violates the native response limits."
+        error: "invalid response for HTTP admission"
+      }
+    }
+  }
+};

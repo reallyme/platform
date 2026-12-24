@@ -18,7 +18,7 @@ use crate::config::{
 };
 use crate::grpc::{GrpcHealthServingStatus, health_reporter};
 use crate::grpc::{GrpcTimeout, grpc_policy_layer};
-use crate::health::{GrpcServingStatus, Readiness, ReadinessWatcher, readiness_check};
+use crate::health::Readiness;
 use crate::http::HttpRateLimitTierName;
 use crate::runtime::{HttpRateLimitTierPolicy, RateLimitReader, RateLimitRegistry};
 use crate::startup::TaskName;
@@ -50,11 +50,16 @@ pub use app_routes::{
 };
 #[path = "grpc/health_service.rs"]
 mod health_service;
-use health_service::RuntimeHealthService;
+use health_service::{
+    RuntimeHealthService, publish_status, set_registered_health_status,
+    sync_grpc_health_with_readiness,
+};
 #[path = "grpc/rate_limit.rs"]
 mod rate_limit;
 #[path = "grpc/serve_connections.rs"]
 mod serve_connections;
+
+include!("../generated/native/sdk_runtime_grpc.rs");
 
 /// gRPC server input owned by server composition and run by [`crate::runtime::ServerRuntime`].
 ///
@@ -244,12 +249,11 @@ pub(crate) async fn serve_health_grpc(
     let (mut reporter, _health_service) = health_reporter();
     let watcher = readiness.watch();
     set_registered_health_status(&mut reporter, &readiness, &service_names).await;
-    let service_names_for_exit = service_names.clone();
     let health_sync = sync_grpc_health_with_readiness(
         reporter.clone(),
         readiness.clone(),
         watcher,
-        service_names,
+        &service_names,
         shutdown.clone(),
     );
     let health_service = HealthServer::new(RuntimeHealthService::new(
@@ -274,10 +278,7 @@ pub(crate) async fn serve_health_grpc(
 
     tokio::select! {
         server_result = &mut server => {
-            reporter.set_service_status("", GrpcHealthServingStatus::NotServing).await;
-            for service_name in service_names_for_exit {
-                reporter.set_service_status(service_name, GrpcHealthServingStatus::NotServing).await;
-            }
+            publish_status(&mut reporter, &service_names, GrpcHealthServingStatus::NotServing).await;
             server_result
         }
         () = &mut health_sync => {
@@ -440,55 +441,6 @@ pub(crate) struct GrpcServePolicy {
 #[path = "grpc/method_policy.rs"]
 mod method_policy;
 pub use method_policy::GrpcMethodPolicy;
-
-async fn set_registered_health_status(
-    reporter: &mut crate::grpc::GrpcHealthReporter,
-    readiness: &Readiness,
-    service_names: &[&'static str],
-) {
-    let status = grpc_health_status_for_readiness(readiness);
-    reporter.set_service_status("", status).await;
-    for service_name in service_names {
-        reporter.set_service_status(service_name, status).await;
-    }
-}
-
-fn grpc_health_status_for_readiness(readiness: &Readiness) -> GrpcHealthServingStatus {
-    match readiness_check(readiness).grpc_serving_status() {
-        GrpcServingStatus::Serving => GrpcHealthServingStatus::Serving,
-        GrpcServingStatus::NotServing => GrpcHealthServingStatus::NotServing,
-    }
-}
-
-async fn sync_grpc_health_with_readiness(
-    mut reporter: crate::grpc::GrpcHealthReporter,
-    readiness: Readiness,
-    mut watcher: ReadinessWatcher,
-    service_names: Vec<&'static str>,
-    mut shutdown: ShutdownToken,
-) {
-    loop {
-        tokio::select! {
-            state = watcher.changed() => {
-                if state.is_err() {
-                    return;
-                }
-                set_registered_health_status(&mut reporter, &readiness, &service_names).await;
-            }
-            _reason = shutdown.cancelled() => {
-                reporter
-                    .set_service_status("", GrpcHealthServingStatus::NotServing)
-                    .await;
-                for service_name in &service_names {
-                    reporter
-                        .set_service_status(service_name, GrpcHealthServingStatus::NotServing)
-                        .await;
-                }
-                return;
-            }
-        }
-    }
-}
 
 #[cfg(test)]
 #[path = "grpc_tests.rs"]

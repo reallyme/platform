@@ -3,7 +3,11 @@
 
 //! The generated first-party HTTP wire types.
 
-pub use crate::generated::reallyme::platform::http::v1::{
+#[allow(missing_docs)]
+#[path = "generated/mod.rs"]
+mod generated;
+
+pub use generated::reallyme::platform::http::v1::{
     ConnectErrorBody, ConnectErrorCode, ErrorDetail, HealthKind, HealthResponse, HealthStatus,
     HttpErrorBody, HttpErrorCode, HttpErrorEnvelope, LivenessState, RateLimitInspectionRequest,
     RateLimitInspectionResponse, RateLimitInspectionScope, RateLimitInspectionTransport,

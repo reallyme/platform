@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/server_runtime.proto",
+  "root": "kits/server/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/server/src/runtime/app.rs",
+      "declaration": "impl AppName { pub fn new(value: impl Into<String>) -> Result<Self, StartupError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::AppName;\nuse crate::startup::StartupError;\nfn verify(value: impl Into<String>) -> Result<AppName, StartupError> { AppName::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/app.rs",
+      "declaration": "impl AppHttpMountPath { pub fn new(value: impl Into<String>) -> Result<Self, StartupError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::AppHttpMountPath;\nuse crate::startup::StartupError;\nfn verify(value: impl Into<String>) -> Result<AppHttpMountPath, StartupError> { AppHttpMountPath::new(value) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/app.rs",
+      "declaration": "pub struct RuntimeApp {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeApp;\nfn verify(value: RuntimeApp) -> RuntimeApp { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/app.rs",
+      "declaration": "impl RuntimeApp { pub fn with_health_contributor(mut self, value: Arc<dyn AppHealthContributor>) -> Self {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeApp;\nuse ::std::sync::Arc;\nuse ::reallyme_app_kit::AppHealthContributor;\nfn verify(receiver: RuntimeApp, value: Arc<dyn AppHealthContributor>) -> RuntimeApp { RuntimeApp::with_health_contributor(receiver, value) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/grpc.rs",
+      "declaration": "pub struct GrpcServerSpec {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"tonic-grpc\"))]",
+      "probe": "use crate::runtime::GrpcServerSpec;\nfn verify(value: GrpcServerSpec) -> GrpcServerSpec { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/grpc/app_routes.rs",
+      "declaration": "pub struct GrpcAppRoutes {}",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"tonic-grpc\"))]",
+      "probe": "use crate::runtime::GrpcAppRoutes;\nfn verify(value: GrpcAppRoutes) -> GrpcAppRoutes { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/grpc/app_routes.rs",
+      "declaration": "impl GrpcAppRoutes { pub fn new<S>(service: S) -> Result<Self, GrpcAppRoutesError> where S: Service<Request<Body>, Error = Infallible> + NamedService + Clone + Send + Sync + 'static, S::Response: IntoResponse, S::Future: Send + 'static, {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"tonic-grpc\"))]",
+      "probe": "use crate::runtime::GrpcAppRoutes;\nuse crate::runtime::GrpcAppRoutesError;\nuse ::tower::Service;\nuse ::tonic::body::Body;\nuse ::tonic::codegen::http::Request;\nuse ::tonic::server::NamedService;\nuse ::std::convert::Infallible;\nuse ::axum::response::IntoResponse;\nfn verify<S>(service: S) -> Result<GrpcAppRoutes, GrpcAppRoutesError> where S: Service<Request<Body>, Error = Infallible> + NamedService + Clone + Send + Sync + 'static, S::Response: IntoResponse, S::Future: Send + 'static, { GrpcAppRoutes::new(service) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/grpc/app_routes.rs",
+      "declaration": "impl GrpcAppRoutes { pub fn add_service<S>(mut self, service: S) -> Result<Self, GrpcAppRoutesError> where S: Service<Request<Body>, Error = Infallible> + NamedService + Clone + Send + Sync + 'static, S::Response: IntoResponse, S::Future: Send + 'static, {} }",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"tonic-grpc\"))]",
+      "probe": "use crate::runtime::GrpcAppRoutes;\nuse crate::runtime::GrpcAppRoutesError;\nuse ::tower::Service;\nuse ::tonic::body::Body;\nuse ::tonic::codegen::http::Request;\nuse ::tonic::server::NamedService;\nuse ::std::convert::Infallible;\nuse ::axum::response::IntoResponse;\nfn verify<S>(receiver: GrpcAppRoutes, service: S) -> Result<GrpcAppRoutes, GrpcAppRoutesError> where S: Service<Request<Body>, Error = Infallible> + NamedService + Clone + Send + Sync + 'static, S::Response: IntoResponse, S::Future: Send + 'static, { GrpcAppRoutes::add_service(receiver, service) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/http.rs",
+      "declaration": "pub struct HttpServerSpec {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::HttpServerSpec;\nfn verify(value: HttpServerSpec) -> HttpServerSpec { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/http.rs",
+      "declaration": "impl HttpServerSpec { pub fn with_response_mapper<F>(mut self, mapper: F) -> Self where F: Fn(&str, axum::response::Response) -> axum::response::Response + Send + Sync + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::HttpServerSpec;\nfn verify<F>(receiver: HttpServerSpec, mapper: F) -> HttpServerSpec where F: Fn(&str, axum::response::Response) -> axum::response::Response + Send + Sync + 'static, { HttpServerSpec::with_response_mapper(receiver, mapper) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/http.rs",
+      "declaration": "impl HttpServerSpec { pub fn with_response_admission(mut self, begin: impl Fn(&mut Request<Body>) -> Option<HttpResponseAdmission> + Send + Sync + 'static) -> Self {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::HttpServerSpec;\nuse ::axum::http::Request;\nuse ::axum::body::Body;\nuse crate::http::HttpResponseAdmission;\nfn verify(receiver: HttpServerSpec, begin: impl Fn(&mut Request<Body>) -> Option<HttpResponseAdmission> + Send + Sync + 'static) -> HttpServerSpec { HttpServerSpec::with_response_admission(receiver, begin) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/mutual_tls.rs",
+      "declaration": "#[derive(Clone)] pub struct VerifiedClientCertificate();",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"mtls\"))]",
+      "probe": "use crate::runtime::VerifiedClientCertificate;\nfn verify(value: VerifiedClientCertificate) -> VerifiedClientCertificate { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/mutual_tls.rs",
+      "declaration": "#[derive(Clone)] pub struct ListenerMutualTls();",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"mtls\"))]",
+      "probe": "use crate::runtime::ListenerMutualTls;\nfn verify(value: ListenerMutualTls) -> ListenerMutualTls { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/mutual_tls.rs",
+      "declaration": "#[cfg(feature = \"http3\")] #[derive(Clone)] pub struct ListenerServerTls();",
+      "guard": "#[cfg(all(feature = \"http\", feature = \"mtls\", feature = \"http3\"))]",
+      "probe": "use crate::runtime::ListenerServerTls;\nfn verify(value: ListenerServerTls) -> ListenerServerTls { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/phase.rs",
+      "declaration": "pub struct ServerRuntimePhaseWatcher {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntimePhaseWatcher;\nfn verify(value: ServerRuntimePhaseWatcher) -> ServerRuntimePhaseWatcher { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/phase.rs",
+      "declaration": "impl ServerRuntimePhaseWatcher { pub async fn changed(&mut self) -> Result<ServerRuntimePhase, ServerRuntimePhaseWatchError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntimePhase;\nuse crate::runtime::ServerRuntimePhaseWatcher;\nuse crate::runtime::ServerRuntimePhaseWatchError;\nfn verify(receiver: &mut ServerRuntimePhaseWatcher) -> impl ::std::future::Future<Output = Result<ServerRuntimePhase, ServerRuntimePhaseWatchError>> { ServerRuntimePhaseWatcher::changed(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/phase.rs",
+      "declaration": "impl ServerRuntimePhaseWatcher { pub async fn next_transition(&mut self) -> Result<ServerRuntimePhase, ServerRuntimePhaseWatchError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntimePhase;\nuse crate::runtime::ServerRuntimePhaseWatcher;\nuse crate::runtime::ServerRuntimePhaseWatchError;\nfn verify(receiver: &mut ServerRuntimePhaseWatcher) -> impl ::std::future::Future<Output = Result<ServerRuntimePhase, ServerRuntimePhaseWatchError>> { ServerRuntimePhaseWatcher::next_transition(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/phase.rs",
+      "declaration": "#[derive(Debug, Clone)] pub struct ServerRuntimePhaseReporter {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntimePhaseReporter;\nfn verify(value: ServerRuntimePhaseReporter) -> ServerRuntimePhaseReporter { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/rate_limit/inspection.rs",
+      "declaration": "pub struct RateLimitInspection {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RateLimitInspection;\nfn verify(value: RateLimitInspection) -> RateLimitInspection { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/rate_limit/read.rs",
+      "declaration": "#[derive(Clone)] pub struct RateLimitReader();",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RateLimitReader;\nfn verify(value: RateLimitReader) -> RateLimitReader { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/server.rs",
+      "declaration": "pub struct ServerRuntime {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntime;\nfn verify(value: ServerRuntime) -> ServerRuntime { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/server/composition.rs",
+      "declaration": "#[derive(Default)] pub struct ServerRuntimeBuilder {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntimeBuilder;\nfn verify(value: ServerRuntimeBuilder) -> ServerRuntimeBuilder { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/server/composition.rs",
+      "declaration": "impl ServerRuntimeBuilder { pub async fn run(self) -> Result<(), ServerRuntimeError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntimeBuilder;\nuse crate::runtime::ServerRuntimeError;\nfn verify(receiver: ServerRuntimeBuilder) -> impl ::std::future::Future<Output = Result<(), ServerRuntimeError>> { ServerRuntimeBuilder::run(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/server/signals.rs",
+      "declaration": "impl ServerRuntime { pub async fn run(self) -> Result<(), ServerRuntimeError> {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::ServerRuntime;\nuse crate::runtime::ServerRuntimeError;\nfn verify(receiver: ServerRuntime) -> impl ::std::future::Future<Output = Result<(), ServerRuntimeError>> { ServerRuntime::run(receiver) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/critical.rs",
+      "declaration": "pub struct CriticalTaskReadySignal {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::CriticalTaskReadySignal;\nfn verify(value: CriticalTaskReadySignal) -> CriticalTaskReadySignal { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/critical.rs",
+      "declaration": "pub struct RuntimeCriticalTask {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeCriticalTask;\nfn verify(value: RuntimeCriticalTask) -> RuntimeCriticalTask { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/critical.rs",
+      "declaration": "impl RuntimeCriticalTask { pub fn new<F, Fut>(task_name: TaskName, readiness_timeout: CriticalTaskReadinessTimeout, task: F) -> Self where F: FnOnce(ShutdownToken, CriticalTaskReadySignal) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeCriticalTask;\nuse crate::runtime::CriticalTaskReadinessTimeout;\nuse crate::runtime::CriticalTaskReadySignal;\nuse ::std::future::Future;\nuse crate::task::ShutdownToken;\nuse crate::task::TaskExecutionError;\nuse crate::startup::TaskName;\nfn verify<F, Fut>(task_name: TaskName, readiness_timeout: CriticalTaskReadinessTimeout, task: F) -> RuntimeCriticalTask where F: FnOnce(ShutdownToken, CriticalTaskReadySignal) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeCriticalTask::new(task_name, readiness_timeout, task) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/critical.rs",
+      "declaration": "impl RuntimeCriticalTask { pub fn from_app_descriptor<F, Fut>(descriptor: &AppBackgroundTaskDescriptor, readiness_timeout: CriticalTaskReadinessTimeout, task: F) -> Result<Self, StartupError> where F: FnOnce(ShutdownToken, CriticalTaskReadySignal) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeCriticalTask;\nuse crate::runtime::CriticalTaskReadinessTimeout;\nuse crate::runtime::CriticalTaskReadySignal;\nuse ::std::future::Future;\nuse crate::task::ShutdownToken;\nuse crate::task::TaskExecutionError;\nuse crate::startup::StartupError;\nuse ::reallyme_app_kit::AppBackgroundTaskDescriptor;\nfn verify<F, Fut>(descriptor: &AppBackgroundTaskDescriptor, readiness_timeout: CriticalTaskReadinessTimeout, task: F) -> Result<RuntimeCriticalTask, StartupError> where F: FnOnce(ShutdownToken, CriticalTaskReadySignal) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeCriticalTask::from_app_descriptor(descriptor, readiness_timeout, task) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/background.rs",
+      "declaration": "pub struct RuntimeBackgroundTask {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeBackgroundTask;\nfn verify(value: RuntimeBackgroundTask) -> RuntimeBackgroundTask { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/background.rs",
+      "declaration": "impl RuntimeBackgroundTask { pub fn new<F, Fut>(task_name: TaskName, task: F) -> Self where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeBackgroundTask;\nuse ::std::future::Future;\nuse crate::task::ShutdownToken;\nuse crate::task::TaskExecutionError;\nuse crate::startup::TaskName;\nfn verify<F, Fut>(task_name: TaskName, task: F) -> RuntimeBackgroundTask where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeBackgroundTask::new(task_name, task) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/background.rs",
+      "declaration": "impl RuntimeBackgroundTask { pub fn from_app_descriptor<F, Fut>(descriptor: &AppBackgroundTaskDescriptor, task: F) -> Result<Self, StartupError> where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeBackgroundTask;\nuse ::std::future::Future;\nuse crate::task::ShutdownToken;\nuse crate::task::TaskExecutionError;\nuse crate::startup::StartupError;\nuse ::reallyme_app_kit::AppBackgroundTaskDescriptor;\nfn verify<F, Fut>(descriptor: &AppBackgroundTaskDescriptor, task: F) -> Result<RuntimeBackgroundTask, StartupError> where F: FnOnce(ShutdownToken) -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeBackgroundTask::from_app_descriptor(descriptor, task) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/cleanup.rs",
+      "declaration": "pub struct RuntimeCleanupHook {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeCleanupHook;\nfn verify(value: RuntimeCleanupHook) -> RuntimeCleanupHook { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/cleanup.rs",
+      "declaration": "impl RuntimeCleanupHook { pub fn new<F, Fut>(name: TaskName, cleanup: F) -> Self where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeCleanupHook;\nuse ::std::future::Future;\nuse crate::task::TaskExecutionError;\nuse crate::startup::TaskName;\nfn verify<F, Fut>(name: TaskName, cleanup: F) -> RuntimeCleanupHook where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeCleanupHook::new(name, cleanup) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/cleanup.rs",
+      "declaration": "impl RuntimeCleanupHook { pub fn from_app_descriptor<F, Fut>(descriptor: &AppCleanupHookDescriptor, cleanup: F) -> Result<Self, StartupError> where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeCleanupHook;\nuse ::std::future::Future;\nuse crate::task::TaskExecutionError;\nuse crate::startup::StartupError;\nuse ::reallyme_app_kit::AppCleanupHookDescriptor;\nfn verify<F, Fut>(descriptor: &AppCleanupHookDescriptor, cleanup: F) -> Result<RuntimeCleanupHook, StartupError> where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeCleanupHook::from_app_descriptor(descriptor, cleanup) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/startup_check.rs",
+      "declaration": "pub struct RuntimeStartupCheck {}",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeStartupCheck;\nfn verify(value: RuntimeStartupCheck) -> RuntimeStartupCheck { value }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/startup_check.rs",
+      "declaration": "impl RuntimeStartupCheck { pub fn new<F, Fut>(name: TaskName, check: F) -> Self where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeStartupCheck;\nuse ::std::future::Future;\nuse crate::task::TaskExecutionError;\nuse crate::startup::TaskName;\nfn verify<F, Fut>(name: TaskName, check: F) -> RuntimeStartupCheck where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeStartupCheck::new(name, check) }\n"
+    },
+    {
+      "source": "kits/server/src/runtime/startup_check.rs",
+      "declaration": "impl RuntimeStartupCheck { pub fn from_app_descriptor<F, Fut>(descriptor: &AppStartupCheckDescriptor, check: F) -> Result<Self, StartupError> where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, {} }",
+      "guard": "#[cfg(feature = \"http\")]",
+      "probe": "use crate::runtime::RuntimeStartupCheck;\nuse ::std::future::Future;\nuse crate::task::TaskExecutionError;\nuse crate::startup::StartupError;\nuse ::reallyme_app_kit::AppStartupCheckDescriptor;\nfn verify<F, Fut>(descriptor: &AppStartupCheckDescriptor, check: F) -> Result<RuntimeStartupCheck, StartupError> where F: FnOnce() -> Fut + Send + 'static, Fut: Future<Output = Result<(), TaskExecutionError>> + Send + 'static, { RuntimeStartupCheck::from_app_descriptor(descriptor, check) }\n"
+    }
+  ]
+}

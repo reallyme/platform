@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_rate_limit_inspection"
+  implementations: {
+    owner: "RateLimitInspectionError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "RateLimitInspectionErrorReason"
+    }
+  }
+  implementations: {
+    owner: "RateLimitInspection"
+    operations: {
+      name: "from_settings"
+      parameters: {
+        name: "bind"
+        rust_type: "Option<OsString>"
+      }
+      parameters: {
+        name: "credential"
+        rust_type: "Option<OsString>"
+      }
+      result: "Result<Self, RateLimitInspectionError>"
+    }
+    operations: {
+      name: "observe_http"
+      receiver: "&mut self"
+      parameters: {
+        name: "spec"
+        rust_type: "&mut HttpServerSpec"
+      }
+    }
+    operations: {
+      name: "into_listener"
+      receiver: "self"
+      result: "Result<Option<HttpServerSpec>, RateLimitInspectionError>"
+    }
+  }
+  enums: {
+    name: "RateLimitInspectionErrorReason"
+    metadata: {
+      docs: "Stable reason for rejecting the opt-in operator listener configuration."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "IncompleteSettings"
+      metadata: {docs: "The bind address and credential must be configured together."}
+    }
+    variants: {
+      name: "InvalidBindAddress"
+      metadata: {docs: "The named socket must use a literal loopback address and a nonzero port."}
+    }
+    variants: {
+      name: "InvalidCredential"
+      metadata: {docs: "The credential must be a 32-byte value encoded as lowercase hex."}
+    }
+    variants: {
+      name: "ListenerConfiguration"
+      metadata: {docs: "The built-in operator listener policy could not be constructed."}
+    }
+  }
+  records: {
+    name: "RateLimitInspectionError"
+    metadata: {
+      docs: "Typed and redacted failure to configure rate-limit inspection."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "rate-limit inspection configuration failed: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "RateLimitInspectionErrorReason"
+    }
+  }
+  implementations: {
+    owner: "RateLimitInspection"
+    operations: {
+      name: "observe_grpc"
+      receiver: "&mut self"
+      parameters: {
+        name: "spec"
+        rust_type: "&mut GrpcServerSpec"
+      }
+      server_feature: SERVER_FEATURE_TONIC_GRPC
+    }
+  }
+};

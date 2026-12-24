@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use tonic::server::NamedService;
-pub use tonic_health::ServingStatus as GrpcHealthServingStatus;
-pub use tonic_health::server::{HealthReporter as GrpcHealthReporter, health_reporter};
 
 use crate::health::{HealthResponse, Readiness, readiness_check};
+
+include!("../generated/native/sdk_grpc_health.rs");
 
 /// Maps a stable health response into the standard gRPC health serving status.
 pub fn grpc_health_serving_status(response: HealthResponse) -> GrpcHealthServingStatus {

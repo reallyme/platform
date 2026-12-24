@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_worker_error"
+  enums: {
+    name: "WorkerHttpErrorReason"
+    metadata: {
+      docs: "Safe host-boundary failure reasons, independent of JavaScript exception text."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidRequest"
+      metadata: {
+        docs: "A request URL, method or header is invalid."
+        error: "invalid Worker HTTP request"
+      }
+    }
+    variants: {
+      name: "InvalidResponse"
+      metadata: {
+        docs: "A response could not be constructed."
+        error: "invalid Worker HTTP response"
+      }
+    }
+    variants: {
+      name: "BodyReadFailed"
+      metadata: {
+        docs: "A stream returned malformed data or failed while reading."
+        error: "Worker HTTP body read failed"
+      }
+    }
+    variants: {
+      name: "BodyTooLarge"
+      metadata: {
+        docs: "A stream exceeded the caller's byte budget."
+        error: "Worker HTTP body limit exceeded"
+      }
+    }
+    variants: {
+      name: "AllocationFailed"
+      metadata: {
+        docs: "A bounded allocation failed."
+        error: "Worker HTTP allocation failed"
+      }
+    }
+    variants: {
+      name: "SerializationFailed"
+      metadata: {
+        docs: "A serialized response exceeded its budget or could not be encoded."
+        error: "Worker HTTP serialization failed"
+      }
+    }
+    variants: {
+      name: "FetchFailed"
+      metadata: {
+        docs: "The host could not execute the fetch operation."
+        error: "Worker HTTP fetch failed"
+      }
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {
+        docs: "The host exchange exceeded its deadline."
+        error: "Worker HTTP deadline exceeded"
+      }
+    }
+  }
+  aliases: {
+    name: "Result"
+    metadata: {docs: "Result returned by the Web HTTP adapter."}
+    generics: "< T>"
+    rust_type: "std::result::Result<T, WorkerHttpErrorReason>"
+  }
+};

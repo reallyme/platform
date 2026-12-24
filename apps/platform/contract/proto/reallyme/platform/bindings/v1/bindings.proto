@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+package reallyme.platform.bindings.v1;
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.FileOptions {
+  optional Library library = 52101;
+}
+
+// Native state stays private. These declarations describe what a caller can
+// name, borrow and invoke across a library boundary.
+message Library {
+  Kit kit = 1;
+  repeated Module modules = 2;
+}
+
+enum Kit {
+  KIT_UNSPECIFIED = 0;
+  KIT_APP = 1;
+  KIT_FOUNDATIONDB = 2;
+  KIT_POSTGRES = 3;
+  KIT_MCP = 4;
+  KIT_SERVER = 5;
+}
+
+message Module {
+  string source = 1;
+  repeated string imports = 2;
+  repeated string features = 3;
+  repeated Owner owners = 4;
+  repeated Operation functions = 5;
+  optional Middleware middleware = 6;
+  repeated Interface interfaces = 7;
+}
+
+message Owner {
+  string name = 1;
+  repeated string parameters = 2;
+  repeated Bound bounds = 3;
+  optional Opaque opaque = 4;
+  repeated Operation methods = 5;
+}
+
+message Opaque {
+  repeated Derive derives = 1;
+  bool tuple = 2;
+  optional string feature = 3;
+}
+
+enum Derive {
+  DERIVE_UNSPECIFIED = 0;
+  DERIVE_CLONE = 1;
+  DERIVE_COPY = 2;
+  DERIVE_DEBUG = 3;
+  DERIVE_DEFAULT = 4;
+}
+
+enum Receiver {
+  RECEIVER_UNSPECIFIED = 0;
+  RECEIVER_SHARED = 1;
+  RECEIVER_EXCLUSIVE = 2;
+  RECEIVER_MOVED = 3;
+  RECEIVER_MOVED_MUTABLE = 4;
+  RECEIVER_STATIC = 5;
+}
+
+enum Qualifier {
+  QUALIFIER_UNSPECIFIED = 0;
+  QUALIFIER_SYNC = 1;
+  QUALIFIER_ASYNC = 2;
+  QUALIFIER_CONST = 3;
+  QUALIFIER_UNSAFE = 4;
+  QUALIFIER_ASYNC_UNSAFE = 5;
+}
+
+message Operation {
+  string name = 1;
+  Qualifier qualifier = 2;
+  Receiver receiver = 3;
+  optional string lifetime = 4;
+  repeated string parameters = 5;
+  repeated Argument arguments = 6;
+  optional string result = 7;
+  repeated Bound bounds = 8;
+  bool must_use = 9;
+  bool provided = 10;
+  optional Bound inline_bound = 11;
+  bool explicit_parameters = 12;
+}
+
+message Argument {
+  string name = 1;
+  string rust_type = 2;
+  bool mutable = 3;
+}
+
+message Bound {
+  string parameter = 1;
+  repeated string constraints = 2;
+}
+
+// A service and its completion are observable through Tower associated types
+// even if callers cannot import the concrete names from a private module.
+message Middleware {
+  string layer = 1;
+  repeated Derive layer_derives = 2;
+  string service = 3;
+  optional string completion = 4;
+  bool cors = 5;
+}
+
+message Interface {
+  string name = 1;
+  repeated string parameters = 2;
+  repeated string supertraits = 3;
+  repeated Bound bounds = 4;
+  optional string future = 5;
+  optional string output = 6;
+  repeated string outlives = 7;
+  repeated Operation methods = 8;
+}

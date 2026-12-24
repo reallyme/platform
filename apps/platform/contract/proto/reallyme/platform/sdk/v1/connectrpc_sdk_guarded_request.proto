@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "connectrpc/sdk_guarded_request"
+  records: {
+    name: "ServiceRequest"
+    metadata: {
+      docs: "A request borrowing a cleanup-aware view and its transport-owned wire buffer."
+      docs: ""
+      docs: "The view family is explicit: guarded messages intentionally do not implement"
+      docs: "the standard shared-wire `HasMessageView` contract."
+    }
+    generics: "<'a, V: ZeroizeOnDrop>"
+    fields: {
+      name: "view"
+      rust_type: "&'a V"
+    }
+    fields: {
+      name: "body"
+      rust_type: "&'a [u8]"
+    }
+  }
+  implementations: {
+    owner: "ServiceRequest<'a, V>"
+    generics: "<'a, V: ZeroizeOnDrop>"
+    operations: {
+      name: "from_parts"
+      metadata: {docs: "Bind a decoded view to its wire buffer for the handler's call frame."}
+      parameters: {
+        name: "view"
+        rust_type: "&'a V"
+      }
+      parameters: {
+        name: "body"
+        rust_type: "&'a [u8]"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "view"
+      metadata: {
+        docs: "Borrow the decoded view without exporting an owning wire handle."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&'a V"
+      copy_field: "view"
+    }
+    operations: {
+      name: "bytes"
+      metadata: {
+        docs: "Borrow the protobuf wire bytes for the duration of this request."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&'a [u8]"
+      copy_field: "body"
+    }
+    operations: {
+      name: "to_owned_message"
+      metadata: {
+        docs: "Materialize a message using its generated wiping field owners."
+        docs: ""
+        docs: "Conversion remains fallible for manually assembled views and allocation"
+        docs: "limits; a transport boundary must not turn those failures into panics."
+      }
+      generics: "<'wire>"
+      constraints: "V: MessageView<'wire>, V::Owned: ZeroizeOnDrop"
+      receiver: "&self"
+      result: "Result<V::Owned, DecodeError>"
+    }
+  }
+};

@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_query"
+  records: {
+    name: "SearchQuery"
+    metadata: {
+      docs: "Validated search-as-you-type query."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  implementations: {
+    owner: "SearchQuery"
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses and normalizes user search text."}
+      parameters: {
+        name: "raw"
+        rust_type: "impl AsRef<str>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the query value."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+      borrow_field: "0"
+    }
+  }
+};

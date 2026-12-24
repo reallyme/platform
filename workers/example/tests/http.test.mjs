@@ -15,7 +15,7 @@ const errorSchema = z.object({
 });
 
 async function startWorker(enabled, configured = true) {
-  return unstable_dev('src/index.ts', {
+  return unstable_dev('src/generated/fetch.ts', {
     config: 'wrangler.jsonc',
     local: true,
     ip: '127.0.0.1',

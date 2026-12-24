@@ -1,0 +1,69 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "webhook"
+    features: "webhook"
+    imports: "crate::webhook::WebhookEndpoint"
+    imports: "crate::webhook::WebhookEncoding"
+    imports: "crate::webhook::WebhookErrorReason"
+    imports: "::bytes::Bytes"
+    imports: "::zeroize::Zeroizing"
+    owners {
+      name: "WebhookEndpoint"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "deliver"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "method"
+          rust_type: "&'static str"
+        }
+        arguments {
+          name: "encoding"
+          rust_type: "WebhookEncoding"
+        }
+        arguments {
+          name: "payload"
+          rust_type: "Zeroizing<Vec<u8>>"
+        }
+        result: "Result<Bytes, WebhookErrorReason>"
+      }
+    }
+  }
+  modules {
+    source: "webhook/json"
+    features: "webhook"
+    imports: "crate::webhook::JsonWebhookEndpoint"
+    imports: "crate::webhook::WebhookErrorReason"
+    imports: "::axum::http::StatusCode"
+    imports: "::zeroize::Zeroizing"
+    owners {
+      name: "JsonWebhookEndpoint"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "deliver"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "payload"
+          rust_type: "Zeroizing<Vec<u8>>"
+        }
+        result: "Result<StatusCode, WebhookErrorReason>"
+      }
+    }
+  }
+};

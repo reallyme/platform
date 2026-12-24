@@ -1,0 +1,517 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_error"
+  functions: {
+    name: "non_zero_page_size"
+    parameters: {
+      name: "value"
+      rust_type: "usize"
+    }
+    result: "FdbResult<NonZeroUsize>"
+  }
+  enums: {
+    name: "FdbError"
+    metadata: {
+      docs: "Top-level FoundationDB infrastructure error."
+      docs: ""
+      docs: "Higher-level kits and apps should wrap or compose this error rather than"
+      docs: "returning it directly from public business surfaces."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "Config"
+      metadata: {
+        docs: "Validated connector configuration could not be constructed."
+        error: "foundationdb configuration error: {reason}"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConfigErrorReason"
+        metadata: {docs: "Stable configuration failure reason."}
+      }
+    }
+    variants: {
+      name: "Setup"
+      metadata: {
+        docs: "FoundationDB client or database setup failed."
+        error: "foundationdb setup error: {reason}"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "FdbSetupErrorReason"
+        metadata: {docs: "Stable setup failure reason."}
+      }
+    }
+    variants: {
+      name: "Query"
+      metadata: {
+        docs: "A low-level query primitive failed."
+        error: "foundationdb query error: {reason}"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "FdbQueryErrorReason"
+        metadata: {docs: "Stable query failure reason."}
+      }
+    }
+    variants: {
+      name: "Health"
+      metadata: {
+        docs: "Connector health verification failed."
+        error: "foundationdb health check failed: {reason}"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "FdbHealthErrorReason"
+        metadata: {docs: "Stable health failure reason."}
+      }
+    }
+    variants: {
+      name: "Tenant"
+      metadata: {
+        docs: "Tenant access, metadata, or administration failed."
+        error: "foundationdb tenant error: {reason}"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "TenantErrorReason"
+        metadata: {docs: "Stable tenant failure reason."}
+      }
+    }
+  }
+  enums: {
+    name: "TenantErrorReason"
+    metadata: {
+      docs: "Tenant-related failures."
+      docs: ""
+      docs: "`TenantNotProvisioned` is the production fail-closed signal: the kit will"
+      docs: "not create tenants implicitly. Operators must provision tenants via the"
+      docs: "admin helpers (under the `tenant-admin` feature) or `fdbcli`."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "NotProvisioned"
+      metadata: {
+        docs: "The requested tenant has not been explicitly provisioned."
+        error: "tenant is not provisioned in foundationdb"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Requested logical tenant."}
+      }
+    }
+    variants: {
+      name: "LookupFailed"
+      metadata: {
+        docs: "Tenant metadata could not be queried."
+        error: "tenant lookup failed"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Requested logical tenant."}
+      }
+    }
+    variants: {
+      name: "OpenFailed"
+      metadata: {
+        docs: "FoundationDB could not create a tenant-scoped handle."
+        error: "tenant could not be opened"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Requested logical tenant."}
+      }
+    }
+    variants: {
+      name: "AlreadyExists"
+      metadata: {
+        docs: "The requested create operation targeted an existing tenant."
+        error: "tenant already exists"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Requested logical tenant."}
+      }
+    }
+    variants: {
+      name: "AdministrationFailed"
+      metadata: {
+        docs: "An operator-only tenant lifecycle operation failed."
+        error: "tenant administration failed"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Requested logical tenant."}
+      }
+    }
+    variants: {
+      name: "RepairRequiresEmptyTenant"
+      metadata: {
+        docs: "Metadata repair and tenant deletion refuse application data that remains."
+        error: "tenant must be empty for this administration operation"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Tenant that was not empty."}
+      }
+    }
+    variants: {
+      name: "MetadataMissing"
+      metadata: {
+        docs: "Tenant metadata is missing required key(s)."
+        error: "tenant metadata is missing a required field"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Tenant whose metadata could not be read."}
+      }
+      fields: {
+        name: "field"
+        rust_type: "TenantMetadataField"
+        metadata: {docs: "Missing metadata field."}
+      }
+    }
+    variants: {
+      name: "MetadataMalformed"
+      metadata: {
+        docs: "Tenant metadata is malformed and cannot be decoded."
+        error: "tenant metadata field is malformed"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Tenant whose metadata is malformed."}
+      }
+      fields: {
+        name: "field"
+        rust_type: "TenantMetadataField"
+        metadata: {docs: "Malformed metadata field."}
+      }
+    }
+    variants: {
+      name: "SchemaVersionUnsupported"
+      metadata: {
+        docs: "Tenant metadata schema version is not supported by this binary."
+        error: "tenant metadata schema version is unsupported"
+      }
+      fields: {
+        name: "tenant"
+        rust_type: "FoundationDbTenantName"
+        metadata: {docs: "Tenant with incompatible schema version."}
+      }
+      fields: {
+        name: "schema_version"
+        rust_type: "u32"
+        metadata: {docs: "Encoded schema version value."}
+      }
+    }
+  }
+  enums: {
+    name: "TenantMetadataField"
+    metadata: {
+      docs: "Stable tenant metadata fields used in typed failures."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "SchemaVersion"
+      metadata: {docs: "Tenant schema version."}
+    }
+    variants: {
+      name: "CreatedAt"
+      metadata: {docs: "Tenant creation timestamp."}
+    }
+  }
+  enums: {
+    name: "ConfigField"
+    metadata: {
+      docs: "Validated configuration fields owned by this kit."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "EnvironmentPrefix"
+      metadata: {docs: "Prefix used to derive environment-variable names."}
+    }
+    variants: {
+      name: "ApiVersion"
+      metadata: {docs: "FoundationDB runtime API version."}
+    }
+    variants: {
+      name: "ClusterFile"
+      metadata: {docs: "FoundationDB cluster file path."}
+    }
+    variants: {
+      name: "HealthCheckTimeoutMillis"
+      metadata: {docs: "Connector readiness timeout."}
+    }
+  }
+  enums: {
+    name: "ConfigErrorReason"
+    metadata: {
+      docs: "Stable configuration validation failure reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "InvalidInteger"
+      metadata: {
+        docs: "A numeric environment value could not be parsed."
+        error: "invalid integer value in {field:?}"
+      }
+      fields: {
+        name: "field"
+        rust_type: "ConfigField"
+        metadata: {docs: "Invalid configuration field."}
+      }
+    }
+    variants: {
+      name: "ValueOutOfBounds"
+      metadata: {
+        docs: "A numeric value fell outside its safe operating range."
+        error: "value out of bounds in {field:?}"
+      }
+      fields: {
+        name: "field"
+        rust_type: "ConfigField"
+        metadata: {docs: "Invalid configuration field."}
+      }
+    }
+    variants: {
+      name: "InvalidClusterFilePath"
+      metadata: {
+        docs: "A cluster-file path was empty, oversized, or contained a null byte."
+        error: "fdb cluster file path is not valid"
+      }
+    }
+    variants: {
+      name: "MissingClusterFile"
+      metadata: {
+        docs: "A configured cluster file was absent, unreadable, or not a file."
+        error: "fdb cluster file path is missing or cannot be read"
+      }
+    }
+    variants: {
+      name: "Empty"
+      metadata: {
+        docs: "A required configuration value was empty."
+        error: "configuration value is empty"
+      }
+    }
+    variants: {
+      name: "InvalidEncoding"
+      metadata: {
+        docs: "An environment value was not valid Unicode."
+        error: "configuration value in {field:?} is not valid unicode"
+      }
+      fields: {
+        name: "field"
+        rust_type: "ConfigField"
+        metadata: {docs: "Invalid configuration field."}
+      }
+    }
+    variants: {
+      name: "InvalidEnvironmentPrefix"
+      metadata: {
+        docs: "An environment prefix was not uppercase ASCII with digits/underscores."
+        error: "environment prefix is invalid"
+      }
+    }
+  }
+  enums: {
+    name: "FdbSetupErrorReason"
+    metadata: {
+      docs: "Stable FoundationDB client and database setup failure reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "ClusterIdentityUnavailable"
+      metadata: {
+        docs: "FoundationDB did not provide a valid cluster UID."
+        error: "foundationdb cluster identity unavailable"
+      }
+    }
+    variants: {
+      name: "ClientAlreadyInitialized"
+      metadata: {
+        docs: "The process already initialized the singleton FoundationDB client."
+        error: "foundationdb client is already initialized in this process"
+      }
+    }
+    variants: {
+      name: "ApiVersionUnsupported"
+      metadata: {
+        docs: "The selected runtime API is incompatible with the linked client."
+        error: "api version not supported"
+      }
+    }
+    variants: {
+      name: "NetworkBootFailed"
+      metadata: {
+        docs: "The FoundationDB network thread could not be booted."
+        error: "network bootstrap failed"
+      }
+    }
+    variants: {
+      name: "DatabaseOpenFailed"
+      metadata: {
+        docs: "A database handle could not be opened."
+        error: "database open failed"
+      }
+    }
+    variants: {
+      name: "ClientInitializationPanicked"
+      metadata: {
+        docs: "The upstream binding panicked while initializing its global client."
+        error: "foundationdb client initialization panicked"
+      }
+    }
+  }
+  enums: {
+    name: "FdbHealthErrorReason"
+    metadata: {
+      docs: "Stable, low-cardinality connector health failure reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "NetworkUnavailable"
+      metadata: {
+        docs: "The client network thread did not process a local no-op."
+        error: "client network thread is unavailable"
+      }
+    }
+    variants: {
+      name: "ClusterUnavailable"
+      metadata: {
+        docs: "A read version could not be obtained from the cluster."
+        error: "cluster is unavailable"
+      }
+    }
+    variants: {
+      name: "DeadlineExceeded"
+      metadata: {
+        docs: "The complete health probe exceeded its configured deadline."
+        error: "health check deadline exceeded"
+      }
+    }
+  }
+  enums: {
+    name: "FdbQueryErrorReason"
+    metadata: {
+      docs: "Stable query and value-decoding failure reasons."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+    }
+    variants: {
+      name: "TransactionFailed"
+      metadata: {
+        docs: "A transaction operation failed."
+        error: "transaction failed"
+      }
+    }
+    variants: {
+      name: "TupleDecodeFailed"
+      metadata: {
+        docs: "A FoundationDB tuple could not be decoded."
+        error: "tuple decode failed"
+      }
+    }
+    variants: {
+      name: "TupleShapeInvalid"
+      metadata: {
+        docs: "A tuple did not match the required domain shape."
+        error: "tuple shape invalid"
+      }
+    }
+    variants: {
+      name: "ValueDecodeFailed"
+      metadata: {
+        docs: "A stored value could not be decoded."
+        error: "value decode failed"
+      }
+    }
+    variants: {
+      name: "IntegerOverflow"
+      metadata: {
+        docs: "Checked arithmetic or numeric conversion overflowed."
+        error: "integer overflow"
+      }
+    }
+    variants: {
+      name: "InvalidPageSize"
+      metadata: {
+        docs: "A requested page size was zero or outside policy."
+        error: "page size invalid"
+      }
+    }
+    variants: {
+      name: "InvalidRangePrefix"
+      metadata: {
+        docs: "A prefix could not produce a bounded exclusive range end."
+        error: "range prefix invalid"
+      }
+    }
+    variants: {
+      name: "MetadataKeyInvalid"
+      metadata: {
+        docs: "A tenant metadata key could not be constructed."
+        error: "metadata key construction invalid"
+      }
+    }
+  }
+  aliases: {
+    name: "FdbResult"
+    metadata: {docs: "Result type returned by FoundationDB kit operations."}
+    generics: "< T>"
+    rust_type: "Result<T, FdbError>"
+  }
+};

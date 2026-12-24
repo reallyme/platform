@@ -1,0 +1,314 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_http"
+  records: {
+    name: "HttpRateLimitTierPolicy"
+    metadata: {
+      docs: "Token-bucket policy parameters for one HTTP rate-limit tier."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "refill_tokens_per_second"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "burst_tokens"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "max_distinct_sources"
+      rust_type: "usize"
+    }
+    fields: {
+      name: "scope"
+      rust_type: "HttpRateLimitScope"
+    }
+    fields: {
+      name: "ipv6_source_prefix_len"
+      rust_type: "u8"
+    }
+  }
+  implementations: {
+    owner: "HttpRateLimitTierPolicyError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "HttpRateLimitTierPolicyErrorReason"
+    }
+  }
+  implementations: {
+    owner: "HttpIpv6SourcePrefixError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "HttpIpv6SourcePrefixErrorReason"
+    }
+  }
+  implementations: {
+    owner: "HttpRateLimitTierPolicy"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "refill_tokens_per_second"
+        rust_type: "u32"
+      }
+      parameters: {
+        name: "burst_tokens"
+        rust_type: "u32"
+      }
+      parameters: {
+        name: "max_distinct_sources"
+        rust_type: "usize"
+      }
+      result: "Result<Self, HttpRateLimitTierPolicyError>"
+    }
+    operations: {
+      name: "with_scope"
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "scope"
+        rust_type: "HttpRateLimitScope"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_ipv6_source_prefix_len"
+      receiver: "self"
+      parameters: {
+        name: "prefix_len"
+        rust_type: "u8"
+      }
+      result: "Result<Self, HttpIpv6SourcePrefixError>"
+    }
+    operations: {
+      name: "refill_tokens_per_second"
+      constant: true
+      receiver: "self"
+      result: "u32"
+    }
+    operations: {
+      name: "burst_tokens"
+      constant: true
+      receiver: "self"
+      result: "u32"
+    }
+    operations: {
+      name: "max_distinct_sources"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+    operations: {
+      name: "scope"
+      constant: true
+      receiver: "self"
+      result: "HttpRateLimitScope"
+    }
+    operations: {
+      name: "ipv6_source_prefix_len"
+      constant: true
+      receiver: "self"
+      result: "u8"
+    }
+  }
+  implementations: {
+    owner: "HttpServerSpec"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "config"
+        rust_type: "HttpServerConfig"
+      }
+      parameters: {
+        name: "app_router"
+        rust_type: "Router"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_listener"
+      parameters: {
+        name: "name"
+        rust_type: "HttpListenerName"
+      }
+      parameters: {
+        name: "visibility"
+        rust_type: "HttpListenerVisibility"
+      }
+      parameters: {
+        name: "config"
+        rust_type: "HttpServerConfig"
+      }
+      parameters: {
+        name: "app_router"
+        rust_type: "Router"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_route_visibility_policy"
+      receiver: "self"
+      parameters: {
+        name: "policy"
+        rust_type: "HttpRouteVisibilityPolicy"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_rate_limit_tier"
+      receiver: "self"
+      parameters: {
+        name: "rate_limit_tier"
+        rust_type: "Option<HttpRateLimitTierName>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_rate_limit_policies"
+      receiver: "self"
+      parameters: {
+        name: "rate_limit_policies"
+        rust_type: "Arc<Vec<(HttpRateLimitTierName, HttpRateLimitTierPolicy)>>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "rate_limit_reader"
+      receiver: "&mut self"
+      result: "RateLimitReader"
+    }
+  }
+  enums: {
+    name: "HttpRateLimitScope"
+    metadata: {
+      docs: "Distinct source-bucket scope for one rate-limit tier."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "PerSource"
+      metadata: {docs: "Keep independent buckets for each derived request source."}
+    }
+    variants: {
+      name: "Shared"
+      metadata: {docs: "Share one bucket across all request sources assigned to the tier."}
+    }
+  }
+  enums: {
+    name: "HttpRateLimitTierPolicyErrorReason"
+    metadata: {
+      docs: "Low-cardinality reason a rate-limit tier policy was rejected."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ZeroRefillTokens"
+      metadata: {docs: "A bucket without refill permanently denies a source after its first burst."}
+    }
+    variants: {
+      name: "ZeroBurstTokens"
+      metadata: {docs: "A token bucket with no burst capacity can never admit traffic."}
+    }
+    variants: {
+      name: "ZeroMaxDistinctSources"
+      metadata: {docs: "Per-source limiting requires at least one retained source bucket."}
+    }
+    variants: {
+      name: "RefillExceedsBurst"
+      metadata: {docs: "Refilling more than the bucket can hold wastes work and obscures intent."}
+    }
+  }
+  enums: {
+    name: "HttpIpv6SourcePrefixErrorReason"
+    metadata: {
+      docs: "Low-cardinality reason an IPv6 rate-limit source prefix was rejected."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "OutsideSupportedRange"
+      metadata: {docs: "Prefixes outside /48 through /128 either over-group clients or are invalid."}
+    }
+  }
+  records: {
+    name: "HttpRateLimitTierPolicyError"
+    metadata: {
+      docs: "Typed validation error for rate-limit tier policy construction."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "invalid HTTP rate-limit tier policy: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "HttpRateLimitTierPolicyErrorReason"
+    }
+  }
+  records: {
+    name: "HttpIpv6SourcePrefixError"
+    metadata: {
+      docs: "Typed validation error for per-source IPv6 rate-limit grouping."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "invalid IPv6 rate-limit source prefix: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "HttpIpv6SourcePrefixErrorReason"
+    }
+  }
+  implementations: {
+    owner: "HttpServerSpec"
+    operations: {
+      name: "with_mutual_tls"
+      receiver: "self"
+      parameters: {
+        name: "tls"
+        rust_type: "super::ListenerMutualTls"
+      }
+      result: "Self"
+      server_feature: SERVER_FEATURE_MTLS
+    }
+    operations: {
+      name: "with_server_tls"
+      receiver: "self"
+      parameters: {
+        name: "tls"
+        rust_type: "super::ListenerServerTls"
+      }
+      result: "Self"
+      server_feature: SERVER_FEATURE_HTTP3
+    }
+  }
+};

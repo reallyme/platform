@@ -5,6 +5,8 @@
 
 use super::{ServerRuntime, ServerRuntimeBuilder};
 
+include!("../../../generated/native/sdk_runtime_server_composition_builder_entry.rs");
+
 impl ServerRuntime {
     /// Creates a new server runtime builder.
     pub fn builder() -> ServerRuntimeBuilder {

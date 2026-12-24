@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_ports_port_name"
+  implementations: {
+    owner: "AppPortName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "AppPortName"
+    metadata: {
+      docs: "Validated app port name."
+      docs: ""
+      docs: "Ports are host-neutral downstream boundaries such as"
+      docs: "`handle_policy_client` or `verification_client`. App-kit does not define"
+      docs: "the concrete port traits because those belong to the app or domain layer."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+      derives: "Hash"
+    }
+    fields: {rust_type: "String"}
+  }
+};

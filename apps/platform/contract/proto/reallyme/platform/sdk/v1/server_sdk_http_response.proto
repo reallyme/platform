@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_response"
+  implementations: {
+    owner: "JsonErrorBody"
+    operations: {
+      name: "code"
+      constant: true
+      receiver: "&self"
+      result: "ErrorCode"
+    }
+    operations: {
+      name: "message"
+      constant: true
+      receiver: "&self"
+      result: "&'static str"
+    }
+    operations: {
+      name: "request_id"
+      constant: true
+      receiver: "&self"
+      result: "Option<RequestId>"
+    }
+  }
+  implementations: {
+    owner: "JsonErrorEnvelope"
+    operations: {
+      name: "error"
+      constant: true
+      receiver: "&self"
+      result: "&JsonErrorBody"
+    }
+  }
+  implementations: {
+    owner: "JsonErrorResponse"
+    operations: {
+      name: "from_public_error"
+      parameters: {
+        name: "error"
+        rust_type: "PublicHttpError"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_detail"
+      receiver: "self"
+      parameters: {
+        name: "detail"
+        rust_type: "wire::ErrorDetail"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "bad_request"
+      result: "Self"
+    }
+    operations: {
+      name: "payload_too_large"
+      result: "Self"
+    }
+    operations: {
+      name: "request_headers_too_large"
+      result: "Self"
+    }
+    operations: {
+      name: "request_timeout"
+      result: "Self"
+    }
+    operations: {
+      name: "service_unavailable"
+      result: "Self"
+    }
+    operations: {
+      name: "internal_server_error"
+      result: "Self"
+    }
+    operations: {
+      name: "not_found"
+      result: "Self"
+    }
+    operations: {
+      name: "method_not_allowed"
+      result: "Self"
+    }
+    operations: {
+      name: "with_request_id"
+      receiver: "self"
+      parameters: {
+        name: "request_id"
+        rust_type: "RequestId"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_optional_request_id"
+      receiver: "self"
+      parameters: {
+        name: "request_id"
+        rust_type: "Option<RequestId>"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "status"
+      constant: true
+      receiver: "&self"
+      result: "StatusCode"
+    }
+    operations: {
+      name: "body"
+      constant: true
+      receiver: "&self"
+      result: "&JsonErrorEnvelope"
+    }
+  }
+};

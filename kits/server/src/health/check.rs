@@ -5,6 +5,8 @@ use super::liveness::LivenessState;
 use super::readiness::Readiness;
 use super::response::HealthResponse;
 
+include!("../generated/native/sdk_health_check.rs");
+
 /// Returns the current liveness probe response.
 ///
 /// Liveness is intentionally process-local and must not depend on downstream

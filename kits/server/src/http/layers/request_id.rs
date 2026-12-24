@@ -22,9 +22,7 @@ use super::super::ids::{X_REQUEST_ID, request_id_from_headers};
 use super::super::response::JsonErrorResponse;
 use super::listener::{inbound_correlation_ids_trusted, listener_name_for_request};
 
-/// Layer that validates or replaces the request ID.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct RequestIdLayer;
+include!("../../generated/native/sdk_http_layers_request_id.rs");
 
 /// Creates middleware that validates or replaces the request ID.
 ///

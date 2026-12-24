@@ -5,20 +5,7 @@ use std::net::{IpAddr, SocketAddr};
 
 use super::error::{BindAddressConfigField, ConfigError, ConfigValidationErrorReason};
 
-/// Validated network port.
-///
-/// # Examples
-///
-/// ```rust
-/// use reallyme_server_kit::config::NetworkPort;
-///
-/// let port = NetworkPort::new(8443)?;
-///
-/// assert_eq!(port.as_u16(), 8443);
-/// # Ok::<(), reallyme_server_kit::config::ConfigError>(())
-/// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct NetworkPort(u16);
+include!("../generated/native/sdk_config_network.rs");
 
 impl NetworkPort {
     /// Constructs a validated network port.
@@ -50,25 +37,6 @@ impl NetworkPort {
         self.0
     }
 }
-
-/// Validated network bind address.
-///
-/// # Examples
-///
-/// ```rust
-/// use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4};
-///
-/// use reallyme_server_kit::config::BindAddress;
-///
-/// let bind_address =
-///     BindAddress::new(SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 8080)))?;
-///
-/// assert_eq!(bind_address.port().as_u16(), 8080);
-/// assert_eq!(bind_address.ip_addr(), IpAddr::V4(Ipv4Addr::LOCALHOST));
-/// # Ok::<(), reallyme_server_kit::config::ConfigError>(())
-/// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct BindAddress(SocketAddr);
 
 impl BindAddress {
     /// Constructs a validated bind address.

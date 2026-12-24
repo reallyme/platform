@@ -28,7 +28,6 @@ reallyme-example-contract.workspace = true
 reallyme-server-kit = { workspace = true, default-features = false, optional = true }
 serde.workspace = true
 tokio = { workspace = true, optional = true }
-thiserror.workspace = true
 
 [dev-dependencies]
 axum.workspace = true

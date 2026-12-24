@@ -47,16 +47,19 @@ use crate::app::{ExampleAppContext, ExampleAppError, HelloRequest};
 use reallyme_example_contract::EXAMPLE_HELLO_CONNECT_RPC_PATH;
 use reallyme_example_contract::generated::proto::reallyme::example::v1::HelloResponse;
 
-/// Axum adapter that exposes example app behavior through HTTP.
-/// Builds the example app HTTP router without WebSocket support.
 #[cfg(not(feature = "websocket"))]
-pub fn router(context: ExampleAppContext) -> Router {
+reallyme_example_contract::bind_example_api!(http);
+
+#[cfg(not(feature = "websocket"))]
+fn router_impl(context: ExampleAppContext) -> Router {
     build_router(context, ())
 }
 
-/// Builds the example app HTTP router with an explicit WebSocket shutdown token.
 #[cfg(feature = "websocket")]
-pub fn router(context: ExampleAppContext, shutdown: ShutdownToken) -> Router {
+reallyme_example_contract::bind_example_api!(http_with_websocket);
+
+#[cfg(feature = "websocket")]
+fn router_impl(context: ExampleAppContext, shutdown: ShutdownToken) -> Router {
     build_router(context, shutdown)
 }
 

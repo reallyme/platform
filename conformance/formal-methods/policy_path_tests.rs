@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 //! Exhaustive proof for the escape decoder used by the HTTP visibility guard.
 
 #[allow(dead_code, reason = "the harness calls the byte decoder in isolation")]

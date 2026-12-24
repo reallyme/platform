@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_range"
+  functions: {
+    name: "range_end_for_prefix"
+    parameters: {
+      name: "prefix"
+      rust_type: "&[u8]"
+    }
+    result: "FdbResult<Vec<u8>>"
+  }
+  functions: {
+    name: "range_end_for_prefix_bytes"
+    parameters: {
+      name: "prefix"
+      rust_type: "&[u8]"
+    }
+    result: "FdbResult<Bytes>"
+  }
+};

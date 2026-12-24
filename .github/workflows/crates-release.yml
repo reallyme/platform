@@ -27,9 +27,12 @@ permissions:
 
 jobs:
   verify-preflight:
+    env:
+      RELEASE_READINESS_CI_CARGO_LOCK_SHA256: ${{ vars.RELEASE_READINESS_CI_CARGO_LOCK_SHA256 }}
     name: Verify reviewed package preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Allow cold generator builds and the complete native and Wasm feature matrix.
+    timeout-minutes: 120
     outputs:
       preflight_run_id: ${{ steps.candidate.outputs.preflight_run_id }}
       package_artifact_ids: ${{ steps.candidate.outputs.package_artifact_ids }}
@@ -52,6 +55,7 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
 
       - name: Resolve current release commit and version
         id: verify-source
@@ -66,9 +70,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: 3edce0607c739b806d6c3167a2ef11a6213bcb15
           path: .release-readiness
           persist-credentials: false
+
+      - name: Prepare isolated generators and offline compiler inputs
+        run: |
+          npm ci --prefix .release-readiness --ignore-scripts --no-audit --no-fund
+          cargo fetch --locked
+          bash .release-readiness/.github/actions/prepare-readiness/prepare.sh
 
       - name: Verify release candidate
         id: candidate

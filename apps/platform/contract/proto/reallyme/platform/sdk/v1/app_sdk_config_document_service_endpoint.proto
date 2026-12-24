@@ -1,0 +1,282 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_config_document_service_endpoint"
+  implementations: {
+    owner: "AppServiceEndpointSource"
+    operations: {
+      name: "from_document"
+      parameters: {
+        name: "document"
+        rust_type: "AppServiceEndpointSourceDocument"
+      }
+      result: "Result<Self, AppConfigDocumentError>"
+    }
+    operations: {
+      name: "endpoint_selection"
+      constant: true
+      receiver: "&self"
+      result: "AppServiceEndpointSelection"
+    }
+    operations: {
+      name: "static_endpoints"
+      constant: true
+      receiver: "&self"
+      result: "Option<&AppServiceStaticEndpoints>"
+    }
+    operations: {
+      name: "locator"
+      constant: true
+      receiver: "&self"
+      result: "Option<&AppServiceLocator>"
+    }
+    operations: {
+      name: "primary_static_endpoint"
+      receiver: "&self"
+      result: "Option<&AppServiceEndpointUrl>"
+    }
+    operations: {
+      name: "from_located_endpoints"
+      parameters: {
+        name: "located_endpoints"
+        rust_type: "AppServiceLocatedEndpoints"
+      }
+      parameters: {
+        name: "endpoint_selection"
+        rust_type: "AppServiceEndpointSelection"
+      }
+      result: "Result<Self, AppServiceEndpointResolutionError>"
+    }
+  }
+  implementations: {
+    owner: "AppServiceStaticEndpoints"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "endpoints"
+        rust_type: "Vec<AppServiceEndpointUrl>"
+      }
+      result: "Result<Self, AppConfigDocumentError>"
+    }
+    operations: {
+      name: "endpoints"
+      receiver: "&self"
+      result: "&[AppServiceEndpointUrl]"
+    }
+  }
+  implementations: {
+    owner: "AppServiceLocatedEndpoints"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "endpoints"
+        rust_type: "Vec<AppServiceEndpointUrl>"
+      }
+      result: "Result<Self, AppServiceEndpointResolutionError>"
+    }
+    operations: {
+      name: "endpoints"
+      receiver: "&self"
+      result: "&[AppServiceEndpointUrl]"
+    }
+  }
+  implementations: {
+    owner: "AppServiceEndpointResolutionError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "AppServiceEndpointResolutionErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "AppServiceEndpointResolutionErrorReason"
+    }
+  }
+  implementations: {
+    owner: "AppServiceEndpointUrl"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "AppServiceEndpointSelection"
+    operations: {
+      name: "parse"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<Self, AppConfigDocumentError>"
+    }
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  traits: {
+    name: "AppServiceEndpointResolver"
+    metadata: {
+      docs: "Runtime service-locator resolver supplied by the host process."
+      docs: ""
+      docs: "App crates use this trait to stay independent of the concrete discovery"
+      docs: "adapter. Native servers can back it with Tailscale Services metadata,"
+      docs: "MagicDNS, or Tailscale LAN announcements without teaching app config about"
+      docs: "those transport details."
+    }
+    bounds: "Send + Sync"
+    operations: {
+      name: "resolve"
+      metadata: {docs: "Resolves a locator into concrete HTTP(S) endpoint URLs."}
+      receiver: "&self"
+      parameters: {
+        name: "locator"
+        rust_type: "&AppServiceLocator"
+      }
+      result: "Result<AppServiceLocatedEndpoints, AppServiceEndpointResolutionError>"
+    }
+  }
+  records: {
+    name: "AppServiceEndpointResolutionError"
+    metadata: {
+      docs: "Typed service-locator resolution error."
+      derives: "Debug"
+      derives: "thiserror::Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "service endpoint resolution failed"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "AppServiceEndpointResolutionErrorReason"
+    }
+  }
+  records: {
+    name: "AppServiceEndpointUrl"
+    metadata: {
+      docs: "Validated HTTPS service endpoint, with plaintext allowed only on loopback."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  enums: {
+    name: "AppServiceEndpointResolutionErrorReason"
+    metadata: {
+      docs: "Low-cardinality service-locator resolution failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "UnsupportedLocatorProvider"
+      metadata: {docs: "The resolver does not support the requested locator provider."}
+    }
+    variants: {
+      name: "ResolverUnavailable"
+      metadata: {docs: "The resolver is not ready or has no discovery source available."}
+    }
+    variants: {
+      name: "EndpointNotFound"
+      metadata: {docs: "The locator matched no currently available endpoints."}
+    }
+    variants: {
+      name: "InvalidEndpointSet"
+      metadata: {docs: "The discovery source returned an invalid endpoint set."}
+    }
+    variants: {
+      name: "InvalidEndpointUrl"
+      metadata: {docs: "The discovery source returned an invalid endpoint URL."}
+    }
+  }
+  enums: {
+    name: "AppServiceEndpointSelection"
+    metadata: {
+      docs: "Endpoint selection policy for static or located endpoints."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "NearestNode"
+      metadata: {docs: "Prefer the first/nearest endpoint."}
+    }
+    variants: {
+      name: "RoundRobin"
+      metadata: {docs: "Rotate primary endpoint per request."}
+    }
+    variants: {
+      name: "Failover"
+      metadata: {docs: "Use endpoints as ordered failover candidates."}
+    }
+  }
+  records: {
+    name: "AppServiceEndpointSource"
+    metadata: {
+      docs: "Validated source for a downstream service endpoint set."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "source"
+      rust_type: "AppServiceEndpointSourceKind"
+    }
+    fields: {
+      name: "endpoint_selection"
+      rust_type: "AppServiceEndpointSelection"
+    }
+  }
+  records: {
+    name: "AppServiceStaticEndpoints"
+    metadata: {
+      docs: "Static service endpoint list."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "endpoints"
+      rust_type: "Vec<AppServiceEndpointUrl>"
+    }
+  }
+  records: {
+    name: "AppServiceLocatedEndpoints"
+    metadata: {
+      docs: "Endpoint set returned by a runtime service-locator resolver."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "endpoints"
+      rust_type: "Vec<AppServiceEndpointUrl>"
+    }
+  }
+};

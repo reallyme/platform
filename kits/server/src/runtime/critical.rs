@@ -29,22 +29,7 @@ type BoxedCriticalTaskFactory = Box<
     dyn FnOnce(ShutdownToken, CriticalTaskReadySignal) -> BoxedCriticalTaskFuture + Send + 'static,
 >;
 
-/// Validation reasons for a critical task readiness deadline.
-#[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CriticalTaskReadinessTimeoutErrorReason {
-    /// The timeout must allow at least one scheduler tick.
-    MustBeGreaterThanZero,
-    /// Startup must remain bounded to the reviewed platform maximum.
-    ExceedsMaximum,
-}
-
-/// Typed validation error for a critical task readiness deadline.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid critical task readiness timeout")]
-pub struct CriticalTaskReadinessTimeoutError {
-    reason: CriticalTaskReadinessTimeoutErrorReason,
-}
+include!("../generated/native/sdk_runtime_critical.rs");
 
 impl CriticalTaskReadinessTimeoutError {
     /// Returns the low-cardinality validation reason.
@@ -52,10 +37,6 @@ impl CriticalTaskReadinessTimeoutError {
         self.reason
     }
 }
-
-/// Validated deadline for a critical task to release the readiness barrier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CriticalTaskReadinessTimeout(Duration);
 
 impl CriticalTaskReadinessTimeout {
     pub(crate) const fn bound_listener() -> Self {
@@ -86,16 +67,6 @@ impl CriticalTaskReadinessTimeout {
     }
 }
 
-/// Stage in which a critical runtime task caused process termination.
-#[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RuntimeCriticalTaskFailureStage {
-    /// The task failed before reporting that its required initialization completed.
-    Starting,
-    /// The task exited after it had reported readiness.
-    Running,
-}
-
 impl RuntimeCriticalTaskFailureStage {
     /// Returns the stable structured-log value for this stage.
     pub const fn as_str(self) -> &'static str {
@@ -104,29 +75,6 @@ impl RuntimeCriticalTaskFailureStage {
             Self::Running => "running",
         }
     }
-}
-
-/// Low-cardinality reason a critical runtime task terminated the process.
-#[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RuntimeCriticalTaskFailureReason {
-    /// The task did not report readiness before its configured deadline.
-    ReadinessTimedOut,
-    /// The task discarded its one-shot readiness signal without reporting readiness.
-    ReadinessNotReported,
-    /// The task returned successfully even though critical tasks must remain active.
-    ExitedNormally,
-    /// The task returned a typed operational failure.
-    ExitedWithError {
-        /// Low-cardinality failure kind returned by the task.
-        kind: TaskExecutionErrorKind,
-    },
-    /// The task future was cancelled or unwound before returning a typed result.
-    Aborted,
-    /// The bounded supervisor event channel became unavailable unexpectedly.
-    SupervisorUnavailable,
-    /// The supervisor observed an impossible event ordering.
-    ProtocolViolation,
 }
 
 impl RuntimeCriticalTaskFailureReason {
@@ -142,23 +90,6 @@ impl RuntimeCriticalTaskFailureReason {
             Self::ProtocolViolation => "protocol_violation",
         }
     }
-}
-
-/// Failure reasons for reporting a critical task's one-shot readiness signal.
-#[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CriticalTaskReadySignalErrorReason {
-    /// The runtime stopped accepting lifecycle events.
-    RuntimeUnavailable,
-    /// The bounded lifecycle event channel had no remaining capacity.
-    EventCapacityExceeded,
-}
-
-/// Typed failure returned when a critical task cannot report readiness.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("critical task readiness signal could not be reported")]
-pub struct CriticalTaskReadySignalError {
-    reason: CriticalTaskReadySignalErrorReason,
 }
 
 impl CriticalTaskReadySignalError {

@@ -15,5 +15,5 @@
 		"noEmit": true,
 		"skipLibCheck": true
 	},
-	"include": ["index.ts", "oauth.ts", "serve_stateless_mcp.ts", "src/generated/**/*.ts", "request_guard.ts", "serve_stateful_mcp.ts"]
+	"include": ["src/generated/index.ts", "oauth.ts", "serve_stateless_mcp.ts", "src/generated/**/*.ts", "request_guard.ts", "serve_stateful_mcp.ts"]
 }

@@ -1,23 +1,5 @@
 import { type CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-/** The generated binding from the Platform MCP request guard. */
-export interface McpWorkerGuard {
-  readonly inspectMcpRequest: (
-    bytes: Uint8Array,
-    limit: number,
-    stateful: boolean,
-    version?: string,
-  ) => number;
-  readonly mcpDefaultRequestBytes: () => number;
-  readonly mcpMaximumRequestBytes: () => number;
-}
-export interface McpWorkerOptions {
-  readonly guard: McpWorkerGuard;
-  readonly maxRequestBytes?: number;
-  /** Whole-body read deadline from 1 to 60,000 ms. Defaults to 30,000 ms. */
-  readonly bodyReadTimeoutMs?: number;
-  /** Exact serialized HTTP(S) browser origins. Absent Origin headers may proceed. */
-  readonly allowedOrigins?: readonly string[];
-}
+import type { McpWorkerOptions } from './src/generated/worker_api.ts';
 export type Profile = 'stateless' | 'stateful';
 declare const rejection: {
   origin: [number, number, string];
@@ -34,7 +16,7 @@ declare const rejection: {
   internal: [number, number, string];
 };
 export declare function reject(reason: keyof typeof rejection, profile: Profile): Response;
-export type CheckedRequest =
+type CheckedRequest =
   | Readonly<{
       status: 'accepted';
       request: Request;

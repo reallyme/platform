@@ -42,6 +42,15 @@ fn pins_key_bytes_and_checks_signature_lengths() {
     let key = Key::new(Algorithm::Es256, &der).expect("bounded identity");
     let other = Key::new(Algorithm::Es256, &[0x30, 0x01]).expect("bounded identity");
     assert_eq!(key.spki_der(), der);
+    // Public pins must remain byte-compatible across digest provider upgrades.
+    assert_eq!(
+        key.fingerprint(),
+        &[
+            0xe4, 0xf6, 0x0d, 0x0a, 0xa6, 0xd7, 0xf3, 0xd3, 0xb6, 0xa6, 0x49, 0x4b, 0x1c, 0x86,
+            0x1b, 0x99, 0xf6, 0x49, 0xc6, 0xf9, 0xec, 0x51, 0xab, 0xaf, 0x20, 0x1b, 0x20, 0xf2,
+            0x97, 0x32, 0x7c, 0x95
+        ]
+    );
     assert_ne!(key.fingerprint(), other.fingerprint());
     assert!(Key::new(Algorithm::Es256, &[]).is_err());
     for algorithm in [

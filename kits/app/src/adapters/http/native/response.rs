@@ -12,14 +12,9 @@ use super::{CapturedResponseHeader, HttpsTransportError, HttpsTransportErrorReas
 
 const MAXIMUM_CONTENT_TYPE_BYTES: usize = 256;
 
-/// Status and bounded response fields whose owned bytes are erased on drop.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct BoundedHttpsResponse {
-    status_code: u16,
-    content_type: Option<Vec<u8>>,
-    captured_header: Option<Vec<u8>>,
-    body: Vec<u8>,
-}
+include!("../../../generated/native/bounded_https_response.rs");
+
+include!("../../../generated/native/sdk_adapters_http_native_response.rs");
 
 impl BoundedHttpsResponse {
     /// Returns the HTTP status code without assigning application semantics.

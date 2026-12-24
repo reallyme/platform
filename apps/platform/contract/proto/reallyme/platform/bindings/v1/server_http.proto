@@ -1,0 +1,394 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_SERVER
+  modules {
+    source: "http/http2_client"
+    features: "http"
+    features: "mtls-http2-client"
+    imports: "crate::http::MutualTlsHttp2Client"
+    imports: "crate::http::RequestTimeout"
+    imports: "crate::http::Http2ClientErrorReason"
+    imports: "::axum::http::Request"
+    imports: "::axum::body::Body"
+    imports: "::axum::response::Response"
+    owners {
+      name: "MutualTlsHttp2Client"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "request"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "request"
+          rust_type: "Request<Body>"
+          mutable: true
+        }
+        arguments {
+          name: "budget"
+          rust_type: "RequestTimeout"
+        }
+        result: "Result<Response, Http2ClientErrorReason>"
+      }
+    }
+  }
+  modules {
+    source: "http/layers/stream_reservation"
+    features: "http"
+    imports: "crate::http::HttpStreamAdmission"
+    owners {
+      name: "HttpStreamAdmission"
+      opaque {
+        derives: DERIVE_CLONE
+        tuple: true
+      }
+    }
+  }
+  modules {
+    source: "http/read_body"
+    features: "http"
+    imports: "crate::http::read_bounded_body"
+    imports: "crate::http::RequestBodyLimitBytes"
+    imports: "crate::http::RequestTimeout"
+    imports: "crate::http::BodyReadErrorReason"
+    imports: "::axum::body::Body"
+    imports: "::zeroize::Zeroizing"
+    functions {
+      name: "read_bounded_body"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "body"
+        rust_type: "Body"
+      }
+      arguments {
+        name: "limit"
+        rust_type: "RequestBodyLimitBytes"
+      }
+      arguments {
+        name: "timeout"
+        rust_type: "RequestTimeout"
+      }
+      result: "Result<Zeroizing<Vec<u8>>, BodyReadErrorReason>"
+    }
+  }
+  modules {
+    source: "http/response_admission"
+    features: "http"
+    imports: "crate::http::HttpResponseAdmission"
+    imports: "crate::http::HttpResponseAdmissionJob"
+    imports: "crate::http::HttpResponseWriter"
+    imports: "::axum::http::Extensions"
+    imports: "::axum::response::Response"
+    imports: "::std::future::Future"
+    owners {
+      name: "HttpResponseAdmission"
+      opaque {
+        tuple: true
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "claim"
+          rust_type: "impl FnOnce(&mut Extensions) -> Option<HttpResponseAdmissionJob> + Send + 'static"
+        }
+        result: "Self"
+      }
+    }
+    owners {
+      name: "HttpResponseAdmissionJob"
+      opaque {
+        tuple: true
+      }
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        parameters: "F"
+        arguments {
+          name: "job"
+          rust_type: "impl FnOnce(HttpResponseWriter) -> F + Send + 'static"
+        }
+        result: "Self"
+        bounds {
+          parameter: "F"
+          constraints: "Future<Output = Option<Response>>"
+          constraints: "Send"
+          constraints: "'static"
+        }
+      }
+    }
+    owners {
+      name: "HttpResponseWriter"
+      opaque {
+      }
+    }
+  }
+  modules {
+    source: "http/routes"
+    features: "http"
+    imports: "crate::http::apply_standard_router_layers"
+    imports: "crate::http::apply_standard_router_layers_with_request_logging"
+    imports: "crate::http::HttpServerConfig"
+    imports: "::axum::Router"
+    imports: "crate::config::HttpRequestLoggingConfig"
+    functions {
+      name: "apply_standard_router_layers"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "S"
+      arguments {
+        name: "router"
+        rust_type: "Router<S>"
+      }
+      arguments {
+        name: "config"
+        rust_type: "&HttpServerConfig"
+      }
+      result: "Router<S>"
+      bounds {
+        parameter: "S"
+        constraints: "Clone"
+        constraints: "Send"
+        constraints: "Sync"
+        constraints: "'static"
+      }
+    }
+    functions {
+      name: "apply_standard_router_layers_with_request_logging"
+      qualifier: QUALIFIER_SYNC
+      receiver: RECEIVER_STATIC
+      parameters: "S"
+      arguments {
+        name: "router"
+        rust_type: "Router<S>"
+      }
+      arguments {
+        name: "config"
+        rust_type: "&HttpServerConfig"
+      }
+      arguments {
+        name: "request_logging"
+        rust_type: "HttpRequestLoggingConfig"
+      }
+      result: "Router<S>"
+      bounds {
+        parameter: "S"
+        constraints: "Clone"
+        constraints: "Send"
+        constraints: "Sync"
+        constraints: "'static"
+      }
+    }
+  }
+  modules {
+    source: "http/testing/client"
+    features: "http"
+    features: "testing"
+    imports: "crate::http::TestServer"
+    owners {
+      name: "TestServer"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+    }
+  }
+  modules {
+    source: "http/testing/request"
+    features: "http"
+    features: "testing"
+    imports: "crate::http::TestRequest"
+    imports: "crate::http::TestResponse"
+    imports: "crate::http::TestHttpErrorReason"
+    imports: "::axum::http"
+    imports: "::axum::http::header::HeaderName"
+    imports: "::axum::http::header::HeaderValue"
+    owners {
+      name: "TestRequest"
+      methods {
+        name: "add_header"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        parameters: "K"
+        parameters: "V"
+        arguments {
+          name: "name"
+          rust_type: "K"
+        }
+        arguments {
+          name: "value"
+          rust_type: "V"
+        }
+        result: "Self"
+        bounds {
+          parameter: "K"
+          constraints: "TryInto<HeaderName>"
+        }
+        bounds {
+          parameter: "K::Error"
+          constraints: "Into<http::Error>"
+        }
+        bounds {
+          parameter: "V"
+          constraints: "TryInto<HeaderValue>"
+        }
+        bounds {
+          parameter: "V::Error"
+          constraints: "Into<http::Error>"
+        }
+      }
+      methods {
+        name: "bytes"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED_MUTABLE
+        arguments {
+          name: "value"
+          rust_type: "impl AsRef<[u8]>"
+        }
+        result: "Self"
+      }
+      methods {
+        name: "text"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_MOVED
+        arguments {
+          name: "value"
+          rust_type: "impl AsRef<str>"
+        }
+        result: "Self"
+      }
+      methods {
+        name: "send"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_MOVED
+        result: "Result<TestResponse, TestHttpErrorReason>"
+      }
+    }
+  }
+  modules {
+    source: "http/visibility/name"
+    features: "http"
+    imports: "crate::http::HttpVisibilityClass"
+    imports: "crate::http::HttpRateLimitTierName"
+    imports: "crate::http::HttpAuthPolicyName"
+    imports: "crate::http::HttpListenerName"
+    imports: "crate::http::HttpRoutePolicyError"
+    owners {
+      name: "HttpVisibilityClass"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, HttpRoutePolicyError>"
+      }
+    }
+    owners {
+      name: "HttpRateLimitTierName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, HttpRoutePolicyError>"
+      }
+    }
+    owners {
+      name: "HttpAuthPolicyName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, HttpRoutePolicyError>"
+      }
+    }
+    owners {
+      name: "HttpListenerName"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, HttpRoutePolicyError>"
+      }
+    }
+  }
+  modules {
+    source: "http/visibility/route"
+    features: "http"
+    imports: "crate::http::HttpRoutePrefix"
+    imports: "crate::http::HttpRoutePolicyError"
+    imports: "crate::http::HttpRouteVisibilityPolicy"
+    imports: "crate::http::HttpRouteVisibilityRule"
+    imports: "crate::http::HttpListenerName"
+    imports: "crate::http::HttpListenerVisibility"
+    owners {
+      name: "HttpRoutePrefix"
+      methods {
+        name: "new"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "value"
+          rust_type: "impl Into<String>"
+        }
+        result: "Result<Self, HttpRoutePolicyError>"
+      }
+    }
+    owners {
+      name: "HttpRouteVisibilityPolicy"
+      methods {
+        name: "rule_for_path"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "path"
+          rust_type: "&str"
+        }
+        result: "Option<&HttpRouteVisibilityRule>"
+      }
+      methods {
+        name: "matching_rule_for_request"
+        qualifier: QUALIFIER_SYNC
+        receiver: RECEIVER_SHARED
+        arguments {
+          name: "listener_name"
+          rust_type: "&HttpListenerName"
+        }
+        arguments {
+          name: "listener_visibility"
+          rust_type: "&HttpListenerVisibility"
+        }
+        arguments {
+          name: "path"
+          rust_type: "&str"
+        }
+        result: "Option<&HttpRouteVisibilityRule>"
+      }
+    }
+  }
+};

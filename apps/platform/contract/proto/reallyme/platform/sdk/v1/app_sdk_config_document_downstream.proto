@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_config_document_downstream"
+  implementations: {
+    owner: "AppDownstreamConfig"
+    operations: {
+      name: "endpoints"
+      receiver: "&self"
+      result: "&BTreeMap<AppPortName, AppDownstreamEndpointConfig>"
+    }
+  }
+  implementations: {
+    owner: "AppDownstreamEndpointConfig"
+    operations: {
+      name: "source"
+      constant: true
+      receiver: "&self"
+      result: "&AppServiceEndpointSource"
+    }
+    operations: {
+      name: "base_url"
+      receiver: "&self"
+      result: "Option<AppDownstreamBaseUrl>"
+    }
+    operations: {
+      name: "endpoints"
+      receiver: "&self"
+      result: "Option<&[AppServiceEndpointUrl]>"
+    }
+    operations: {
+      name: "endpoint_selection"
+      constant: true
+      receiver: "&self"
+      result: "AppServiceEndpointSelection"
+    }
+    operations: {
+      name: "locator"
+      constant: true
+      receiver: "&self"
+      result: "Option<&AppServiceLocator>"
+    }
+  }
+  records: {
+    name: "AppDownstreamConfig"
+    metadata: {
+      docs: "Standard downstream endpoint collection."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "endpoints"
+      rust_type: "BTreeMap<AppPortName, AppDownstreamEndpointConfig>"
+    }
+  }
+  records: {
+    name: "AppDownstreamEndpointConfig"
+    metadata: {
+      docs: "Standard downstream endpoint config."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "source"
+      rust_type: "AppServiceEndpointSource"
+    }
+  }
+};

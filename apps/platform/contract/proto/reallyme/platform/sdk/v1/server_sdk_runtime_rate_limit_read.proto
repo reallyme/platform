@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_rate_limit_read"
+  implementations: {
+    owner: "RateLimitReadError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "RateLimitReadErrorReason"
+    }
+  }
+  implementations: {
+    owner: "RateLimitTierSnapshot"
+    operations: {
+      name: "policy"
+      constant: true
+      receiver: "self"
+      result: "HttpRateLimitTierPolicy"
+    }
+    operations: {
+      name: "effective_source_capacity"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+    operations: {
+      name: "retained_buckets"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+    operations: {
+      name: "overflow_buckets"
+      constant: true
+      receiver: "self"
+      result: "usize"
+    }
+  }
+  implementations: {
+    owner: "RateLimitReader"
+    operations: {
+      name: "read_tier"
+      receiver: "&self"
+      parameters: {
+        name: "tier"
+        rust_type: "&HttpRateLimitTierName"
+      }
+      result: "Result<Option<RateLimitTierSnapshot>, RateLimitReadError>"
+    }
+  }
+  enums: {
+    name: "RateLimitReadErrorReason"
+    metadata: {
+      docs: "Low-cardinality reasons a live rate-limit snapshot could not be read."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ListenerNotStarted"
+      metadata: {docs: "The runtime has not initialized the listener's registry."}
+    }
+    variants: {
+      name: "StateUnavailable"
+      metadata: {docs: "The live registry cannot safely produce a snapshot."}
+    }
+  }
+  records: {
+    name: "RateLimitReadError"
+    metadata: {
+      docs: "Typed error from a live rate-limit read."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      error: "rate-limit state unavailable: {reason:?}"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "RateLimitReadErrorReason"
+    }
+  }
+  records: {
+    name: "RateLimitTierSnapshot"
+    metadata: {
+      docs: "Aggregate state and policy of one configured rate-limit tier."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "policy"
+      rust_type: "HttpRateLimitTierPolicy"
+    }
+    fields: {
+      name: "effective_source_capacity"
+      rust_type: "usize"
+    }
+    fields: {
+      name: "retained_buckets"
+      rust_type: "usize"
+    }
+    fields: {
+      name: "overflow_buckets"
+      rust_type: "usize"
+    }
+  }
+};

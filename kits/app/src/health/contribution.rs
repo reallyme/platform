@@ -1,32 +1,11 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
+include!("../generated/native/app_health_status.rs");
 
-/// App health contribution status.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppHealthStatus",
-    try_from = "crate::app_contract::AppHealthStatus"
-)]
-pub enum AppHealthStatus {
-    /// App is ready from its own perspective.
-    Ready,
-    /// App is alive but should not receive traffic.
-    NotReady,
-    /// App health cannot be determined.
-    Unknown,
-}
+include!("../generated/native/app_health_contribution.rs");
 
-/// Host-neutral app health contribution.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    into = "crate::app_contract::AppHealthContribution",
-    try_from = "crate::app_contract::AppHealthContribution"
-)]
-pub struct AppHealthContribution {
-    status: AppHealthStatus,
-}
+include!("../generated/native/sdk_health_contribution.rs");
 
 impl AppHealthContribution {
     /// Constructs a health contribution.

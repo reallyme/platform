@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_critical"
+  implementations: {
+    owner: "CriticalTaskReadinessTimeoutError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "CriticalTaskReadinessTimeoutErrorReason"
+    }
+  }
+  implementations: {
+    owner: "CriticalTaskReadinessTimeout"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, CriticalTaskReadinessTimeoutError>"
+    }
+    operations: {
+      name: "as_duration"
+      constant: true
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  implementations: {
+    owner: "RuntimeCriticalTaskFailureStage"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "RuntimeCriticalTaskFailureReason"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "CriticalTaskReadySignalError"
+    operations: {
+      name: "reason"
+      constant: true
+      receiver: "self"
+      result: "CriticalTaskReadySignalErrorReason"
+    }
+  }
+  implementations: {
+    owner: "CriticalTaskReadySignal"
+    operations: {
+      name: "mark_ready"
+      receiver: "self"
+      result: "Result<(), CriticalTaskReadySignalError>"
+    }
+  }
+  enums: {
+    name: "CriticalTaskReadinessTimeoutErrorReason"
+    metadata: {
+      docs: "Validation reasons for a critical task readiness deadline."
+      non_exhaustive: true
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "MustBeGreaterThanZero"
+      metadata: {docs: "The timeout must allow at least one scheduler tick."}
+    }
+    variants: {
+      name: "ExceedsMaximum"
+      metadata: {docs: "Startup must remain bounded to the reviewed platform maximum."}
+    }
+  }
+  enums: {
+    name: "RuntimeCriticalTaskFailureStage"
+    metadata: {
+      docs: "Stage in which a critical runtime task caused process termination."
+      non_exhaustive: true
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Starting"
+      metadata: {docs: "The task failed before reporting that its required initialization completed."}
+    }
+    variants: {
+      name: "Running"
+      metadata: {docs: "The task exited after it had reported readiness."}
+    }
+  }
+  enums: {
+    name: "RuntimeCriticalTaskFailureReason"
+    metadata: {
+      docs: "Low-cardinality reason a critical runtime task terminated the process."
+      non_exhaustive: true
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "ReadinessTimedOut"
+      metadata: {docs: "The task did not report readiness before its configured deadline."}
+    }
+    variants: {
+      name: "ReadinessNotReported"
+      metadata: {docs: "The task discarded its one-shot readiness signal without reporting readiness."}
+    }
+    variants: {
+      name: "ExitedNormally"
+      metadata: {docs: "The task returned successfully even though critical tasks must remain active."}
+    }
+    variants: {
+      name: "ExitedWithError"
+      metadata: {docs: "The task returned a typed operational failure."}
+      fields: {
+        name: "kind"
+        rust_type: "TaskExecutionErrorKind"
+        metadata: {docs: "Low-cardinality failure kind returned by the task."}
+      }
+    }
+    variants: {
+      name: "Aborted"
+      metadata: {docs: "The task future was cancelled or unwound before returning a typed result."}
+    }
+    variants: {
+      name: "SupervisorUnavailable"
+      metadata: {docs: "The bounded supervisor event channel became unavailable unexpectedly."}
+    }
+    variants: {
+      name: "ProtocolViolation"
+      metadata: {docs: "The supervisor observed an impossible event ordering."}
+    }
+  }
+  enums: {
+    name: "CriticalTaskReadySignalErrorReason"
+    metadata: {
+      docs: "Failure reasons for reporting a critical task's one-shot readiness signal."
+      non_exhaustive: true
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "RuntimeUnavailable"
+      metadata: {docs: "The runtime stopped accepting lifecycle events."}
+    }
+    variants: {
+      name: "EventCapacityExceeded"
+      metadata: {docs: "The bounded lifecycle event channel had no remaining capacity."}
+    }
+  }
+  records: {
+    name: "CriticalTaskReadinessTimeoutError"
+    metadata: {
+      docs: "Typed validation error for a critical task readiness deadline."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "invalid critical task readiness timeout"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "CriticalTaskReadinessTimeoutErrorReason"
+    }
+  }
+  records: {
+    name: "CriticalTaskReadinessTimeout"
+    metadata: {
+      docs: "Validated deadline for a critical task to release the readiness barrier."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Duration"}
+  }
+  records: {
+    name: "CriticalTaskReadySignalError"
+    metadata: {
+      docs: "Typed failure returned when a critical task cannot report readiness."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "critical task readiness signal could not be reported"
+    }
+    fields: {
+      name: "reason"
+      rust_type: "CriticalTaskReadySignalErrorReason"
+    }
+  }
+};

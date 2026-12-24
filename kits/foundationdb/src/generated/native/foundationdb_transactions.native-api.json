@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "schema": "apps/platform/contract/proto/reallyme/platform/bindings/v1/foundationdb_transactions.proto",
+  "root": "kits/foundationdb/src/lib.rs",
+  "items": [
+    {
+      "source": "kits/foundationdb/src/fdb/connector.rs",
+      "declaration": "#[derive(Clone)] pub struct FoundationDbConnector {}",
+      "guard": "",
+      "probe": "fn verify(value: FoundationDbConnector) -> FoundationDbConnector { value }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/connector.rs",
+      "declaration": "impl FoundationDbConnector { #[allow(unsafe_code)] pub unsafe fn connect(config: &FdbConfig) -> FdbResult<Self> {} }",
+      "guard": "",
+      "probe": "fn verify(config: &FdbConfig) -> FdbResult<FoundationDbConnector> { unsafe { FoundationDbConnector::connect(config) } }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/connector.rs",
+      "declaration": "impl FoundationDbConnector { #[allow(unsafe_code)] pub async unsafe fn connect_and_check(config: &FdbConfig) -> FdbResult<Self> {} }",
+      "guard": "",
+      "probe": "fn verify(config: &FdbConfig) -> impl ::std::future::Future<Output = FdbResult<FoundationDbConnector>> { unsafe { FoundationDbConnector::connect_and_check(config) } }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/connector.rs",
+      "declaration": "impl FoundationDbConnector { pub async fn health_check(&self) -> FdbResult<()> {} }",
+      "guard": "",
+      "probe": "fn verify(receiver: &FoundationDbConnector) -> impl ::std::future::Future<Output = FdbResult<()>> { FoundationDbConnector::health_check(receiver) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/connector.rs",
+      "declaration": "impl FoundationDbConnector { pub async fn health_report(&self) -> FdbResult<FdbHealthReport> {} }",
+      "guard": "",
+      "probe": "fn verify(receiver: &FoundationDbConnector) -> impl ::std::future::Future<Output = FdbResult<FdbHealthReport>> { FoundationDbConnector::health_report(receiver) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/connector.rs",
+      "declaration": "impl FoundationDbConnector { pub async fn open_tenant(&self, tenant: FoundationDbTenantName) -> FdbResult<Arc<TenantHandle>> {} }",
+      "guard": "",
+      "probe": "use ::std::sync::Arc;\nfn verify(receiver: &FoundationDbConnector, tenant: FoundationDbTenantName) -> impl ::std::future::Future<Output = FdbResult<Arc<TenantHandle>>> { FoundationDbConnector::open_tenant(receiver, tenant) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/startup.rs",
+      "declaration": "pub async fn verify_ready(context: &FdbContext, tenants: &[FoundationDbTenantName]) -> FdbResult<FdbHealthReport> {}",
+      "guard": "",
+      "probe": "fn verify(context: &FdbContext, tenants: &[FoundationDbTenantName]) -> impl ::std::future::Future<Output = FdbResult<FdbHealthReport>> { verify_ready(context, tenants) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/startup.rs",
+      "declaration": "pub async fn verify_tenants_provisioned(context: &FdbContext, tenants: &[FoundationDbTenantName]) -> FdbResult<()> {}",
+      "guard": "",
+      "probe": "fn verify(context: &FdbContext, tenants: &[FoundationDbTenantName]) -> impl ::std::future::Future<Output = FdbResult<()>> { verify_tenants_provisioned(context, tenants) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tuple.rs",
+      "declaration": "pub fn pack_bytes<T: TuplePack>(value: &T) -> Bytes {}",
+      "guard": "",
+      "probe": "use ::bytes::Bytes;\nuse ::foundationdb::tuple::TuplePack;\nuse crate::fdb::tuple::pack_bytes;\nfn verify<T: TuplePack>(value: &T) -> Bytes { pack_bytes(value) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant.rs",
+      "declaration": "pub struct TenantHandle {}",
+      "guard": "",
+      "probe": "fn verify(value: TenantHandle) -> TenantHandle { value }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant.rs",
+      "declaration": "impl TenantHandle { pub async fn transact_boxed<'trx, F, D, T, E>(&'trx self, data: D, f: F, policy: TenantTransactionPolicy) -> Result<T, E> where F: for<'a> FnMut(&'a TenantDataTransaction<'a>, &'a mut D,) -> Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>, E: TransactError + Send + 'trx, T: Send + 'trx, D: Send + 'trx, F: Send + 'trx, {} }",
+      "guard": "",
+      "probe": "use ::std::future::Future;\nuse ::std::pin::Pin;\nuse ::foundationdb::TransactError;\nuse crate::fdb::transaction::TenantTransactionPolicy;\nfn verify<'trx, F, D, T, E>(receiver: &'trx TenantHandle, data: D, f: F, policy: TenantTransactionPolicy) -> impl ::std::future::Future<Output = Result<T, E>> where F: for<'a> FnMut(&'a TenantDataTransaction<'a>, &'a mut D,) -> Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>, E: TransactError + Send + 'trx, T: Send + 'trx, D: Send + 'trx, F: Send + 'trx, { TenantHandle::transact_boxed(receiver, data, f, policy) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant.rs",
+      "declaration": "impl TenantHandle { pub async fn transact_boxed_arc<'trx, F, D, T, E>(&'trx self, data: Arc<D>, f: F, policy: TenantTransactionPolicy) -> Result<T, E> where F: for<'a> FnMut(&'a TenantDataTransaction<'a>, &'a Arc<D>,) -> Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>, E: TransactError + Send + 'trx, T: Send + 'trx, D: Send + Sync + 'trx, F: Send + 'trx, {} }",
+      "guard": "",
+      "probe": "use ::std::future::Future;\nuse ::std::pin::Pin;\nuse ::std::sync::Arc;\nuse ::foundationdb::TransactError;\nuse crate::fdb::transaction::TenantTransactionPolicy;\nfn verify<'trx, F, D, T, E>(receiver: &'trx TenantHandle, data: Arc<D>, f: F, policy: TenantTransactionPolicy) -> impl ::std::future::Future<Output = Result<T, E>> where F: for<'a> FnMut(&'a TenantDataTransaction<'a>, &'a Arc<D>,) -> Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>, E: TransactError + Send + 'trx, T: Send + 'trx, D: Send + Sync + 'trx, F: Send + 'trx, { TenantHandle::transact_boxed_arc(receiver, data, f, policy) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataKey<'a> { pub fn new(bytes: &'a [u8]) -> Result<Self, TenantDataAccessErrorReason> {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(bytes: &'a [u8]) -> Result<TenantDataKey<'a>, TenantDataAccessErrorReason> { TenantDataKey::new(bytes) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataRange<'a> { pub fn new(begin: &'a [u8], end: &'a [u8]) -> Result<Self, TenantDataAccessErrorReason> {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(begin: &'a [u8], end: &'a [u8]) -> Result<TenantDataRange<'a>, TenantDataAccessErrorReason> { TenantDataRange::new(begin, end) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataRange<'a> { pub fn begin(&self) -> &[u8] {} }",
+      "guard": "",
+      "probe": "fn verify<'a, 'borrow>(receiver: &'borrow TenantDataRange<'a>) -> &'borrow [u8] { TenantDataRange::begin(receiver) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataRange<'a> { pub fn end(&self) -> &[u8] {} }",
+      "guard": "",
+      "probe": "fn verify<'a, 'borrow>(receiver: &'borrow TenantDataRange<'a>) -> &'borrow [u8] { TenantDataRange::end(receiver) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "pub struct TenantDataTransaction<'a> {}",
+      "guard": "",
+      "probe": "fn verify<'a>(value: TenantDataTransaction<'a>) -> TenantDataTransaction<'a> { value }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn set_size_limit(&self, limit: TenantTransactionSizeLimit) -> foundationdb::FdbResult<()> {} }",
+      "guard": "",
+      "probe": "use crate::fdb::tenant::TenantTransactionSizeLimit;\nfn verify<'a>(receiver: &TenantDataTransaction<'a>, limit: TenantTransactionSizeLimit) -> foundationdb::FdbResult<()> { TenantDataTransaction::set_size_limit(receiver, limit) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub async fn get(&self, key: TenantDataKey<'_>, snapshot: bool) -> foundationdb::FdbResult<Option<FdbSlice>> {} }",
+      "guard": "",
+      "probe": "use ::foundationdb::future::FdbSlice;\nfn verify<'a>(receiver: &TenantDataTransaction<'a>, key: TenantDataKey<'_>, snapshot: bool) -> impl ::std::future::Future<Output = foundationdb::FdbResult<Option<FdbSlice>>> { TenantDataTransaction::get(receiver, key, snapshot) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn set(&self, key: TenantDataKey<'_>, value: &[u8]) -> Result<(), TenantDataAccessErrorReason> {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(receiver: &TenantDataTransaction<'a>, key: TenantDataKey<'_>, value: &[u8]) -> Result<(), TenantDataAccessErrorReason> { TenantDataTransaction::set(receiver, key, value) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn clear(&self, key: TenantDataKey<'_>) {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(receiver: &TenantDataTransaction<'a>, key: TenantDataKey<'_>) { TenantDataTransaction::clear(receiver, key) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn try_clear(&self, key: TenantDataKey<'_>) -> Result<(), TenantDataAccessErrorReason> {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(receiver: &TenantDataTransaction<'a>, key: TenantDataKey<'_>) -> Result<(), TenantDataAccessErrorReason> { TenantDataTransaction::try_clear(receiver, key) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn clear_range(&self, range: &TenantDataRange<'_>) {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(receiver: &TenantDataTransaction<'a>, range: &TenantDataRange<'_>) { TenantDataTransaction::clear_range(receiver, range) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn try_clear_range(&self, range: &TenantDataRange<'_>) -> Result<(), TenantDataAccessErrorReason> {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(receiver: &TenantDataTransaction<'a>, range: &TenantDataRange<'_>) -> Result<(), TenantDataAccessErrorReason> { TenantDataTransaction::try_clear_range(receiver, range) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn atomic_op(&self, key: TenantDataKey<'_>, parameter: &[u8], mutation: MutationType) -> Result<(), TenantDataAccessErrorReason> {} }",
+      "guard": "",
+      "probe": "use ::foundationdb::options::MutationType;\nfn verify<'a>(receiver: &TenantDataTransaction<'a>, key: TenantDataKey<'_>, parameter: &[u8], mutation: MutationType) -> Result<(), TenantDataAccessErrorReason> { TenantDataTransaction::atomic_op(receiver, key, parameter, mutation) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub fn set_versionstamped_key(&self, key_template: &[u8], value: &[u8]) -> Result<(), TenantDataAccessErrorReason> {} }",
+      "guard": "",
+      "probe": "fn verify<'a>(receiver: &TenantDataTransaction<'a>, key_template: &[u8], value: &[u8]) -> Result<(), TenantDataAccessErrorReason> { TenantDataTransaction::set_versionstamped_key(receiver, key_template, value) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub async fn get_range(&self, range: &TenantDataRange<'_>, limit: TenantDataRangeLimit, snapshot: bool) -> foundationdb::FdbResult<FdbValues> {} }",
+      "guard": "",
+      "probe": "use ::foundationdb::future::FdbValues;\nfn verify<'a>(receiver: &TenantDataTransaction<'a>, range: &TenantDataRange<'_>, limit: TenantDataRangeLimit, snapshot: bool) -> impl ::std::future::Future<Output = foundationdb::FdbResult<FdbValues>> { TenantDataTransaction::get_range(receiver, range, limit, snapshot) }\n"
+    },
+    {
+      "source": "kits/foundationdb/src/fdb/tenant/data.rs",
+      "declaration": "impl<'a> TenantDataTransaction<'a> { pub async fn get_range_with_target(&self, range: &TenantDataRange<'_>, limit: TenantDataRangeLimit, target_bytes: TenantDataRangeTargetBytes, snapshot: bool) -> foundationdb::FdbResult<FdbValues> {} }",
+      "guard": "",
+      "probe": "use ::foundationdb::future::FdbValues;\nuse crate::fdb::tenant::TenantDataRangeTargetBytes;\nfn verify<'a>(receiver: &TenantDataTransaction<'a>, range: &TenantDataRange<'_>, limit: TenantDataRangeLimit, target_bytes: TenantDataRangeTargetBytes, snapshot: bool) -> impl ::std::future::Future<Output = foundationdb::FdbResult<FdbValues>> { TenantDataTransaction::get_range_with_target(receiver, range, limit, target_bytes, snapshot) }\n"
+    }
+  ]
+}

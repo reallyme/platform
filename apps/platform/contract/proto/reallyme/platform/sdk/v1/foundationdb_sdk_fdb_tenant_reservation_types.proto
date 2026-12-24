@@ -1,0 +1,293 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "foundationdb/sdk_fdb_tenant_reservation_types"
+  implementations: {
+    owner: "ReservationGeneration"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "value"
+        rust_type: "u64"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "value"
+      constant: true
+      receiver: "self"
+      result: "u64"
+    }
+  }
+  implementations: {
+    owner: "ReservationId"
+    operations: {
+      name: "generate"
+      result: "ReservationResult<Self>"
+    }
+    operations: {
+      name: "from_bytes"
+      constant: true
+      parameters: {
+        name: "bytes"
+        rust_type: "[u8; 16]"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "as_bytes"
+      constant: true
+      receiver: "&self"
+      result: "&[u8; 16]"
+    }
+  }
+  implementations: {
+    owner: "ReservationControlTenant"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "name"
+        rust_type: "FoundationDbTenantName"
+      }
+      parameters: {
+        name: "id"
+        rust_type: "i64"
+      }
+      result: "ReservationResult<Self>"
+    }
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "self"
+      result: "FoundationDbTenantName"
+    }
+    operations: {
+      name: "id"
+      constant: true
+      receiver: "self"
+      result: "i64"
+    }
+  }
+  enums: {
+    name: "ReservationErrorReason"
+    metadata: {
+      docs: "Stable reservation failures for operator commands."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "IdentityUnavailable"
+      metadata: {
+        docs: "A reservation identity could not be generated."
+        error: "could not generate a reservation identity"
+      }
+    }
+    variants: {
+      name: "ControlTenantChanged"
+      metadata: {
+        docs: "A configured control tenant is absent or has been replaced."
+        error: "reservation control tenant is missing or has a different ID"
+      }
+    }
+    variants: {
+      name: "ControlTenantTarget"
+      metadata: {
+        docs: "The control tenant itself cannot be the target of a reserved delete."
+        error: "reservation control tenant cannot be a delete target"
+      }
+    }
+    variants: {
+      name: "Busy"
+      metadata: {
+        docs: "A different operation holds the reservation for the target name."
+        error: "another operation holds the tenant reservation"
+      }
+    }
+    variants: {
+      name: "LeaseActive"
+      metadata: {
+        docs: "The current reservation is still within its takeover window."
+        error: "reservation is still active; retry takeover after expiry"
+      }
+    }
+    variants: {
+      name: "Missing"
+      metadata: {
+        docs: "There is no active reservation for a takeover by name."
+        error: "no active reservation for the tenant"
+      }
+    }
+    variants: {
+      name: "PruneNotCompleted"
+      metadata: {
+        docs: "The operation has no completed cluster record to compact."
+        error: "reservation has no completed outcome to prune"
+      }
+    }
+    variants: {
+      name: "ReclaimNotEligible"
+      metadata: {
+        docs: "Reclamation requires a tombstone from a generation below the cutoff."
+        error: "reservation is not a tombstone below the admission cutoff"
+      }
+    }
+    variants: {
+      name: "IntentExpired"
+      metadata: {
+        docs: "An intent predates the durable cutoff for its tenant name."
+        error: "delete intent expired at the tenant admission cutoff"
+      }
+    }
+    variants: {
+      name: "InvalidCutoffTarget"
+      metadata: {
+        docs: "An advance must use an explicit, consecutive nonzero target."
+        error: "cutoff target must name a nonzero generation at most one past the current cutoff"
+      }
+    }
+    variants: {
+      name: "Stale"
+      metadata: {
+        docs: "The epoch or owner changed before the mutation could commit."
+        error: "reservation ownership changed; reconcile the recorded delete"
+      }
+    }
+    variants: {
+      name: "TargetChanged"
+      metadata: {
+        docs: "The delete cannot begin against a different ID."
+        error: "tenant mapping no longer has the recorded ID"
+      }
+    }
+    variants: {
+      name: "InvalidRecord"
+      metadata: {
+        docs: "A durable record failed structural or consistency validation."
+        error: "invalid reservation record"
+      }
+    }
+    variants: {
+      name: "InvalidMetadata"
+      metadata: {
+        docs: "Recovery or deletion could not validate the target contents."
+        error: "tenant contents prevent the reserved operation"
+      }
+    }
+    variants: {
+      name: "TenantLocked"
+      metadata: {
+        docs: "Raw transactions must honor the tenant's administrative lock."
+        error: "reservation transaction requires an unlocked tenant"
+      }
+    }
+    variants: {
+      name: "TransactionFailed"
+      metadata: {
+        docs: "The bounded database operation failed or timed out."
+        error: "reservation transaction failed; reconcile the recorded delete"
+      }
+    }
+  }
+  aliases: {
+    name: "ReservationResult"
+    metadata: {docs: "Result of an operator reservation operation."}
+    generics: "< T>"
+    rust_type: "Result<T, ReservationErrorReason>"
+  }
+  records: {
+    name: "ReservationGeneration"
+    metadata: {
+      docs: "Admission generation of a recorded intent for one tenant name."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+    }
+    fields: {rust_type: "u64"}
+  }
+  records: {
+    name: "ReservationIntent"
+    metadata: {
+      docs: "Identity of one recorded deletion in a control tenant."
+      derives: "Clone"
+      derives: "Copy"
+    }
+    fields: {
+      name: "tenant"
+      rust_type: "FoundationDbTenantName"
+      exposed: true
+      metadata: {docs: "Name that originally resolved to `original_id`."}
+    }
+    fields: {
+      name: "original_id"
+      rust_type: "i64"
+      exposed: true
+      metadata: {docs: "Cluster-assigned ID that the delete and repair may affect."}
+    }
+    fields: {
+      name: "operation"
+      rust_type: "ReservationId"
+      exposed: true
+      metadata: {docs: "Stable operation ID shared by the local and cluster records."}
+    }
+    fields: {
+      name: "generation"
+      rust_type: "ReservationGeneration"
+      exposed: true
+      metadata: {docs: "Generation captured with the original ID before the local file is persisted."}
+    }
+  }
+  records: {
+    name: "ReservationId"
+    metadata: {
+      docs: "Random identifier for a durable delete intent."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "[u8; 16]"}
+  }
+  records: {
+    name: "ReservationControlTenant"
+    metadata: {
+      docs: "Name and immutable ID of the dedicated control tenant."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "name"
+      rust_type: "FoundationDbTenantName"
+    }
+    fields: {
+      name: "id"
+      rust_type: "i64"
+    }
+  }
+  implementations: {
+    owner: "ReservationGeneration"
+    constants: {
+      name: "LEGACY"
+      rust_type: "Self"
+      metadata: {docs: "Generation of existing records that predate the cutoff."}
+      newtype_value: 0
+    }
+  }
+};

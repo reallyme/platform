@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "nats/sdk_config_connection"
+  functions: {
+    name: "connect_client"
+    metadata: {docs: "Connects a core NATS client for JetStream use."}
+    asynchronous: true
+    parameters: {
+      name: "nats_url"
+      rust_type: "&str"
+    }
+    result: "Result<async_nats::Client, JetStreamError>"
+  }
+  functions: {
+    name: "connect_with_credentials"
+    metadata: {docs: "Connects a core NATS client for JetStream use with explicit credentials."}
+    asynchronous: true
+    parameters: {
+      name: "nats_url"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "tls_policy"
+      rust_type: "JetStreamTlsPolicy"
+    }
+    parameters: {
+      name: "credentials"
+      rust_type: "&JetStreamCredentials"
+    }
+    result: "Result<async_nats::Client, JetStreamError>"
+  }
+  functions: {
+    name: "connect_with_credentials_and_custom_tls_roots"
+    metadata: {
+      docs: "Connects with credentials while trusting only the supplied certificate roots."
+      docs: ""
+      docs: "The custom roots are not combined with host or bundled public roots."
+    }
+    asynchronous: true
+    parameters: {
+      name: "nats_url"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "tls_policy"
+      rust_type: "JetStreamTlsPolicy"
+    }
+    parameters: {
+      name: "credentials"
+      rust_type: "&JetStreamCredentials"
+    }
+    parameters: {
+      name: "roots"
+      rust_type: "rustls::RootCertStore"
+    }
+    result: "Result<async_nats::Client, JetStreamError>"
+  }
+  functions: {
+    name: "connect_client_with_credentials"
+    metadata: {
+      docs: "Connects a core NATS client for JetStream use with explicit credentials."
+      docs: ""
+      docs: "This name is kept for backwards compatibility."
+    }
+    asynchronous: true
+    parameters: {
+      name: "nats_url"
+      rust_type: "&str"
+    }
+    parameters: {
+      name: "tls_policy"
+      rust_type: "JetStreamTlsPolicy"
+    }
+    parameters: {
+      name: "credentials"
+      rust_type: "&JetStreamCredentials"
+    }
+    result: "Result<async_nats::Client, JetStreamError>"
+  }
+  functions: {
+    name: "create_context"
+    metadata: {docs: "Creates a JetStream context with explicit request and ack timeouts."}
+    parameters: {
+      name: "client"
+      rust_type: "async_nats::Client"
+    }
+    parameters: {
+      name: "operation_timeout"
+      rust_type: "Duration"
+    }
+    parameters: {
+      name: "ack_timeout"
+      rust_type: "Duration"
+    }
+    result: "async_nats::jetstream::Context"
+  }
+};

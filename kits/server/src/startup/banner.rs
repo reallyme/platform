@@ -53,16 +53,7 @@ use std::io::{self, Write};
 
 use crate::config::{LogFormat, ServiceEnvironment};
 
-/// Static, host-supplied startup banner content.
-///
-/// The runtime accepts only a `&'static str` so server composition keeps
-/// ownership of the operator-facing text. It deliberately does not accept a
-/// runtime-configured string: startup output must not become an unbounded or
-/// secret-bearing configuration channel.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct StartupBanner {
-    text: &'static str,
-}
+include!("../generated/native/sdk_startup_banner.rs");
 
 impl StartupBanner {
     /// Creates a startup banner from host-owned static text.

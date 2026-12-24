@@ -1,0 +1,196 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_sort"
+  enums: {
+    name: "SortDirection"
+    metadata: {
+      docs: "Sort direction."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Asc"
+      metadata: {docs: "Ascending order."}
+    }
+    variants: {
+      name: "Desc"
+      metadata: {docs: "Descending order."}
+    }
+  }
+  implementations: {
+    owner: "SortDirection"
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the Typesense wire value."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "SortField"
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses a sortable field name."}
+      parameters: {
+        name: "raw"
+        rust_type: "impl Into<String>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "from_search_field"
+      metadata: {
+        docs: "Creates a sort field from an already-validated search field."
+        must_use: true
+      }
+      constant: true
+      parameters: {
+        name: "field"
+        rust_type: "SearchFieldName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the field name."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "SortOrder"
+    operations: {
+      name: "new"
+      metadata: {
+        docs: "Creates a sort order."
+        must_use: true
+      }
+      parameters: {
+        name: "field"
+        rust_type: "SortField"
+      }
+      parameters: {
+        name: "direction"
+        rust_type: "SortDirection"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "to_query_value"
+      metadata: {
+        docs: "Returns the Typesense `sort_by` clause for this order."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "SortBy"
+    constants: {
+      name: "MAX_ORDERS"
+      rust_type: "usize"
+      metadata: {docs: "Maximum number of sort orders supported by Typesense."}
+      reference: "MAX_SORT_ORDERS"
+    }
+    operations: {
+      name: "new"
+      metadata: {docs: "Creates a non-empty bounded sort clause."}
+      parameters: {
+        name: "orders"
+        rust_type: "Vec<SortOrder>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "orders"
+      metadata: {
+        docs: "Returns the validated orders in this sort expression."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&[SortOrder]"
+      borrow_field: "orders"
+    }
+    operations: {
+      name: "to_query_value"
+      metadata: {
+        docs: "Returns the Typesense `sort_by` parameter value."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "SortField"
+    metadata: {
+      docs: "Sortable field name."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "serde::Serialize"
+      derives: "serde::Deserialize"
+    }
+    fields: {rust_type: "SearchFieldName"}
+  }
+  records: {
+    name: "SortOrder"
+    metadata: {
+      docs: "One sort clause."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "field"
+      rust_type: "SortField"
+    }
+    fields: {
+      name: "direction"
+      rust_type: "SortDirection"
+    }
+    fields: {
+      name: "query_value"
+      rust_type: "String"
+    }
+  }
+  records: {
+    name: "SortBy"
+    metadata: {
+      docs: "Bounded list of sort orders."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "orders"
+      rust_type: "Vec<SortOrder>"
+    }
+    fields: {
+      name: "query_value"
+      rust_type: "String"
+    }
+  }
+};

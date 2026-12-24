@@ -11,53 +11,7 @@ use super::environment::ServiceEnvironment;
 use super::error::{ConfigError, ConfigValidationErrorReason, ObservabilityConfigField};
 use super::timing::MetricsIdleTimeout;
 
-/// Supported logging formats for server-process observability.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LogFormat {
-    /// Structured JSON logs intended for production ingestion.
-    Json,
-    /// Human-readable logs intended for local development. Config loaders may
-    /// accept `pretty` as an operator-friendly alias for this mode.
-    PlainText,
-}
-
-/// Failure to parse an observability log format token.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum LogFormatParseError {
-    /// The provided value does not match a supported log format token.
-    #[error("log format value is unsupported")]
-    UnsupportedValue,
-}
-
-/// Supported HTTP request-completion logging modes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HttpRequestLogMode {
-    /// Never emit per-request completion logs.
-    Disabled,
-    /// Emit completion logs only for HTTP error responses.
-    ErrorsOnly,
-    /// Emit completion logs for sampled successful requests and all error/slow requests.
-    Sampled,
-    /// Emit completion logs for every request.
-    All,
-}
-
-/// Additional structured HTTP access-log fields that operators may opt into.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HttpRequestLogField {
-    /// `listener.name`
-    ListenerName,
-    /// Normalized external host, never a raw forwarded header value.
-    ExternalHost,
-    /// Normalized external scheme/proto, never a raw forwarded header value.
-    ExternalProto,
-    /// Normalized external port, when one was present.
-    ExternalPort,
-    /// Safely-derived normalized external origin/base URL.
-    ExternalOrigin,
-    /// Normalized client IP selected by trusted proxy policy.
-    NormalizedClientIp,
-}
+include!("../generated/native/sdk_config_observability.rs");
 
 impl HttpRequestLogField {
     /// Returns the stable config token for this field.
@@ -71,14 +25,6 @@ impl HttpRequestLogField {
             Self::NormalizedClientIp => "normalized_client_ip",
         }
     }
-}
-
-/// Failure to parse an HTTP request-log field token.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum HttpRequestLogFieldParseError {
-    /// The provided value does not match a supported field token.
-    #[error("http request log field value is unsupported")]
-    UnsupportedValue,
 }
 
 impl FromStr for HttpRequestLogField {
@@ -95,17 +41,6 @@ impl FromStr for HttpRequestLogField {
             _ => Err(HttpRequestLogFieldParseError::UnsupportedValue),
         }
     }
-}
-
-/// Bounded opt-in structured HTTP access-log field selection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HttpRequestLogFields {
-    listener_name: bool,
-    external_host: bool,
-    external_proto: bool,
-    external_port: bool,
-    external_origin: bool,
-    normalized_client_ip: bool,
 }
 
 impl HttpRequestLogFields {
@@ -166,14 +101,6 @@ impl HttpRequestLogFields {
     }
 }
 
-/// Failure to parse an HTTP request-log mode token.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum HttpRequestLogModeParseError {
-    /// The provided value does not match a supported request-log mode token.
-    #[error("http request log mode value is unsupported")]
-    UnsupportedValue,
-}
-
 impl FromStr for HttpRequestLogMode {
     type Err = HttpRequestLogModeParseError;
 
@@ -186,15 +113,6 @@ impl FromStr for HttpRequestLogMode {
             _ => Err(HttpRequestLogModeParseError::UnsupportedValue),
         }
     }
-}
-
-/// Typed HTTP request logging configuration.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct HttpRequestLoggingConfig {
-    mode: HttpRequestLogMode,
-    sample_rate: f64,
-    slow_request_threshold: Option<Duration>,
-    fields: HttpRequestLogFields,
 }
 
 impl HttpRequestLoggingConfig {
@@ -283,23 +201,6 @@ impl FromStr for LogFormat {
             Err(LogFormatParseError::UnsupportedValue)
         }
     }
-}
-
-/// Shared observability configuration.
-///
-/// This type must remain safe to include in startup summaries and config-derived
-/// logs. It should never contain secrets, credentials, or tokens. The raw
-/// tracing filter remains available to tracing initialization, but summary
-/// types expose only whether it was configured so arbitrary deployment-provided
-/// directives are not echoed into logs.
-#[derive(Clone, PartialEq)]
-pub struct ObservabilityConfig {
-    service_environment: ServiceEnvironment,
-    log_format: LogFormat,
-    emit_span_events: bool,
-    tracing_filter_directives: String,
-    metrics_idle_timeout: MetricsIdleTimeout,
-    request_logging: HttpRequestLoggingConfig,
 }
 
 impl fmt::Debug for ObservabilityConfig {
@@ -396,17 +297,6 @@ impl ObservabilityConfig {
             request_logging: self.request_logging,
         }
     }
-}
-
-/// Safe startup summary for observability configuration.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ObservabilityConfigSummary {
-    service_environment: ServiceEnvironment,
-    log_format: LogFormat,
-    emit_span_events: bool,
-    tracing_filter_configured: bool,
-    metrics_idle_timeout: MetricsIdleTimeout,
-    request_logging: HttpRequestLoggingConfig,
 }
 
 impl ObservabilityConfigSummary {

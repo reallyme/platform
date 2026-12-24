@@ -19,8 +19,23 @@ generated_dirs=(
   conformance/contracts/transport/src/generated
   apps/example/contract/src/generated
   "${hsm_contract}/src/generated"
+  scripts/release/generated
   kits/app/src/generated
   kits/foundationdb/src/generated
+  kits/typesense/src/generated
+  kits/server/src/generated/native
+  kits/postgres/src/generated/native
+  kits/hsm/src/generated/native
+  kits/hsm/connect/src/generated/native
+  kits/mcp/src/generated/native
+  workers/example/src/generated
+  crates/platform/src/generated/native
+  conformance/contracts/vendor/connectrpc/src/guarded/generated
+  kits/nats/src/generated/native
+  kits/valkey/src/generated/native
+  kits/s3/src/generated/native
+  kits/server/src/generated/documents
+  servers/example/src/generated/documents
 )
 if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
   printf 'contract checks require complete Git history\n' >&2

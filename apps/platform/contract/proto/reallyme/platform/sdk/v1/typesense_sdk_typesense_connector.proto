@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_connector"
+  records: {
+    name: "TypesenseConnector"
+    metadata: {
+      docs: "Owns the configured HTTP client used to talk to Typesense."
+      derives: "Clone"
+    }
+    fields: {
+      name: "client"
+      rust_type: "TypesenseClient"
+    }
+  }
+  implementations: {
+    owner: "TypesenseConnector"
+    operations: {
+      name: "connect"
+      metadata: {docs: "Builds a connector from validated configuration."}
+      parameters: {
+        name: "config"
+        rust_type: "TypesenseConfig"
+      }
+      result: "Result<Self, ConnectorBuildError>"
+    }
+    operations: {
+      name: "connect_with_custom_tls_roots"
+      metadata: {
+        docs: "Builds a connector that trusts only the supplied certificate roots."
+        docs: ""
+        docs: "A private Typesense CA is not combined with host or bundled public roots."
+      }
+      parameters: {
+        name: "config"
+        rust_type: "TypesenseConfig"
+      }
+      parameters: {
+        name: "roots"
+        rust_type: "rustls::RootCertStore"
+      }
+      result: "Result<Self, ConnectorBuildError>"
+    }
+    operations: {
+      name: "client"
+      metadata: {
+        docs: "Returns the underlying Typesense client."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "&TypesenseClient"
+      borrow_field: "client"
+    }
+    operations: {
+      name: "health_check"
+      metadata: {docs: "Verifies that a configured Typesense node reports itself ready."}
+      asynchronous: true
+      receiver: "&self"
+      result: "TypesenseResult<()>"
+    }
+    operations: {
+      name: "health_report"
+      metadata: {docs: "Returns bounded, non-sensitive readiness state from Typesense."}
+      asynchronous: true
+      receiver: "&self"
+      result: "TypesenseResult<TypesenseHealthReport>"
+    }
+  }
+  enums: {
+    name: "ConnectorBuildError"
+    metadata: {
+      docs: "Connector construction failure."
+      derives: "Debug"
+      derives: "Error"
+    }
+    variants: {
+      name: "Invalid"
+      metadata: {
+        docs: "A connector could not be built from the supplied config."
+        error: "invalid typesense connector configuration"
+      }
+      fields: {
+        name: "reason"
+        rust_type: "ConnectorBuildErrorReason"
+        metadata: {docs: "Stable machine-readable reason."}
+      }
+    }
+  }
+  enums: {
+    name: "ConnectorBuildErrorReason"
+    metadata: {
+      docs: "Stable connector construction failure reason."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "InvalidRequestPolicy"
+      metadata: {docs: "A resource limit was invalid after configuration changes."}
+    }
+    variants: {
+      name: "InvalidApiKeyHeader"
+      metadata: {docs: "The API key could not be represented as a safe HTTP header."}
+    }
+    variants: {
+      name: "HttpClientBuildFailed"
+      metadata: {docs: "The reqwest client builder failed."}
+    }
+  }
+};

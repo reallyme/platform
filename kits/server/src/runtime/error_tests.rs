@@ -1,15 +1,37 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{
+use std::io::ErrorKind;
+
+use crate::runtime::{
     OperationalFailureSource, RetryDisposition, RuntimeListenerBindErrorReason,
-    RuntimeListenerCompositionErrorReason, ServerRuntimeError,
+    RuntimeListenerCompositionErrorReason, ServerRuntimeError, ServerRuntimeTransport,
 };
+
+#[test]
+fn listener_bind_classifies_only_actionable_socket_errors() {
+    use RuntimeListenerBindErrorReason::{
+        AddressInUse, AddressNotAvailable, Other, PermissionDenied,
+    };
+
+    for (kind, expected) in [
+        (ErrorKind::AddrInUse, AddressInUse),
+        (ErrorKind::AddrNotAvailable, AddressNotAvailable),
+        (ErrorKind::PermissionDenied, PermissionDenied),
+        (ErrorKind::InvalidInput, Other),
+        (ErrorKind::Other, Other),
+    ] {
+        assert_eq!(
+            RuntimeListenerBindErrorReason::from_io_error_kind(kind),
+            expected
+        );
+    }
+}
 
 #[test]
 fn listener_bind_has_typed_operational_retry_classification() {
     let error = ServerRuntimeError::ListenerBind {
-        transport: super::ServerRuntimeTransport::Http,
+        transport: ServerRuntimeTransport::Http,
         bind_address: "127.0.0.1:18082"
             .parse()
             .expect("test bind address should parse"),

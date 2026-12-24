@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_startup_task_name"
+  implementations: {
+    owner: "TaskName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "TaskName"
+    metadata: {
+      docs: "Validated identifier for long-lived background tasks."
+      docs: ""
+      docs: "Task names flow into logs, traces, and shutdown diagnostics, so they use the"
+      docs: "same conservative character set as server names. Keeping the surface narrow"
+      docs: "avoids surprising values propagating into operational tooling."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+};

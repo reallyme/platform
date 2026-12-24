@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_http3"
+  implementations: {
+    owner: "Http3ServerConfig"
+    operations: {
+      name: "disabled"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "enable"
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "enabled"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  records: {
+    name: "Http3ServerConfig"
+    metadata: {
+      docs: "HTTP/3 over QUIC runtime configuration."
+      docs: ""
+      docs: "HTTP/3 is intentionally modeled separately from the TCP HTTP listener"
+      docs: "because it uses UDP, TLS, ALPN, different load-balancer behavior, and"
+      docs: "different operational firewall assumptions. The host supplies the TLS"
+      docs: "identity for both listeners through its HTTP server specification."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "enabled"
+      rust_type: "bool"
+    }
+  }
+};

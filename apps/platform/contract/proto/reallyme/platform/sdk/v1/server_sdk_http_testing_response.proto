@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_testing_response"
+  json_binding: NATIVE_JSON_BINDING_TEST_RESPONSE
+  records: {
+    name: "TestResponse"
+    metadata: {docs: "A bounded HTTP test response whose body storage is erased when its last owner drops."}
+    fields: {
+      name: "parts"
+      rust_type: "Parts"
+    }
+    fields: {
+      name: "body"
+      rust_type: "Bytes"
+    }
+  }
+};

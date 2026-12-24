@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_adapters_http_conventions"
+  records: {
+    name: "HttpAdapterConventions"
+    metadata: {
+      docs: "Host-neutral policy surface for app-owned HTTP adapters."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+  }
+  implementations: {
+    owner: "HttpAdapterConventions"
+    constants: {
+      name: "APP_INSTALLS_PROCESS_MIDDLEWARE"
+      rust_type: "bool"
+      metadata: {docs: "App adapters should not install process middleware."}
+      flag: false
+    }
+    constants: {
+      name: "HTTP_JSON_IS_CANONICAL"
+      rust_type: "bool"
+      metadata: {docs: "HTTP/JSON is not canonical when an RPC contract exists."}
+      flag: false
+    }
+  }
+};

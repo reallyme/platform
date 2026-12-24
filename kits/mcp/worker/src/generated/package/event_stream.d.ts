@@ -1,12 +1,4 @@
-/** Positive whole milliseconds, each bounded to one day. */
-export interface McpEventStreamLimits {
-  /** Absolute response lifetime. Defaults to ten minutes. */
-  readonly lifetimeMs: number;
-  /** Maximum wait for bytes while the reader has demand. Defaults to two minutes. */
-  readonly idleMs: number;
-  /** Maximum time without downstream demand. Defaults to thirty seconds. */
-  readonly stallMs: number;
-}
+import { type McpEventStreamLimits } from './src/generated/worker_api.ts';
 export declare function streamLimits(
   configured?: McpEventStreamLimits,
 ): McpEventStreamLimits | undefined;

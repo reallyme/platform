@@ -27,6 +27,8 @@ use crate::observability::{
 use super::super::ids::{request_id_from_headers, trace_id_from_headers};
 use super::listener::listener_name_for_request;
 
+include!("../../generated/native/sdk_http_layers_trace.rs");
+
 /// Layer that emits transport-safe request completion logs.
 #[derive(Debug, Clone, Copy)]
 pub struct HttpTraceLayer {

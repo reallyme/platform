@@ -1,0 +1,93 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_http2_client"
+  implementations: {
+    owner: "MutualTlsHttp2Client"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "authority"
+        rust_type: "Authority"
+      }
+      parameters: {
+        name: "provider"
+        rust_type: "Arc<CryptoProvider>"
+      }
+      parameters: {
+        name: "roots"
+        rust_type: "RootCertStore"
+      }
+      parameters: {
+        name: "chain"
+        rust_type: "Vec<CertificateDer<'static>>"
+      }
+      parameters: {
+        name: "key"
+        rust_type: "PrivateKeyDer<'static>"
+      }
+      result: "Result<Self, Http2ClientErrorReason>"
+    }
+  }
+  enums: {
+    name: "Http2ClientErrorReason"
+    metadata: {
+      docs: "Bounded failures safe to map at an RPC adapter boundary."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "thiserror::Error"
+    }
+    variants: {
+      name: "Authority"
+      metadata: {
+        docs: "A valid host and optional nonzero port are required."
+        error: "invalid upstream authority"
+      }
+    }
+    variants: {
+      name: "Credentials"
+      metadata: {
+        docs: "The trust store or client identity cannot be used."
+        error: "invalid upstream credentials"
+      }
+    }
+    variants: {
+      name: "Request"
+      metadata: {
+        docs: "The adapter must supply an origin-relative path without a Host override."
+        error: "invalid upstream request"
+      }
+    }
+    variants: {
+      name: "Busy"
+      metadata: {
+        docs: "The shared pool has no available request slots."
+        error: "upstream at capacity"
+      }
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {
+        docs: "The request expired before response headers arrived."
+        error: "upstream deadline exceeded"
+      }
+    }
+    variants: {
+      name: "Transport"
+      metadata: {
+        docs: "The transport failed, including TLS authentication or negotiation."
+        error: "upstream unavailable"
+      }
+    }
+  }
+};

@@ -254,6 +254,37 @@ fn application_message_debug_redacts_payloads() {
 }
 
 #[test]
+fn admission_debug_omits_client_networks_and_connection_identifiers() {
+    use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+    let limit = RuntimeConcurrencyLimit::new(1, ConcurrencyLimitConfigField::WebSocketConnections)
+        .expect("valid connection limit");
+    let limiter = WebSocketConnectionLimiter::new(limit);
+    for source in [
+        IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1)),
+        IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 1, 2, 0, 0, 0, 1)),
+    ] {
+        let context = WebSocketConnectionContext::new(None, None).with_source_ip(source);
+        let permit = limiter
+            .try_acquire_for_source(context.source_ip())
+            .expect("free slot");
+        assert_eq!(context.source_ip(), Some(source));
+        assert_eq!(
+            format!("{context:?}"),
+            "WebSocketConnectionContext([REDACTED])"
+        );
+        assert_eq!(
+            format!("{permit:?}"),
+            "WebSocketConnectionPermit([REDACTED])"
+        );
+        assert_eq!(
+            format!("{limiter:?}"),
+            "WebSocketConnectionLimiter { available_permits: 0, .. }"
+        );
+    }
+}
+
+#[test]
 fn websocket_connection_limiter_enforces_active_connection_capacity() {
     let limiter = WebSocketConnectionLimiter::new(
         RuntimeConcurrencyLimit::new(1, ConcurrencyLimitConfigField::WebSocketConnections)

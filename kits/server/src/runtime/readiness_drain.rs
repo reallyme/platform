@@ -8,23 +8,7 @@ use thiserror::Error;
 const DEFAULT_READINESS_DRAIN_DELAY: Duration = Duration::from_secs(2);
 const MAX_READINESS_DRAIN_DELAY: Duration = Duration::from_secs(30);
 
-/// Time allowed for traffic routers to observe NotReady before listeners drain.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ReadinessDrainDelay(Duration);
-
-/// Invalid readiness propagation delay reason.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReadinessDrainDelayErrorReason {
-    /// The requested delay exceeds the bounded propagation window.
-    ExceedsMaximum,
-}
-
-/// Typed readiness propagation delay validation failure.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid readiness drain delay")]
-pub struct ReadinessDrainDelayError {
-    reason: ReadinessDrainDelayErrorReason,
-}
+include!("../generated/native/sdk_runtime_readiness_drain.rs");
 
 impl ReadinessDrainDelayError {
     /// Returns the stable validation reason.

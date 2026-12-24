@@ -39,44 +39,7 @@ pub struct HttpServerSpec {
     rate_limit_reader: Option<RateLimitReader>,
 }
 
-/// Distinct source-bucket scope for one rate-limit tier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HttpRateLimitScope {
-    /// Keep independent buckets for each derived request source.
-    PerSource,
-    /// Share one bucket across all request sources assigned to the tier.
-    Shared,
-}
-
-/// Token-bucket policy parameters for one HTTP rate-limit tier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HttpRateLimitTierPolicy {
-    refill_tokens_per_second: u32,
-    burst_tokens: u32,
-    max_distinct_sources: usize,
-    scope: HttpRateLimitScope,
-    ipv6_source_prefix_len: u8,
-}
-
-/// Low-cardinality reason a rate-limit tier policy was rejected.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HttpRateLimitTierPolicyErrorReason {
-    /// A bucket without refill permanently denies a source after its first burst.
-    ZeroRefillTokens,
-    /// A token bucket with no burst capacity can never admit traffic.
-    ZeroBurstTokens,
-    /// Per-source limiting requires at least one retained source bucket.
-    ZeroMaxDistinctSources,
-    /// Refilling more than the bucket can hold wastes work and obscures intent.
-    RefillExceedsBurst,
-}
-
-/// Typed validation error for rate-limit tier policy construction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("invalid HTTP rate-limit tier policy: {reason:?}")]
-pub struct HttpRateLimitTierPolicyError {
-    reason: HttpRateLimitTierPolicyErrorReason,
-}
+include!("../generated/native/sdk_runtime_http.rs");
 
 impl HttpRateLimitTierPolicyError {
     const fn new(reason: HttpRateLimitTierPolicyErrorReason) -> Self {
@@ -87,20 +50,6 @@ impl HttpRateLimitTierPolicyError {
     pub const fn reason(self) -> HttpRateLimitTierPolicyErrorReason {
         self.reason
     }
-}
-
-/// Low-cardinality reason an IPv6 rate-limit source prefix was rejected.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HttpIpv6SourcePrefixErrorReason {
-    /// Prefixes outside /48 through /128 either over-group clients or are invalid.
-    OutsideSupportedRange,
-}
-
-/// Typed validation error for per-source IPv6 rate-limit grouping.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("invalid IPv6 rate-limit source prefix: {reason:?}")]
-pub struct HttpIpv6SourcePrefixError {
-    reason: HttpIpv6SourcePrefixErrorReason,
 }
 
 impl HttpIpv6SourcePrefixError {

@@ -1,0 +1,87 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_task_shutdown"
+  implementations: {
+    owner: "ShutdownController"
+    operations: {
+      name: "new"
+      result: "Self"
+    }
+    operations: {
+      name: "token"
+      receiver: "&self"
+      result: "ShutdownToken"
+    }
+    operations: {
+      name: "is_shutdown_requested"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "shutdown_reason"
+      receiver: "&self"
+      result: "Option<ShutdownReason>"
+    }
+    operations: {
+      name: "begin_shutdown"
+      receiver: "&self"
+      parameters: {
+        name: "reason"
+        rust_type: "ShutdownReason"
+      }
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "ShutdownToken"
+    operations: {
+      name: "is_shutdown_requested"
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "shutdown_reason"
+      receiver: "&self"
+      result: "Option<ShutdownReason>"
+    }
+  }
+  implementations: {
+    owner: "ShutdownTimeout"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, ShutdownError>"
+    }
+    operations: {
+      name: "as_duration"
+      receiver: "&self"
+      result: "Duration"
+    }
+  }
+  records: {
+    name: "ShutdownTimeout"
+    metadata: {
+      docs: "Validated graceful-shutdown deadline for draining background tasks."
+      docs: ""
+      docs: "The timeout must be explicit and non-zero so callers cannot accidentally"
+      docs: "request an immediate abort path when they intended a graceful drain."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Duration"}
+  }
+};

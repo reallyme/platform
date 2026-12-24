@@ -9,30 +9,7 @@ use thiserror::Error;
 
 const MAX_TIMEOUT: Duration = Duration::from_secs(86_400);
 
-/// Validated deadlines for HTTP connection lifetime and request progress.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HttpTransportTimeouts {
-    max_connection_age: Duration,
-    drain_grace: Duration,
-    idle: Duration,
-    write_stall: Duration,
-}
-
-/// Stable reason for rejecting an HTTP transport deadline.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HttpTransportTimeoutErrorReason {
-    /// A zero deadline would disable the corresponding guard.
-    ZeroDuration,
-    /// The deadline exceeds the operational upper bound.
-    AboveMaximum,
-}
-
-/// Typed HTTP transport timeout validation failure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("invalid HTTP transport timeout: {reason:?}")]
-pub struct HttpTransportTimeoutError {
-    reason: HttpTransportTimeoutErrorReason,
-}
+include!("../generated/native/sdk_config_transport_timeouts.rs");
 
 impl HttpTransportTimeoutError {
     /// Returns the stable validation reason without retaining configuration values.

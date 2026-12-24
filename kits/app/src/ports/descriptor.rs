@@ -3,15 +3,7 @@
 
 use super::AppPortName;
 
-/// Host-neutral app port descriptor.
-///
-/// Apps define which ports they require; app-kit defines the common descriptor
-/// shape used by native hosts, Worker hosts, and tests.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppPortDescriptor {
-    name: AppPortName,
-    required: bool,
-}
+include!("../generated/native/sdk_ports_descriptor.rs");
 
 impl AppPortDescriptor {
     /// Constructs a port descriptor.

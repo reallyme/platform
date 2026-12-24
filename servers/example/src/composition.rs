@@ -24,7 +24,7 @@ const PUBLIC_LISTENER_NAME: &str = "public";
 /// Keeping composition separate from execution makes the compiled app set
 /// reviewable and allows CI to validate the server graph without binding a
 /// network port.
-pub fn build_runtime(config_path: &Path) -> Result<ServerRuntime, ExampleServerError> {
+fn build_runtime(config_path: &Path) -> Result<ServerRuntime, ExampleServerError> {
     let config = ExampleServerConfig::load(config_path)?;
     let server_name = ServerName::new(SERVER_NAME)
         .map_err(|_| ExampleServerError::new(ExampleServerErrorReason::CompiledIdentityInvalid))?;
@@ -58,7 +58,7 @@ pub fn build_runtime(config_path: &Path) -> Result<ServerRuntime, ExampleServerE
 }
 
 /// Runs the example server until Ctrl-C or an operating-system shutdown signal.
-pub async fn run() -> Result<(), ExampleServerError> {
+pub(crate) async fn run() -> Result<(), ExampleServerError> {
     let config_path = config_path_from_args(env::args_os())?;
     build_runtime(config_path.as_path())?
         .run()

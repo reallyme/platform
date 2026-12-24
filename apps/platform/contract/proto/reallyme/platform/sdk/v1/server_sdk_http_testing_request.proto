@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_testing_request"
+  json_binding: NATIVE_JSON_BINDING_TEST_REQUEST
+  records: {
+    name: "TestRequest"
+    metadata: {docs: "A single HTTP exchange; sending returns typed transport failures."}
+    fields: {
+      name: "router"
+      rust_type: "Router"
+    }
+    fields: {
+      name: "request"
+      rust_type: "http::request::Builder"
+    }
+    fields: {
+      name: "body"
+      rust_type: "Option<SensitiveBody>"
+    }
+    fields: {
+      name: "maximum"
+      rust_type: "usize"
+    }
+    fields: {
+      name: "timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "error"
+      rust_type: "Option<TestHttpErrorReason>"
+    }
+  }
+};

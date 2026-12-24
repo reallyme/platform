@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_read_body"
+  enums: {
+    name: "BodyReadErrorReason"
+    metadata: {
+      docs: "A bounded failure reading a single data-only HTTP body."
+      derives: "Clone"
+      derives: "Copy"
+      derives: "Debug"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "thiserror::Error"
+    }
+    variants: {
+      name: "ByteLimit"
+      metadata: {
+        docs: "The aggregate length exceeds a route or listener byte budget."
+        error: "body byte limit exceeded"
+      }
+    }
+    variants: {
+      name: "FrameLimit"
+      metadata: {
+        docs: "More than 65,536 frames arrived, including empty frames."
+        error: "body frame limit exceeded"
+      }
+    }
+    variants: {
+      name: "Trailers"
+      metadata: {
+        docs: "The adapter cannot preserve trailer semantics when replaying bytes."
+        error: "unexpected body trailers"
+      }
+    }
+    variants: {
+      name: "Transport"
+      metadata: {
+        docs: "Transport failed before a complete message was available."
+        error: "body read failed"
+      }
+    }
+    variants: {
+      name: "Timeout"
+      metadata: {
+        docs: "The whole-body deadline expired."
+        error: "body read deadline exceeded"
+      }
+    }
+    variants: {
+      name: "Resources"
+      metadata: {
+        docs: "The bounded buffer or deadline could not be created."
+        error: "body read resources unavailable"
+      }
+    }
+  }
+};

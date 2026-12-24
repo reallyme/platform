@@ -5,14 +5,10 @@
 
 use redis::{Cmd, Pipeline, ToRedisArgs};
 
-/// A command constructed with an app-owned, compile-time command name.
-pub struct ValkeyCommand {
-    inner: Cmd,
-}
+include!("generated/native/sdk_command.rs");
 
 impl ValkeyCommand {
-    /// Appends an encoded argument without changing the selected command.
-    pub fn arg<T: ToRedisArgs>(&mut self, value: T) -> &mut Self {
+    fn arg_impl<T: ToRedisArgs>(&mut self, value: T) -> &mut Self {
         self.inner.arg(value);
         self
     }
@@ -20,11 +16,6 @@ impl ValkeyCommand {
     pub(crate) const fn as_driver_command(&self) -> &Cmd {
         &self.inner
     }
-}
-
-/// A pipeline containing only commands constructed through [`valkey_command`].
-pub struct ValkeyPipeline {
-    inner: Pipeline,
 }
 
 impl ValkeyPipeline {

@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "valkey/sdk_config"
+  enums: {
+    name: "ValkeyTransportSecurity"
+    metadata: {
+      docs: "Valkey transport security policy."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "RequireTls"
+      metadata: {docs: "Require certificate-validated TLS."}
+    }
+    variants: {
+      name: "AllowPlaintextForDevelopment"
+      metadata: {docs: "Permit plaintext only in explicitly selected development composition."}
+    }
+  }
+  enums: {
+    name: "ValkeyTlsTrust"
+    metadata: {
+      docs: "Certificate roots trusted by Valkey TLS connections."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "WebPkiRoots"
+      metadata: {docs: "Use the maintained public roots compiled into the Valkey client."}
+    }
+    variants: {
+      name: "CustomRootCertificate"
+      metadata: {docs: "Trust only certificates chaining to this private CA PEM file."}
+      fields: {rust_type: "PathBuf"}
+    }
+  }
+  records: {
+    name: "ValkeyConfig"
+    metadata: {docs: "Validated Valkey client configuration."}
+    fields: {
+      name: "host"
+      rust_type: "String"
+    }
+    fields: {
+      name: "port"
+      rust_type: "u16"
+    }
+    fields: {
+      name: "database"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "username"
+      rust_type: "Option<SecretString>"
+    }
+    fields: {
+      name: "password"
+      rust_type: "Option<SecretString>"
+    }
+    fields: {
+      name: "key_prefix"
+      rust_type: "String"
+    }
+    fields: {
+      name: "transport_security"
+      rust_type: "ValkeyTransportSecurity"
+    }
+    fields: {
+      name: "tls_trust"
+      rust_type: "ValkeyTlsTrust"
+    }
+    fields: {
+      name: "connection_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "response_timeout"
+      rust_type: "Duration"
+    }
+    fields: {
+      name: "retry_attempts"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "concurrency_limit"
+      rust_type: "u32"
+    }
+    fields: {
+      name: "pipeline_buffer_size"
+      rust_type: "u32"
+    }
+  }
+  implementations: {
+    owner: "ValkeyConfig"
+    operations: {
+      name: "new"
+      metadata: {docs: "Validates and constructs Valkey configuration."}
+      parameters: {
+        name: "input"
+        rust_type: "ValkeyConfigInput"
+      }
+      result: "ValkeyResult<Self>"
+    }
+    operations: {
+      name: "from_env_prefix"
+      metadata: {
+        docs: "Builds configuration from process environment variables using a prefix."
+        docs: ""
+        docs: "For `prefix = \"EXAMPLE_SEARCH\"`, this reads the required"
+        docs: "`EXAMPLE_SEARCH_VALKEY_HOST` and optional `VALKEY_PORT`,"
+        docs: "`VALKEY_DATABASE`, `VALKEY_USERNAME`, `VALKEY_PASSWORD`,"
+        docs: "`VALKEY_KEY_PREFIX`, `VALKEY_TLS_MODE`, and bounded connection-manager"
+        docs: "policy variables with the same prefix. TLS defaults to required and"
+        docs: "plaintext requires the exact `allow-plaintext-development` value."
+      }
+      parameters: {
+        name: "prefix"
+        rust_type: "&str"
+      }
+      result: "ValkeyResult<Self>"
+    }
+    operations: {
+      name: "host"
+      metadata: {docs: "Returns the server hostname or IP address."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "port"
+      metadata: {docs: "Returns the server TCP port."}
+      constant: true
+      receiver: "&self"
+      result: "u16"
+      copy_field: "port"
+    }
+    operations: {
+      name: "database"
+      metadata: {docs: "Returns the logical database number."}
+      constant: true
+      receiver: "&self"
+      result: "u32"
+      copy_field: "database"
+    }
+    operations: {
+      name: "username"
+      metadata: {docs: "Returns the optional ACL username."}
+      constant: true
+      receiver: "&self"
+      result: "Option<&SecretString>"
+    }
+    operations: {
+      name: "password"
+      metadata: {docs: "Returns the optional password or access token."}
+      constant: true
+      receiver: "&self"
+      result: "Option<&SecretString>"
+    }
+    operations: {
+      name: "key_prefix"
+      metadata: {docs: "Returns the key namespace prefix."}
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "transport_security"
+      metadata: {docs: "Returns the transport security policy."}
+      constant: true
+      receiver: "&self"
+      result: "ValkeyTransportSecurity"
+      copy_field: "transport_security"
+    }
+    operations: {
+      name: "tls_trust"
+      metadata: {docs: "Returns the certificate trust policy used for TLS connections."}
+      constant: true
+      receiver: "&self"
+      result: "&ValkeyTlsTrust"
+      borrow_field: "tls_trust"
+    }
+    operations: {
+      name: "connection_timeout"
+      metadata: {docs: "Returns the connection establishment deadline."}
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "connection_timeout"
+    }
+    operations: {
+      name: "response_timeout"
+      metadata: {docs: "Returns the command response deadline."}
+      constant: true
+      receiver: "&self"
+      result: "Duration"
+      copy_field: "response_timeout"
+    }
+    operations: {
+      name: "retry_attempts"
+      metadata: {docs: "Returns automatic reconnect attempts."}
+      constant: true
+      receiver: "&self"
+      result: "u32"
+      copy_field: "retry_attempts"
+    }
+    operations: {
+      name: "concurrency_limit"
+      metadata: {docs: "Returns the in-flight command ceiling."}
+      constant: true
+      receiver: "&self"
+      result: "u32"
+      copy_field: "concurrency_limit"
+    }
+    operations: {
+      name: "pipeline_buffer_size"
+      metadata: {docs: "Returns the outbound pipeline queue bound."}
+      constant: true
+      receiver: "&self"
+      result: "u32"
+      copy_field: "pipeline_buffer_size"
+    }
+  }
+};

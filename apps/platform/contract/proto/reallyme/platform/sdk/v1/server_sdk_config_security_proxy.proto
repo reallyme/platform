@@ -1,0 +1,203 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_security_proxy"
+  implementations: {
+    owner: "ExternalOriginPolicyConfig"
+    operations: {
+      name: "secure_defaults"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "trusted_forwarded_host"
+        rust_type: "bool"
+      }
+      parameters: {
+        name: "trusted_forwarded_proto"
+        rust_type: "bool"
+      }
+      parameters: {
+        name: "require_https_external_scheme"
+        rust_type: "bool"
+      }
+      parameters: {
+        name: "strict_forwarded_header_consistency"
+        rust_type: "bool"
+      }
+      parameters: {
+        name: "strip_raw_proxy_headers"
+        rust_type: "bool"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_header_family"
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "header_family"
+        rust_type: "TrustedProxyHeaderFamily"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "header_family"
+      constant: true
+      receiver: "self"
+      result: "TrustedProxyHeaderFamily"
+    }
+    operations: {
+      name: "trusted_forwarded_host"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "trusted_forwarded_proto"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "require_https_external_scheme"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "strict_forwarded_header_consistency"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+    operations: {
+      name: "strip_raw_proxy_headers"
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "TrustedProxyHeaders"
+    operations: {
+      name: "ignore_all"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "trust_configured_proxies"
+      parameters: {
+        name: "ranges"
+        rust_type: "Vec<TrustedProxyRange>"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "trusts_peer"
+      receiver: "&self"
+      parameters: {
+        name: "peer_ip"
+        rust_type: "Option<IpAddr>"
+      }
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "TrustedProxyRange"
+    operations: {
+      name: "parse"
+      parameters: {
+        name: "value"
+        rust_type: "&str"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "contains"
+      receiver: "self"
+      parameters: {
+        name: "peer_ip"
+        rust_type: "IpAddr"
+      }
+      result: "bool"
+    }
+  }
+  enums: {
+    name: "TrustedProxyHeaderFamily"
+    metadata: {
+      docs: "Header family that an ingress must overwrite before forwarding requests."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Forwarded"
+      metadata: {docs: "Standardized `Forwarded` header."}
+    }
+    variants: {
+      name: "XForwarded"
+      metadata: {docs: "`X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto`, and port."}
+    }
+  }
+  enums: {
+    name: "TrustedProxyHeaders"
+    metadata: {
+      docs: "Trusted proxy header handling policy."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "IgnoreAll"
+      metadata: {docs: "Strip forwarded/proxy identity headers before app handlers observe the request."}
+    }
+    variants: {
+      name: "TrustConfiguredProxies"
+      metadata: {
+        docs: "Trust forwarded/proxy identity headers only for configured peer ranges."
+        docs: ""
+        docs: "This should only be used when the server process is reachable solely"
+        docs: "through a trusted ingress that overwrites these headers."
+      }
+      fields: {rust_type: "Vec<TrustedProxyRange>"}
+    }
+  }
+  aliases: {
+    name: "TrustedProxyRequestMetadataConfig"
+    metadata: {docs: "Backward-compatible alias for trusted proxy metadata normalization posture."}
+    rust_type: "ExternalOriginPolicyConfig"
+  }
+  records: {
+    name: "TrustedProxyRange"
+    metadata: {
+      docs: "Validated trusted proxy IP address or CIDR range."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "network"
+      rust_type: "IpAddr"
+    }
+    fields: {
+      name: "prefix_len"
+      rust_type: "u8"
+    }
+  }
+};

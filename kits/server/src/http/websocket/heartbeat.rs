@@ -7,34 +7,7 @@ use super::error::{
     WebSocketConfigError, WebSocketHeartbeatConfigField, WebSocketValidationErrorReason,
 };
 
-/// Conservative default server heartbeat interval.
-pub const DEFAULT_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(30);
-/// Conservative default idle timeout.
-pub const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(90);
-/// Minimum heartbeat interval allowed by the platform.
-///
-/// Very small intervals can create avoidable timer churn and network noise
-/// across many concurrent WebSocket connections.
-pub const MINIMUM_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(1);
-/// Maximum heartbeat interval allowed by the platform.
-///
-/// This ceiling keeps dead peer detection from being accidentally configured
-/// so high that idle connections linger for operationally surprising periods.
-pub const MAXIMUM_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(300);
-/// Minimum idle timeout allowed by the platform.
-///
-/// Idle timeout must leave enough time for at least one heartbeat cycle and
-/// avoid immediate disconnect churn under ordinary scheduling jitter.
-pub const MINIMUM_IDLE_TIMEOUT: Duration = Duration::from_secs(5);
-/// Maximum idle timeout allowed by the platform.
-///
-/// This bounds how long inactive connections can consume runtime resources
-/// before the infrastructure layer closes them.
-pub const MAXIMUM_IDLE_TIMEOUT: Duration = Duration::from_secs(900);
-
-/// Validated ping heartbeat interval.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HeartbeatInterval(Duration);
+include!("../../generated/native/sdk_http_websocket_heartbeat.rs");
 
 impl HeartbeatInterval {
     /// Creates a validated heartbeat interval.
@@ -73,10 +46,6 @@ impl HeartbeatInterval {
     }
 }
 
-/// Validated idle timeout for a WebSocket connection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct IdleTimeout(Duration);
-
 impl IdleTimeout {
     /// Creates a validated idle timeout.
     pub fn new(value: Duration) -> Result<Self, WebSocketConfigError> {
@@ -112,13 +81,6 @@ impl IdleTimeout {
     fn safe_default() -> Self {
         Self(DEFAULT_IDLE_TIMEOUT)
     }
-}
-
-/// Validated heartbeat and idle-timeout configuration.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WebSocketHeartbeatConfig {
-    heartbeat_interval: HeartbeatInterval,
-    idle_timeout: IdleTimeout,
 }
 
 impl WebSocketHeartbeatConfig {

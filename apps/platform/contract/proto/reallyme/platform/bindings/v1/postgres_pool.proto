@@ -1,0 +1,111 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.bindings.v1;
+
+import "reallyme/platform/bindings/v1/bindings.proto";
+
+option (library) = {
+  kit: KIT_POSTGRES
+  modules {
+    source: "connector"
+    owners {
+      name: "PostgresPooledConnection"
+      parameters: "'a"
+      opaque {
+      }
+    }
+    owners {
+      name: "PostgresPool"
+      opaque {
+        derives: DERIVE_CLONE
+      }
+      methods {
+        name: "connect"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_STATIC
+        arguments {
+          name: "config"
+          rust_type: "&PostgresConfig"
+        }
+        result: "PostgresResult<Self>"
+      }
+      methods {
+        name: "get"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        result: "PostgresResult<PostgresPooledConnection<'_>>"
+      }
+      methods {
+        name: "health_check"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        result: "PostgresResult<()>"
+      }
+      methods {
+        name: "health_report"
+        qualifier: QUALIFIER_ASYNC
+        receiver: RECEIVER_SHARED
+        result: "PostgresResult<PostgresHealthReport>"
+      }
+    }
+  }
+  modules {
+    source: "transaction"
+    imports: "::tokio_postgres::Transaction"
+    functions {
+      name: "begin_transaction"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      parameters: "'connection"
+      parameters: "'pool"
+      arguments {
+        name: "connection"
+        rust_type: "&'connection mut PostgresPooledConnection<'pool>"
+      }
+      arguments {
+        name: "policy"
+        rust_type: "PostgresTransactionPolicy"
+      }
+      result: "PostgresResult<Transaction<'connection>>"
+    }
+    functions {
+      name: "begin_migration_transaction"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      parameters: "'connection"
+      parameters: "'pool"
+      arguments {
+        name: "connection"
+        rust_type: "&'connection mut PostgresPooledConnection<'pool>"
+      }
+      arguments {
+        name: "lock_id"
+        rust_type: "PostgresMigrationLockId"
+      }
+      result: "PostgresResult<Transaction<'connection>>"
+    }
+    functions {
+      name: "commit_transaction"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "transaction"
+        rust_type: "Transaction<'_>"
+      }
+      result: "PostgresResult<()>"
+    }
+    functions {
+      name: "rollback_transaction"
+      qualifier: QUALIFIER_ASYNC
+      receiver: RECEIVER_STATIC
+      arguments {
+        name: "transaction"
+        rust_type: "Transaction<'_>"
+      }
+      result: "PostgresResult<()>"
+    }
+  }
+};

@@ -8,13 +8,9 @@ use super::raw::RawCookieConfig;
 
 const MAX_COOKIE_DOMAIN_BYTES: usize = 255;
 
-/// Standard app cookie/session transport config.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AppCookieConfig {
-    secure: bool,
-    domain: Option<AppCookieDomain>,
-    same_site_policy: AppCookieSameSitePolicy,
-}
+include!("../../generated/documents/app_cookie_config.rs");
+
+include!("../../generated/native/sdk_config_document_cookies.rs");
 
 impl AppCookieConfig {
     /// Returns whether cookies must be emitted with the `Secure` attribute.
@@ -59,10 +55,6 @@ impl TryFrom<RawCookieConfig> for AppCookieConfig {
     }
 }
 
-/// Validated cookie domain attribute value.
-#[derive(Clone, PartialEq, Eq)]
-pub struct AppCookieDomain(String);
-
 impl AppCookieDomain {
     /// Constructs a validated cookie domain.
     pub fn new(value: impl Into<String>) -> Result<Self, AppConfigDocumentError> {
@@ -86,16 +78,7 @@ impl fmt::Debug for AppCookieDomain {
     }
 }
 
-/// Validated same-site cookie transport policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppCookieSameSitePolicy {
-    /// Restrict cookies to same-site requests only.
-    Strict,
-    /// Allow top-level cross-site navigations while blocking ambient use.
-    Lax,
-    /// Allow cross-site cookie transport. Requires `Secure`.
-    None,
-}
+include!("../../generated/native/app_cookie_same_site_policy.rs");
 
 impl AppCookieSameSitePolicy {
     fn parse(value: &str) -> Result<Self, AppConfigDocumentError> {

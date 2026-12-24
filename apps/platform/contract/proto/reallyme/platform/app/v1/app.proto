@@ -6,75 +6,124 @@ syntax = "proto3";
 package reallyme.platform.app.v1;
 
 // Lowercase enum literals preserve the public app-kit JSON spellings.
+// Stable app error category for public mapping layers.
 enum AppErrorCategory {
   APP_ERROR_CATEGORY_UNSPECIFIED = 0;
+  // Caller supplied invalid input.
   invalid_request = 1;
+  // Caller is not authenticated.
   unauthenticated = 2;
+  // Caller is authenticated but not authorized.
   permission_denied = 3;
+  // Requested resource was not found.
   not_found = 4;
+  // Request conflicts with current state.
   conflict = 5;
+  // Caller or system exceeded a bounded limit.
   resource_exhausted = 6;
+  // Downstream port or app component is unavailable.
   unavailable = 7;
+  // Operation exceeded a bounded deadline.
   deadline_exceeded = 8;
+  // Internal app failure. Public transports must not expose details.
   internal = 9;
 }
 
+// Retry guidance for app errors.
 enum AppErrorRetryDisposition {
   APP_ERROR_RETRY_DISPOSITION_UNSPECIFIED = 0;
+  // Retrying without a state/config/input change is not expected to help.
   not_retryable = 1;
+  // Retrying later may succeed.
   retryable = 2;
 }
 
 // App-owned protobuf reason catalogs supply code; this envelope carries safe classification.
+// Host-neutral app error contract descriptor.
+//
+// This descriptor intentionally contains no free-form messages or dynamic
+// context. Transport adapters map it to HTTP, gRPC, Connect RPC, or Worker
+// error responses without leaking internals.
 message AppErrorContract {
   string code = 1;
   AppErrorCategory category = 2;
   AppErrorRetryDisposition retry = 3;
 }
 
+// Host or transport adapter kind used by an app.
+//
+// This enum documents the supported adapter boundary without coupling app
+// core behavior to any concrete runtime. Each kind identifies a transport or
+// host boundary; applications declare only the adapters they implement.
 enum AppAdapterKind {
   APP_ADAPTER_KIND_UNSPECIFIED = 0;
+  // Host-neutral core behavior.
   core = 1;
+  // HTTP transport adapter.
   http = 2;
+  // gRPC transport adapter.
   grpc = 3;
+  // Connect RPC transport adapter.
   connect_rpc = 4;
+  // Native ReallyMe server-process host adapter.
   server = 5;
+  // Cloudflare Workers host adapter.
   worker = 6;
 }
 
+// App health contribution status.
 enum AppHealthStatus {
   APP_HEALTH_STATUS_UNSPECIFIED = 0;
+  // App is ready from its own perspective.
   ready = 1;
+  // App is alive but should not receive traffic.
   not_ready = 2;
+  // App health cannot be determined.
   unknown = 3;
 }
 
+// Host-neutral app health contribution.
 message AppHealthContribution {
   AppHealthStatus status = 1;
 }
 
+// App config source format.
 enum AppConfigFormat {
   APP_CONFIG_FORMAT_UNSPECIFIED = 0;
+  // JSON with comments.
   jsonc = 1;
+  // Environment variables.
   environment = 2;
+  // Host-provided structured config object.
   host_object = 3;
 }
 
 // This is safe source metadata, never the configuration document or secret values.
+// Safe descriptor for where app config came from.
+//
+// This type must never contain raw config bodies or secret values. It is only
+// for startup summaries and diagnostics such as `local.jsonc` or `env`.
 message AppConfigSource {
   AppConfigFormat format = 1;
   string name = 2;
 }
 
+// Static metadata describing a logical app.
 message AppMetadata {
   string name = 1;
   string version = 2;
 }
 
+// Required dependency on another logical app.
 message AppDependency {
   string app_name = 1 [json_name = "app_name"];
 }
 
+// Host-neutral app registration descriptor.
+//
+// This type describes what an app is and what other apps it requires. It does
+// not register routes, bind listeners, or start work; concrete hosts decide
+// how to adapt the descriptor into their runtime model.
 message AppRegistration {
   AppMetadata metadata = 1;
   repeated AppDependency dependencies = 2;
@@ -88,18 +137,27 @@ message AppCapability {
   string name = 1;
 }
 
+// Host-neutral descriptor for an app startup check.
 message AppStartupCheckDescriptor {
   string name = 1;
 }
 
+// Host-neutral descriptor for an app background task.
 message AppBackgroundTaskDescriptor {
   string name = 1;
 }
 
+// Host-neutral descriptor for an app cleanup hook.
 message AppCleanupHookDescriptor {
   string name = 1;
 }
 
+// Host-neutral descriptor for a ReallyMe app.
+//
+// This descriptor is the standard app-kit summary of what an app is and what
+// it exposes. It intentionally does not contain host runtime objects such as
+// Axum routers, tonic services, listener sockets, shutdown tokens, or task
+// handles.
 message AppDescriptor {
   AppMetadata metadata = 1;
   AppConfigSource config_source = 2 [json_name = "config_source"];

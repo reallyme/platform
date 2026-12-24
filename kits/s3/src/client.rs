@@ -19,12 +19,7 @@ const HEADER_X_AMZ_CONTENT_SHA256: &str = "x-amz-content-sha256";
 const HEADER_X_AMZ_DATE: &str = "x-amz-date";
 const HEADER_X_AMZ_SECURITY_TOKEN: &str = "x-amz-security-token";
 
-/// Minimal S3-compatible object storage client.
-#[derive(Clone)]
-pub struct S3StorageClient {
-    http_client: Client,
-    config: Arc<S3StorageConfig>,
-}
+include!("generated/native/sdk_client.rs");
 
 impl S3StorageClient {
     /// Constructs the reusable S3 storage client.
@@ -55,8 +50,7 @@ impl S3StorageClient {
         })
     }
 
-    /// Uploads a bounded object to S3-compatible storage with SigV4 request signing.
-    pub async fn put_object(&self, request: S3PutObjectRequest) -> Result<(), S3StorageError> {
+    async fn put_object_impl(&self, request: S3PutObjectRequest) -> Result<(), S3StorageError> {
         let inserted = self
             .put_object_if_absent(
                 request.object_key().as_str(),
@@ -72,8 +66,7 @@ impl S3StorageClient {
         Ok(())
     }
 
-    /// Loads one immutable object while enforcing a caller-selected response bound.
-    pub async fn get_object(
+    async fn get_object_impl(
         &self,
         relative_key: &str,
         maximum_bytes: usize,
@@ -120,11 +113,7 @@ impl S3StorageClient {
         Ok(Some(body))
     }
 
-    /// Deletes one immutable object idempotently after coordinator authorization.
-    ///
-    /// This transport does not decide whether deletion is allowed. The owning
-    /// application must issue and persist the garbage-collection claim first.
-    pub async fn delete_object(&self, relative_key: &str) -> Result<bool, S3StorageError> {
+    async fn delete_object_impl(&self, relative_key: &str) -> Result<bool, S3StorageError> {
         let object_key = self.config.scoped_object_key(relative_key)?;
         if !self.object_exists(&object_key).await? {
             return Ok(false);
@@ -174,8 +163,7 @@ impl S3StorageClient {
         Ok(true)
     }
 
-    /// Inserts one immutable object using a signed `If-None-Match: *` request.
-    pub async fn put_object_if_absent(
+    async fn put_object_if_absent_impl(
         &self,
         relative_key: &str,
         content_type: &str,

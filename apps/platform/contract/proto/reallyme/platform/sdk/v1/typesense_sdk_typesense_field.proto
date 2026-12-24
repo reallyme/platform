@@ -1,0 +1,220 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_field"
+  records: {
+    name: "SearchFieldName"
+    metadata: {
+      docs: "Validated field identifier for search query parameters."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+      derives: "Hash"
+      derives: "serde::Serialize"
+      derives: "serde::Deserialize"
+      validate_string: true
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "SearchFields"
+    metadata: {
+      docs: "Non-empty bounded list of search fields used for `query_by`."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "fields"
+      rust_type: "Vec<SearchFieldName>"
+    }
+    fields: {
+      name: "query_by_parameter"
+      rust_type: "String"
+    }
+  }
+  records: {
+    name: "SearchProjectionFields"
+    metadata: {
+      docs: "Non-empty list of document fields to include in or exclude from search hits."
+      docs: ""
+      docs: "Use the multi-search JSON body when the projection and other parameters"
+      docs: "together exceed Typesense's GET query limit."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "SearchQueryWeights"
+    metadata: {
+      docs: "Positive per-field weights aligned with a validated query field list."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "parameter"
+      rust_type: "String"
+    }
+  }
+  implementations: {
+    owner: "SearchFieldName"
+    operations: {
+      name: "parse"
+      metadata: {docs: "Parses a field name that is safe to use in search, filter, and sort clauses."}
+      parameters: {
+        name: "raw"
+        rust_type: "impl Into<String>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the validated field name."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+      borrow_field: "0"
+    }
+  }
+  implementations: {
+    owner: "SearchFields"
+    constants: {
+      name: "MAX_FIELDS"
+      rust_type: "usize"
+      metadata: {docs: "Maximum number of query fields supported by the kit."}
+      reference: "MAX_QUERY_FIELDS"
+    }
+    operations: {
+      name: "new"
+      metadata: {docs: "Creates a bounded non-empty list of query fields."}
+      parameters: {
+        name: "fields"
+        rust_type: "Vec<SearchFieldName>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "fields"
+      metadata: {
+        docs: "Returns the validated field list."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&[SearchFieldName]"
+      borrow_field: "fields"
+    }
+    operations: {
+      name: "to_query_by_parameter"
+      metadata: {
+        docs: "Returns the Typesense `query_by` parameter value."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "SearchProjectionFields"
+    constants: {
+      name: "MAX_FIELDS"
+      rust_type: "usize"
+      metadata: {docs: "Maximum number of fields in one include or exclude projection."}
+      number: 128
+    }
+    constants: {
+      name: "MAX_PARAMETER_BYTES"
+      rust_type: "usize"
+      metadata: {docs: "Maximum byte length of the comma-separated projection before URL encoding."}
+      number: 4096
+    }
+    operations: {
+      name: "new"
+      metadata: {docs: "Validates and encodes an ordered list of document field names."}
+      parameters: {
+        name: "fields"
+        rust_type: "&[SearchFieldName]"
+      }
+      result: "Result<Self, SearchProjectionErrorReason>"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the comma-separated Typesense projection parameter."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "SearchQueryWeights"
+    operations: {
+      name: "new"
+      metadata: {docs: "Creates weights in the same order as the query fields."}
+      parameters: {
+        name: "fields"
+        rust_type: "&SearchFields"
+      }
+      parameters: {
+        name: "weights"
+        rust_type: "Vec<NonZeroU8>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "as_str"
+      metadata: {docs: "Returns the validated Typesense query-weight parameter."}
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  enums: {
+    name: "SearchProjectionErrorReason"
+    metadata: {
+      docs: "Validation failure for a search response projection."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Error"
+      non_exhaustive: true
+    }
+    variants: {
+      name: "EmptyFields"
+      metadata: {
+        docs: "A projection must name at least one field."
+        error: "search projection is empty"
+      }
+    }
+    variants: {
+      name: "TooManyFields"
+      metadata: {
+        docs: "A projection exceeds the supported field count."
+        error: "search projection contains too many fields"
+      }
+    }
+    variants: {
+      name: "ParameterTooLong"
+      metadata: {
+        docs: "A projection exceeds the supported parameter length."
+        error: "search projection parameter is too long"
+      }
+    }
+  }
+};

@@ -1,0 +1,186 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_runtime_server_composition"
+  implementations: {
+    owner: "ServerRuntimeBuilder"
+    operations: {
+      name: "server_name"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ServerName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "deployment_region"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "DeploymentRegion"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "observability_config"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ObservabilityConfig"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "build_info"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "BuildInfo"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "readiness"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "Readiness"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "shutdown_timeout"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ShutdownTimeout"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "readiness_drain_delay"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ReadinessDrainDelay"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "cleanup_timeout"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ShutdownTimeout"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "fast_shutdown_timeout"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ShutdownTimeout"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "shutdown_policy"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ShutdownPolicy"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "startup_banner"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "StartupBanner"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "http_server"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "HttpServerSpec"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "app"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeApp"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "startup_check"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeStartupCheck"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "background_task"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeBackgroundTask"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "critical_task"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "RuntimeCriticalTask"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "phase_reporter"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "ServerRuntimePhaseReporter"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "build"
+      receiver: "self"
+      result: "Result<ServerRuntime, ServerRuntimeError>"
+    }
+  }
+  implementations: {
+    owner: "ServerRuntimeBuilder"
+    operations: {
+      name: "grpc_server"
+      receiver: "self"
+      parameters: {
+        name: "value"
+        rust_type: "GrpcServerSpec"
+      }
+      result: "Self"
+      server_feature: SERVER_FEATURE_TONIC_GRPC
+    }
+  }
+};

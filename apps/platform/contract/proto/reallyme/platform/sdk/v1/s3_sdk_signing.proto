@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "s3/sdk_signing"
+  constants: {
+    name: "EMPTY_SHA256_HEX"
+    rust_type: "&str"
+    metadata: {docs: "SHA-256 digest of an empty request body, required by SigV4 GET requests."}
+    text: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+  implementations: {
+    owner: "S3SignedMethod"
+    operations: {
+      name: "requires_if_none_match"
+      metadata: {
+        docs: "Returns whether the request must carry `If-None-Match: *`."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "S3SignedRequest<'_>"
+    operations: {
+      name: "object_url"
+      metadata: {
+        docs: "Returns the exact allowlisted object URL covered by the signature."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "&Url"
+      borrow_field: "object_url"
+    }
+    operations: {
+      name: "authorization"
+      metadata: {
+        docs: "Returns the SigV4 Authorization header value."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "amz_date"
+      metadata: {
+        docs: "Returns the `x-amz-date` header value."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "payload_hash"
+      metadata: {
+        docs: "Returns the `x-amz-content-sha256` header value."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&str"
+    }
+    operations: {
+      name: "method"
+      metadata: {
+        docs: "Returns the signed operation."
+        must_use: true
+      }
+      constant: true
+      receiver: "&self"
+      result: "S3SignedMethod"
+      copy_field: "method"
+    }
+    operations: {
+      name: "session_token"
+      metadata: {docs: "Returns the signed temporary credential token, if configured."}
+      receiver: "&self"
+      result: "Option<&str>"
+    }
+  }
+  functions: {
+    name: "sign_object_request"
+    metadata: {docs: "Signs one bounded immutable-object operation using AWS Signature Version 4."}
+    generics: "<'a>"
+    parameters: {
+      name: "config"
+      rust_type: "&'a S3StorageConfig"
+    }
+    parameters: {
+      name: "method"
+      rust_type: "S3SignedMethod"
+    }
+    parameters: {
+      name: "object_key"
+      rust_type: "&S3ObjectKey"
+    }
+    parameters: {
+      name: "body"
+      rust_type: "&[u8]"
+    }
+    parameters: {
+      name: "timestamp"
+      rust_type: "OffsetDateTime"
+    }
+    result: "Result<S3SignedRequest<'a>, S3StorageError>"
+  }
+};

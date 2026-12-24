@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_visibility_name"
+  implementations: {
+    owner: "HttpVisibilityClass"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "HttpRateLimitTierName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "HttpAuthPolicyName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "HttpListenerName"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  implementations: {
+    owner: "HttpListenerIdentity"
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "&self"
+      result: "&HttpListenerName"
+    }
+    operations: {
+      name: "visibility"
+      constant: true
+      receiver: "&self"
+      result: "&HttpListenerVisibility"
+    }
+    operations: {
+      name: "local_socket_addr"
+      constant: true
+      receiver: "&self"
+      result: "Option<std::net::SocketAddr>"
+    }
+  }
+  records: {
+    name: "HttpVisibilityClass"
+    metadata: {
+      docs: "Validated custom listener visibility class."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  records: {
+    name: "HttpAuthPolicyName"
+    metadata: {
+      docs: "Validated low-cardinality auth policy name."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+  enums: {
+    name: "HttpListenerVisibility"
+    metadata: {
+      docs: "Network visibility assigned to one concrete HTTP listener."
+      docs: ""
+      docs: "Listener visibility is intentionally runtime-owned and derived from server"
+      docs: "composition, not request headers. This lets the runtime reject private-only"
+      docs: "routes on public sockets before app logic runs."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Public"
+      metadata: {docs: "Public ingress listener, normally behind Cloudflare, Nginx, or a load balancer."}
+    }
+    variants: {
+      name: "Private"
+      metadata: {docs: "Private listener bound to loopback/VPC/LAN addresses for trusted internal callers."}
+    }
+    variants: {
+      name: "Internal"
+      metadata: {docs: "Internal-only listener for administrative or process-local traffic."}
+    }
+    variants: {
+      name: "Custom"
+      metadata: {docs: "Custom deployment-defined visibility class."}
+      fields: {rust_type: "HttpVisibilityClass"}
+    }
+  }
+  records: {
+    name: "HttpRateLimitTierName"
+    metadata: {
+      docs: "Validated low-cardinality rate-limit tier name."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+      derives: "Hash"
+    }
+    fields: {rust_type: "Arc<str>"}
+  }
+  records: {
+    name: "HttpListenerName"
+    metadata: {
+      docs: "Validated listener name used in route policy and operational diagnostics."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "Arc<str>"}
+  }
+  records: {
+    name: "HttpListenerIdentity"
+    metadata: {
+      docs: "Runtime-attached identity for the HTTP listener that accepted a request."
+      docs: ""
+      docs: "This value is inserted by server-kit middleware after the socket listener is"
+      docs: "selected. It is intentionally not derived from `Host`, `Forwarded`,"
+      docs: "`X-Forwarded-*`, or any other client-controlled header."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "name"
+      rust_type: "HttpListenerName"
+    }
+    fields: {
+      name: "visibility"
+      rust_type: "HttpListenerVisibility"
+    }
+    fields: {
+      name: "local_socket_addr"
+      rust_type: "Option<std::net::SocketAddr>"
+    }
+  }
+};

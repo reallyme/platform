@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_config_validate"
+  traits: {
+    name: "AppConfig"
+    metadata: {
+      docs: "Trait for typed app-owned configuration."
+      docs: ""
+      docs: "App configs should implement validation in the app crate because only the"
+      docs: "app knows which fields are production-critical. Validation consumes `self`"
+      docs: "so callers cannot accidentally continue with an unchecked mutable config"
+      docs: "object."
+    }
+    bounds: "Sized"
+    error_bounds: "std::error::Error + Send + Sync + 'static"
+    operations: {
+      name: "validate"
+      metadata: {docs: "Validates the app config and returns the immutable validated value."}
+      receiver: "self"
+      result: "Result<Self, Self::Error>"
+    }
+  }
+};

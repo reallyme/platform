@@ -8,20 +8,7 @@ use uuid::Uuid;
 use super::error::{GrpcMetadataError, GrpcMetadataErrorReason, GrpcMetadataField};
 use crate::transport::{IdentifierValueError, RequestId, TraceId};
 
-/// Standard gRPC metadata key used for request identifiers.
-pub const GRPC_REQUEST_ID_METADATA_KEY: &str = "x-request-id";
-/// Standard gRPC metadata key used for trace identifiers.
-pub const GRPC_TRACE_ID_METADATA_KEY: &str = "x-trace-id";
-
-/// Stable correlation IDs attached to a gRPC request.
-///
-/// The server kit generates these IDs at ingress. Caller-supplied metadata is
-/// never authoritative for server logs or downstream correlation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct GrpcCorrelationIds {
-    request_id: RequestId,
-    trace_id: TraceId,
-}
+include!("../generated/native/sdk_grpc_metadata.rs");
 
 impl GrpcCorrelationIds {
     /// Creates a typed correlation-ID bundle.

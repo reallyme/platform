@@ -30,23 +30,7 @@ const DEFAULT_LOCK_TIMEOUT_MILLIS: u64 = 2_000;
 const DEFAULT_IDLE_TRANSACTION_TIMEOUT_MILLIS: u64 = 10_000;
 const MAX_QUERY_TIMEOUT_MILLIS: u64 = 300_000;
 
-/// PostgreSQL transport-security policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PostgresTransportSecurity {
-    /// Require certificate-validated TLS. This is the production default.
-    RequireTls,
-    /// Permit plaintext only for explicitly configured local development.
-    AllowPlaintextForDevelopment,
-}
-
-/// Certificate roots trusted by PostgreSQL TLS connections.
-#[derive(Clone, PartialEq, Eq)]
-pub enum PostgresTlsTrust {
-    /// Use operating-system roots, or bundled public roots if none are usable.
-    NativeRoots,
-    /// Trust only certificates chaining to this private CA PEM file.
-    CustomRootCertificate(PathBuf),
-}
+include!("generated/native/sdk_config.rs");
 
 impl PostgresTlsTrust {
     pub(crate) fn custom_root_certificate(&self) -> Option<&Path> {
@@ -70,29 +54,7 @@ impl std::fmt::Debug for PostgresTlsTrust {
     }
 }
 
-/// Raw PostgreSQL configuration input.
-pub struct PostgresConfigInput {
-    /// PostgreSQL connection URI or keyword connection string.
-    pub connection_uri: SecretString,
-    /// Optional application name set on PostgreSQL connections.
-    pub application_name: Option<String>,
-    /// Maximum pooled connections.
-    pub max_pool_size: u32,
-    /// Minimum idle connections established before pool construction succeeds.
-    pub min_pool_size: u32,
-    /// Pool connection acquisition timeout.
-    pub connection_timeout_millis: u64,
-    /// Transport security policy.
-    pub transport_security: PostgresTransportSecurity,
-    /// Certificate roots used when TLS is required.
-    pub tls_trust: PostgresTlsTrust,
-    /// Per-statement server-side timeout.
-    pub statement_timeout_millis: u64,
-    /// Server-side lock acquisition timeout.
-    pub lock_timeout_millis: u64,
-    /// Server-side idle transaction timeout.
-    pub idle_transaction_timeout_millis: u64,
-}
+include!("generated/native/postgres_config_input.rs");
 
 impl Default for PostgresConfigInput {
     fn default() -> Self {
@@ -130,20 +92,6 @@ impl std::fmt::Debug for PostgresConfigInput {
             )
             .finish()
     }
-}
-
-/// Validated PostgreSQL configuration.
-pub struct PostgresConfig {
-    connection_uri: SecretString,
-    application_name: Option<String>,
-    max_pool_size: u32,
-    min_pool_size: u32,
-    connection_timeout: Duration,
-    transport_security: PostgresTransportSecurity,
-    tls_trust: PostgresTlsTrust,
-    statement_timeout_millis: u64,
-    lock_timeout_millis: u64,
-    idle_transaction_timeout_millis: u64,
 }
 
 impl PostgresConfig {

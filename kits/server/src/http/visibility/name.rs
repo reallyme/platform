@@ -12,9 +12,7 @@ static UNKNOWN_HTTP_LISTENER_NAME: LazyLock<HttpListenerName> =
 static DEFAULT_HTTP_LISTENER_NAME: LazyLock<HttpListenerName> =
     LazyLock::new(|| HttpListenerName(Arc::from("http")));
 
-/// Validated custom listener visibility class.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpVisibilityClass(String);
+include!("../../generated/native/sdk_http_visibility_name.rs");
 
 impl HttpVisibilityClass {
     /// Creates a custom visibility class.
@@ -30,10 +28,6 @@ impl HttpVisibilityClass {
         self.0.as_str()
     }
 }
-
-/// Validated low-cardinality rate-limit tier name.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct HttpRateLimitTierName(Arc<str>);
 
 impl HttpRateLimitTierName {
     /// Creates a validated rate-limit tier name.
@@ -54,10 +48,6 @@ impl HttpRateLimitTierName {
     }
 }
 
-/// Validated low-cardinality auth policy name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpAuthPolicyName(String);
-
 impl HttpAuthPolicyName {
     /// Creates a validated auth policy name.
     pub fn new(value: impl Into<String>) -> Result<Self, HttpRoutePolicyError> {
@@ -72,27 +62,6 @@ impl HttpAuthPolicyName {
         self.0.as_str()
     }
 }
-
-/// Network visibility assigned to one concrete HTTP listener.
-///
-/// Listener visibility is intentionally runtime-owned and derived from server
-/// composition, not request headers. This lets the runtime reject private-only
-/// routes on public sockets before app logic runs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum HttpListenerVisibility {
-    /// Public ingress listener, normally behind Cloudflare, Nginx, or a load balancer.
-    Public,
-    /// Private listener bound to loopback/VPC/LAN addresses for trusted internal callers.
-    Private,
-    /// Internal-only listener for administrative or process-local traffic.
-    Internal,
-    /// Custom deployment-defined visibility class.
-    Custom(HttpVisibilityClass),
-}
-
-/// Validated listener name used in route policy and operational diagnostics.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpListenerName(Arc<str>);
 
 impl HttpListenerName {
     /// Creates a validated listener name.
@@ -122,18 +91,6 @@ impl HttpListenerName {
     pub(crate) fn http_default() -> Self {
         DEFAULT_HTTP_LISTENER_NAME.clone()
     }
-}
-
-/// Runtime-attached identity for the HTTP listener that accepted a request.
-///
-/// This value is inserted by server-kit middleware after the socket listener is
-/// selected. It is intentionally not derived from `Host`, `Forwarded`,
-/// `X-Forwarded-*`, or any other client-controlled header.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HttpListenerIdentity {
-    name: HttpListenerName,
-    visibility: HttpListenerVisibility,
-    local_socket_addr: Option<std::net::SocketAddr>,
 }
 
 impl HttpListenerIdentity {

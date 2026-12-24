@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "typesense/sdk_typesense_import"
+  implementations: {
+    owner: "ImportAction"
+    operations: {
+      name: "as_str"
+      metadata: {
+        docs: "Returns the Typesense wire value."
+        must_use: true
+      }
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "ImportBatch<T>"
+    generics: "<T>"
+    constraints: "T: SearchDocument"
+    operations: {
+      name: "new"
+      metadata: {docs: "Creates a non-empty import batch."}
+      parameters: {
+        name: "documents"
+        rust_type: "Vec<T>"
+      }
+      result: "TypesenseResult<Self>"
+    }
+    operations: {
+      name: "documents"
+      metadata: {
+        docs: "Returns the documents in this batch."
+        must_use: true
+      }
+      receiver: "&self"
+      result: "&[T]"
+      borrow_field: "documents"
+    }
+  }
+  functions: {
+    name: "parse_import_response_jsonl"
+    metadata: {docs: "Parses the newline-delimited Typesense import response body."}
+    parameters: {
+      name: "body"
+      rust_type: "&str"
+    }
+    result: "TypesenseResult<ImportResult>"
+  }
+};

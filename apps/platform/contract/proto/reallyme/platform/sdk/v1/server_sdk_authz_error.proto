@@ -1,0 +1,107 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_authz_error"
+  implementations: {
+    owner: "AuthzError"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "kind"
+        rust_type: "AuthzErrorKind"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "invalid_permission"
+      constant: true
+      parameters: {
+        name: "reason"
+        rust_type: "PermissionValidationErrorReason"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "kind"
+      constant: true
+      receiver: "self"
+      result: "AuthzErrorKind"
+    }
+  }
+  enums: {
+    name: "PermissionValidationErrorReason"
+    metadata: {
+      docs: "Why a permission name is invalid."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Empty"
+      metadata: {docs: "The value was empty."}
+    }
+    variants: {
+      name: "TooLong"
+      metadata: {docs: "The value exceeded the supported maximum length."}
+    }
+    variants: {
+      name: "InvalidCharacters"
+      metadata: {docs: "The value contained unsupported characters."}
+    }
+  }
+  enums: {
+    name: "AuthzErrorKind"
+    metadata: {
+      docs: "Authorization infrastructure failure kinds."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "BackendUnavailable"
+      metadata: {docs: "The backend dependency required for authorization is unavailable."}
+    }
+    variants: {
+      name: "InvalidConfiguration"
+      metadata: {docs: "The authorization runtime is misconfigured."}
+    }
+    variants: {
+      name: "InvalidPermission"
+      metadata: {docs: "The permission name is invalid."}
+      fields: {rust_type: "PermissionValidationErrorReason"}
+    }
+    variants: {
+      name: "Internal"
+      metadata: {docs: "Internal infrastructure failure."}
+    }
+  }
+  records: {
+    name: "AuthzError"
+    metadata: {
+      docs: "Typed authorization infrastructure failures."
+      derives: "Debug"
+      derives: "Error"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      error: "authorization infrastructure failed"
+    }
+    fields: {
+      name: "kind"
+      rust_type: "AuthzErrorKind"
+    }
+  }
+};

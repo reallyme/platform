@@ -1,0 +1,350 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.native.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "reallyme/platform/http/v1/http.proto";
+
+// Native adapters own borrowed inputs, validated URLs and secret storage.
+// These records describe the public calls. They must never be logged.
+enum HttpsMethod {
+  HTTPS_METHOD_UNSPECIFIED = 0;
+  HTTPS_METHOD_POST = 1;
+  HTTPS_METHOD_PUT = 2;
+  HTTPS_METHOD_DELETE = 3;
+}
+
+message HttpsExchangeLimits {
+  uint64 maximum_request_bytes = 1;
+  uint64 maximum_response_bytes = 2;
+}
+
+message CapturedResponseHeader {
+  string name = 1;
+  uint64 maximum_bytes = 2;
+}
+
+message BoundedHttpsRequest {
+  HttpsMethod method = 1;
+  string target = 2 [debug_redact = true];
+  bytes body = 3 [debug_redact = true];
+  google.protobuf.Duration timeout = 4;
+  HttpsExchangeLimits limits = 5;
+  optional string content_type = 6;
+  optional string accept = 7;
+  optional CapturedResponseHeader captured_response_header = 8;
+}
+
+message BoundedHttpsResponse {
+  uint32 status_code = 1;
+  optional bytes content_type = 2 [debug_redact = true];
+  optional bytes captured_header = 3 [debug_redact = true];
+  bytes body = 4 [debug_redact = true];
+}
+
+enum S3SignedMethod {
+  S3_SIGNED_METHOD_UNSPECIFIED = 0;
+  S3_SIGNED_METHOD_GET = 1;
+  S3_SIGNED_METHOD_HEAD = 2;
+  S3_SIGNED_METHOD_PUT_IF_ABSENT = 3;
+  S3_SIGNED_METHOD_DELETE = 4;
+}
+
+message S3PutObjectRequest {
+  string object_key = 1 [debug_redact = true];
+  string content_type = 2;
+  bytes body = 3 [debug_redact = true];
+}
+
+message S3SignedRequest {
+  string object_url = 1 [debug_redact = true];
+  string authorization = 2 [debug_redact = true];
+  string amz_date = 3;
+  string payload_hash = 4 [debug_redact = true];
+  S3SignedMethod method = 5;
+  optional string session_token = 6 [debug_redact = true];
+}
+
+message JsonErrorResponse {
+  uint32 status = 1;
+  reallyme.platform.http.v1.HttpErrorEnvelope body = 2;
+}
+
+// Connector input models retain secret strings and native policy types. The
+// native constructors validate these options before opening any connection.
+message FdbConfigInput {
+  optional string fdb_cluster_file = 1 [debug_redact = true];
+  int32 fdb_api_version = 2;
+  uint64 health_check_timeout_millis = 3;
+}
+
+message PostgresTrustRoots {
+  oneof roots {
+    bool native_roots = 1;
+    string custom_root_certificate = 2 [debug_redact = true];
+  }
+}
+
+message PostgresConfigInput {
+  enum TransportSecurity {
+    TRANSPORT_SECURITY_UNSPECIFIED = 0;
+    TRANSPORT_SECURITY_REQUIRE_TLS = 1;
+    TRANSPORT_SECURITY_ALLOW_PLAINTEXT_FOR_DEVELOPMENT = 2;
+  }
+  string connection_uri = 1 [debug_redact = true];
+  optional string application_name = 2;
+  uint32 max_pool_size = 3;
+  uint32 min_pool_size = 4;
+  uint64 connection_timeout_millis = 5;
+  TransportSecurity transport_security = 6;
+  PostgresTrustRoots tls_trust = 7;
+  uint64 statement_timeout_millis = 8;
+  uint64 lock_timeout_millis = 9;
+  uint64 idle_transaction_timeout_millis = 10;
+}
+
+message ValkeyTrustRoots {
+  oneof roots {
+    bool web_pki_roots = 1;
+    string custom_root_certificate = 2 [debug_redact = true];
+  }
+}
+
+message ValkeyConfigInput {
+  enum TransportSecurity {
+    TRANSPORT_SECURITY_UNSPECIFIED = 0;
+    TRANSPORT_SECURITY_REQUIRE_TLS = 1;
+    TRANSPORT_SECURITY_ALLOW_PLAINTEXT_FOR_DEVELOPMENT = 2;
+  }
+  string host = 1 [debug_redact = true];
+  uint32 port = 2;
+  uint32 database = 3;
+  optional string username = 4 [debug_redact = true];
+  optional string password = 5 [debug_redact = true];
+  string key_prefix = 6;
+  TransportSecurity transport_security = 7;
+  ValkeyTrustRoots tls_trust = 8;
+  uint64 connection_timeout_millis = 9;
+  uint64 response_timeout_millis = 10;
+  uint32 retry_attempts = 11;
+  uint32 concurrency_limit = 12;
+  uint32 pipeline_buffer_size = 13;
+}
+
+message JetStreamPublisherConfigInput {
+  enum TlsPolicy {
+    TLS_POLICY_UNSPECIFIED = 0;
+    TLS_POLICY_DISABLED = 1;
+    TLS_POLICY_OPTIONAL = 2;
+    TLS_POLICY_REQUIRED = 3;
+  }
+  bool enabled = 1;
+  string nats_url = 2 [debug_redact = true];
+  string stream_name = 3;
+  string subject = 4;
+  google.protobuf.Duration publish_timeout = 5;
+  uint64 max_payload_bytes = 6;
+  TlsPolicy tls_policy = 7;
+}
+
+message JetStreamDeliveryStart {
+  oneof start {
+    bool all = 1;
+    bool last = 2;
+    bool new_messages = 3;
+    uint64 start_sequence = 4;
+    google.protobuf.Timestamp start_time = 5;
+    bool last_per_subject = 6;
+  }
+}
+
+message JetStreamConsumerConfigInput {
+  enum Replay {
+    REPLAY_UNSPECIFIED = 0;
+    REPLAY_INSTANT = 1;
+    REPLAY_ORIGINAL = 2;
+  }
+  bool enabled = 1;
+  string nats_url = 2 [debug_redact = true];
+  string stream_name = 3;
+  string consumer_name = 4;
+  string subject = 5;
+  google.protobuf.Duration operation_timeout = 6;
+  google.protobuf.Duration ack_timeout = 7;
+  int64 max_ack_pending = 8;
+  int64 max_deliver = 9;
+  JetStreamDeliveryStart deliver_policy = 10;
+  Replay replay_policy = 11;
+  google.protobuf.Duration inactive_threshold = 12;
+  uint64 num_replicas = 13;
+  JetStreamPublisherConfigInput.TlsPolicy tls_policy = 14;
+}
+
+// Host-neutral retry posture for app downstream ports.
+enum AppPortRetryPolicy {
+  APP_PORT_RETRY_POLICY_UNSPECIFIED = 0;
+  // Do not retry the operation.
+  APP_PORT_RETRY_POLICY_NO_RETRY = 1;
+  // Retry only when the operation is known to be idempotent.
+  APP_PORT_RETRY_POLICY_IDEMPOTENT_ONLY = 2;
+}
+
+// Canonical schema source for Connect/gRPC/HTTP adapter contracts.
+enum ConnectSchemaSource {
+  CONNECT_SCHEMA_SOURCE_UNSPECIFIED = 0;
+  // Buf-managed protobuf contracts are canonical.
+  CONNECT_SCHEMA_SOURCE_BUF_PROTOBUF = 1;
+}
+
+// Terminology boundary between protobuf and ReallyMe runtime architecture.
+enum ConnectServiceTerminologyPolicy {
+  CONNECT_SERVICE_TERMINOLOGY_POLICY_UNSPECIFIED = 0;
+  // A protobuf `service` is an app-owned RPC trait/surface, not a server process.
+  CONNECT_SERVICE_TERMINOLOGY_POLICY_PROTO_SERVICE_IS_APP_OWNED_RPC_SURFACE = 1;
+}
+
+// Required Rust code-generation workflow for Connect-enabled apps.
+enum ConnectCodeGenerationWorkflow {
+  CONNECT_CODE_GENERATION_WORKFLOW_UNSPECIFIED = 0;
+  // `buf generate` before Rust formatting and checks is the production workflow.
+  CONNECT_CODE_GENERATION_WORKFLOW_BUF_GENERATE_BEFORE_RUST_CHECKS = 1;
+}
+
+// Runtime integration posture for Connect adapters.
+enum ConnectRuntimeIntegrationPolicy {
+  CONNECT_RUNTIME_INTEGRATION_POLICY_UNSPECIFIED = 0;
+  // App adapters return Tower-native Connect routers/services.
+  CONNECT_RUNTIME_INTEGRATION_POLICY_TOWER_NATIVE_ROUTER = 1;
+}
+
+// Framework coupling posture for app-owned Connect handlers.
+enum ConnectFrameworkPolicy {
+  CONNECT_FRAMEWORK_POLICY_UNSPECIFIED = 0;
+  // Connect handlers should remain independent of Axum/Hyper listener ownership.
+  CONNECT_FRAMEWORK_POLICY_FRAMEWORK_AGNOSTIC_HANDLERS = 1;
+}
+
+// Default Connect protocol encoding.
+enum ConnectProtocolEncoding {
+  CONNECT_PROTOCOL_ENCODING_UNSPECIFIED = 0;
+  // Binary protobuf request/response bodies are the default.
+  CONNECT_PROTOCOL_ENCODING_PROTOBUF_BINARY = 1;
+}
+
+// Public RPC encoding posture for Connect-enabled apps.
+enum ConnectPublicEncodingPolicy {
+  CONNECT_PUBLIC_ENCODING_POLICY_UNSPECIFIED = 0;
+  // Public RPC clients should prefer binary protobuf over JSON encodings.
+  CONNECT_PUBLIC_ENCODING_POLICY_BINARY_PROTOBUF_FIRST = 1;
+}
+
+// JSON compatibility posture for Connect-enabled apps.
+enum ConnectJsonCompatibilityPolicy {
+  CONNECT_JSON_COMPATIBILITY_POLICY_UNSPECIFIED = 0;
+  // JSON is a reviewed compatibility/debug surface, not the default client path.
+  CONNECT_JSON_COMPATIBILITY_POLICY_COMPATIBILITY_ONLY_BY_EXCEPTION = 1;
+}
+
+// Public error mapping posture for Connect adapters.
+enum ConnectErrorMappingPolicy {
+  CONNECT_ERROR_MAPPING_POLICY_UNSPECIFIED = 0;
+  // App/internal errors must pass through typed public RPC error mapping.
+  CONNECT_ERROR_MAPPING_POLICY_TYPED_PUBLIC_CONTRACT_ONLY = 1;
+}
+
+// Request/response envelope posture for Connect adapters.
+enum ConnectRequestEnvelopePolicy {
+  CONNECT_REQUEST_ENVELOPE_POLICY_UNSPECIFIED = 0;
+  // Requests and responses should map directly to protobuf messages.
+  CONNECT_REQUEST_ENVELOPE_POLICY_PROTO_MESSAGES_ARE_CANONICAL = 1;
+}
+
+// Deadline/timeout metadata posture.
+enum ConnectDeadlineMetadataPolicy {
+  CONNECT_DEADLINE_METADATA_POLICY_UNSPECIFIED = 0;
+  // Caller deadlines are respected within host/server maximums.
+  CONNECT_DEADLINE_METADATA_POLICY_RESPECT_CALLER_DEADLINE_WITHIN_HOST_MAXIMUM = 1;
+}
+
+// Authentication metadata posture.
+enum ConnectAuthMetadataPolicy {
+  CONNECT_AUTH_METADATA_POLICY_UNSPECIFIED = 0;
+  // Auth metadata is extracted by adapters and must never be logged.
+  CONNECT_AUTH_METADATA_POLICY_EXTRACT_AND_REDACT = 1;
+}
+
+// Idempotency metadata posture.
+enum ConnectIdempotencyMetadataPolicy {
+  CONNECT_IDEMPOTENCY_METADATA_POLICY_UNSPECIFIED = 0;
+  // Mutating RPCs may define reviewed idempotency metadata.
+  CONNECT_IDEMPOTENCY_METADATA_POLICY_REVIEWED_PER_METHOD = 1;
+}
+
+// API versioning posture for Connect services.
+enum ConnectVersioningPolicy {
+  CONNECT_VERSIONING_POLICY_UNSPECIFIED = 0;
+  // Versioning is encoded in protobuf package names, e.g. `reallyme.api.v1`.
+  CONNECT_VERSIONING_POLICY_VERSIONED_PROTO_PACKAGES = 1;
+}
+
+// Connect-Web compatibility posture.
+enum ConnectWebCompatibilityPolicy {
+  CONNECT_WEB_COMPATIBILITY_POLICY_UNSPECIFIED = 0;
+  // Connect-Web compatibility is allowed when it preserves the same protobuf contract.
+  CONNECT_WEB_COMPATIBILITY_POLICY_SAME_PROTO_CONTRACT = 1;
+}
+
+// Standard posture for HTTP DTOs derived from app contracts.
+enum AppHttpDtoConvention {
+  APP_HTTP_DTO_CONVENTION_UNSPECIFIED = 0;
+  // HTTP DTOs are compatibility/adaptation DTOs mapped from canonical
+  // proto-shaped requests/responses.
+  APP_HTTP_DTO_CONVENTION_COMPATIBILITY_ADAPTER = 1;
+}
+
+// Host-neutral descriptor for an app-owned HTTP compatibility route.
+//
+// API gateway and app adapters can use this descriptor to document which HTTP
+// paths expose a contract capability without treating HTTP/JSON as the
+// canonical internal model.
+message AppHttpRouteContract {
+  string route_template = 1;
+  AppHttpDtoConvention convention = 2;
+}
+
+// Host-neutral descriptor for an app-owned contract crate.
+//
+// App contracts are the stable boundary for DTOs, generated protobuf/Connect
+// types, route traits, and downstream-port traits. The descriptor is metadata
+// only; app-kit does not generate code, bind listeners, or implement RPCs.
+message AppContractDescriptor {
+  string name = 1;
+  string proto_package = 2;
+  repeated AppContractService services = 3;
+}
+
+// Static descriptor for one protobuf/Connect service declared by an app.
+message AppContractService {
+  string service_name = 1;
+}
+
+// Validated same-site cookie transport policy.
+enum AppCookieSameSitePolicy {
+  APP_COOKIE_SAME_SITE_POLICY_UNSPECIFIED = 0;
+  // Restrict cookies to same-site requests only.
+  APP_COOKIE_SAME_SITE_POLICY_STRICT = 1;
+  // Allow top-level cross-site navigations while blocking ambient use.
+  APP_COOKIE_SAME_SITE_POLICY_LAX = 2;
+  // Allow cross-site cookie transport. Requires `Secure`.
+  APP_COOKIE_SAME_SITE_POLICY_NONE = 3;
+}
+
+// Only the name is stable across metric backends. Runtime values and labels
+// are intentionally outside the descriptor.
+message AppMetricDescriptor {
+  string name = 1;
+}

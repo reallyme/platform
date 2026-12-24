@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_http_layers_body_limit"
+  functions: {
+    name: "body_limit_layer"
+    parameters: {
+      name: "config"
+      rust_type: "&HttpServerConfig"
+    }
+    result: "RequestBodyLimitLayer"
+  }
+  functions: {
+    name: "default_body_limit"
+    parameters: {
+      name: "config"
+      rust_type: "&HttpServerConfig"
+    }
+    result: "DefaultBodyLimit"
+  }
+};

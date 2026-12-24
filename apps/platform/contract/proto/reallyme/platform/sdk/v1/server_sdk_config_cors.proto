@@ -1,0 +1,144 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_cors"
+  implementations: {
+    owner: "CorsConfig"
+    operations: {
+      name: "no_cors"
+      result: "Self"
+    }
+    operations: {
+      name: "allow_exact_origin"
+      parameters: {
+        name: "origin"
+        rust_type: "&str"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "allow_exact_origins"
+      parameters: {
+        name: "origins"
+        rust_type: "Vec<String>"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "allow_any_for_development_only"
+      parameters: {
+        name: "service_environment"
+        rust_type: "ServiceEnvironment"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "is_disabled"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "exact_origins"
+      constant: true
+      receiver: "&self"
+      result: "Option<&ExactCorsOrigins>"
+    }
+    operations: {
+      name: "allows_any_origin"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+  }
+  implementations: {
+    owner: "ExactCorsOrigins"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "origins"
+        rust_type: "Vec<ExactCorsOrigin>"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_slice"
+      receiver: "&self"
+      result: "&[ExactCorsOrigin]"
+    }
+  }
+  implementations: {
+    owner: "ExactCorsOrigin"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "origin"
+        rust_type: "&str"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_header_value"
+      receiver: "&self"
+      result: "&HeaderValue"
+    }
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "CorsConfig"
+    metadata: {
+      docs: "Shared CORS policy configuration."
+      docs: ""
+      docs: "This type only models generic transport policy. Service-specific route or"
+      docs: "product authorization policy must not be encoded here."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "CorsPolicy"}
+  }
+  records: {
+    name: "ExactCorsOrigins"
+    metadata: {
+      docs: "Validated collection of exact CORS origins."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "origins"
+      rust_type: "Vec<ExactCorsOrigin>"
+    }
+  }
+  records: {
+    name: "ExactCorsOrigin"
+    metadata: {
+      docs: "Validated exact CORS origin."
+      docs: ""
+      docs: "The value is not a secret, but `Debug` remains conservative so startup and"
+      docs: "config-derived logs do not blindly echo arbitrary configuration values."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "raw"
+      rust_type: "String"
+    }
+    fields: {
+      name: "header_value"
+      rust_type: "HeaderValue"
+    }
+  }
+};

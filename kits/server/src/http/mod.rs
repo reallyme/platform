@@ -1,40 +1,6 @@
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! HTTP transport primitives and middleware helpers.
-//!
-//! This module intentionally focuses on reusable transport-layer concerns. The
-//! validated runtime configuration types themselves live in `crate::config`,
-//! and are re-exported here only for HTTP-focused consumers that prefer a
-//! transport-centric import path.
-//!
-//! # Examples
-//!
-//! ```rust
-//! use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
-//! use std::time::Duration;
-//!
-//! use axum::Router;
-//! use reallyme_server_kit::config::{
-//!     BindAddress, BodyLimitConfig, CorsConfig, HttpServerConfig, RequestBodyLimitBytes,
-//!     RequestTimeout, TimeoutConfig,
-//! };
-//! use reallyme_server_kit::http::{
-//!     apply_standard_router_layers, timeout_layer,
-//! };
-//!
-//! let bind_address =
-//!     BindAddress::new(SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 8080)))?;
-//! let timeout = TimeoutConfig::new(RequestTimeout::new(Duration::from_secs(2))?);
-//! let body_limit = BodyLimitConfig::new(RequestBodyLimitBytes::new(1024 * 1024)?);
-//! let config = HttpServerConfig::new(bind_address, CorsConfig::no_cors(), timeout, body_limit);
-//!
-//! let _router: Router<()> = apply_standard_router_layers(Router::new(), &config);
-//!
-//! let _timeout = timeout_layer(&config);
-//! # Ok::<(), reallyme_server_kit::config::ConfigError>(())
-//! ```
-
 #[cfg(any(feature = "webhook", feature = "mtls-http2-client"))]
 pub(crate) mod client_tls;
 #[cfg(feature = "mtls-http2-client")]
@@ -61,12 +27,6 @@ mod visibility;
 #[cfg(feature = "websocket")]
 mod websocket;
 
-pub use crate::config::ExactCorsOrigins;
-pub use crate::config::{
-    HostAuthority, HostAuthorityPolicy, HttpHeaderBytesLimit, HttpHeaderCountLimit,
-    HttpHeaderLimitConfig, HttpSecurityConfig, OperationalRouteAccess, SecurityHeadersConfig,
-    TrustedProxyHeaderFamily, TrustedProxyHeaders, TrustedProxyRange,
-};
 pub use crate::transport::{RequestId, TraceId};
 pub use cors::{PreflightCorsLayer, app_cors_layer, cors_layer};
 pub use error::{ErrorCode, PublicHttpError, ToHttpErrorResponse};
@@ -98,8 +58,11 @@ pub use routes::{
     operational_routes, readyz_route, version_route,
 };
 pub use settings::{
-    BodyLimitConfig, CorsConfig, ExactCorsOrigin, HttpServerConfig, RequestBodyLimitBytes,
-    RequestTimeout, TimeoutConfig,
+    BodyLimitConfig, CorsConfig, ExactCorsOrigin, ExactCorsOrigins, HostAuthority,
+    HostAuthorityPolicy, HttpHeaderBytesLimit, HttpHeaderCountLimit, HttpHeaderLimitConfig,
+    HttpSecurityConfig, HttpServerConfig, OperationalRouteAccess, RequestBodyLimitBytes,
+    RequestTimeout, SecurityHeadersConfig, TimeoutConfig, TrustedProxyHeaderFamily,
+    TrustedProxyHeaders, TrustedProxyRange,
 };
 #[cfg(feature = "testing")]
 pub use testing::{TestHttpErrorReason, TestRequest, TestResponse, TestServer};

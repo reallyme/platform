@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use foundationdb::{RangeOption, Transaction, future::FdbValues, options::TransactionOption};
-use serde::Deserialize;
 
 use super::{AttemptResult, ReservationErrorReason, ReservationIntent};
 use crate::FoundationDbTenantName;
@@ -12,19 +11,9 @@ use crate::fdb::tenant::{
     metadata::{RECONCILE_METADATA_SCAN_LIMIT, reconciliation_metadata},
 };
 
-#[derive(Deserialize)]
-struct TenantMapEntry {
-    id: i64,
-    lock_state: TenantLockState,
-}
+include!("../../generated/documents/tenant_map_entry.rs");
 
-#[derive(Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-enum TenantLockState {
-    Unlocked,
-    ReadOnly,
-    Locked,
-}
+include!("../../generated/documents/tenant_lock_state.rs");
 
 pub(super) async fn mapping_matches(
     transaction: &Transaction,
@@ -62,7 +51,7 @@ async fn read_mapping(
     let Some(value) = transaction.get(&key, false).await? else {
         return Ok(None);
     };
-    let entry: TenantMapEntry = serde_json::from_slice(value.as_ref())
+    let entry = TenantMapEntry::decode(value.as_ref())
         .map_err(|_| ReservationErrorReason::InvalidRecord)?;
     if entry.id < 0 {
         return Err(ReservationErrorReason::InvalidRecord.into());

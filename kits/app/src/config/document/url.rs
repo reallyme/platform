@@ -10,9 +10,7 @@ use super::service_endpoint::AppServiceEndpointUrl;
 
 const MAX_APP_URL_BYTES: usize = 2_048;
 
-/// Validated app base URL or origin.
-#[derive(Clone, PartialEq, Eq)]
-pub struct AppBaseUrl(String);
+include!("../../generated/native/sdk_config_document_url.rs");
 
 impl AppBaseUrl {
     /// Constructs a validated app base URL.
@@ -34,10 +32,6 @@ impl fmt::Debug for AppBaseUrl {
             .finish()
     }
 }
-
-/// Validated downstream base URL.
-#[derive(Clone, PartialEq, Eq)]
-pub struct AppDownstreamBaseUrl(String);
 
 impl AppDownstreamBaseUrl {
     /// Constructs a validated downstream base URL.

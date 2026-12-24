@@ -11,21 +11,7 @@ use super::WebSocketConnectionRuntime;
 
 const MAX_MESSAGE_HANDLER_TIMEOUT: Duration = Duration::from_secs(300);
 
-/// Typed reason a WebSocket handler execution deadline is invalid.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WebSocketHandlerTimeoutErrorReason {
-    /// A zero duration cannot bound handler execution.
-    Zero,
-    /// A long handler deadline defeats the connection lifetime bound.
-    ExceedsMaximum,
-}
-
-/// Validation error for a WebSocket handler execution deadline.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("invalid websocket handler timeout: {reason:?}")]
-pub struct WebSocketHandlerTimeoutError {
-    reason: WebSocketHandlerTimeoutErrorReason,
-}
+include!("../../../generated/native/sdk_http_websocket_connection_handler_timeout.rs");
 
 impl WebSocketHandlerTimeoutError {
     /// Returns the finite validation reason.

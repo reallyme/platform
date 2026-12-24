@@ -9,6 +9,8 @@ use tokio::{sync::OwnedSemaphorePermit, time::Instant};
 use crate::streaming::StreamBudget;
 use crate::task::ShutdownToken;
 
+include!("../../generated/native/sdk_http_layers_stream_reservation.rs");
+
 /// Request extension installed by the concurrency layer on POSTs whose
 /// response transport is selected by the application. Streaming Connect
 /// already has a reservation before dispatch.
@@ -18,17 +20,6 @@ use crate::task::ShutdownToken;
 /// or releases it automatically for a non-streaming reply.
 #[derive(Clone)]
 pub struct HttpStreamAdmission(Weak<Reservation>);
-
-/// Reasons a handler cannot proceed with a streamed response.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
-pub enum HttpStreamAdmissionErrorReason {
-    /// All listener stream slots are occupied.
-    #[error("stream capacity exhausted")]
-    Busy,
-    /// The request has finished or was cancelled.
-    #[error("stream admission closed")]
-    Closed,
-}
 
 struct Reservation {
     budget: StreamBudget,

@@ -7,33 +7,7 @@ use super::error::{
     ConfigError, ConfigValidationErrorReason, ObservabilityConfigField, TimeoutConfigField,
 };
 
-/// Minimum metrics idle timeout to avoid excessive metric series churn.
-pub const MINIMUM_METRICS_IDLE_TIMEOUT: Duration = Duration::from_secs(10);
-
-/// Validated per-request timeout.
-///
-/// Requires a non-zero duration. Hosts must choose an appropriate upper bound
-/// for each service or endpoint; this type imposes no shared maximum because
-/// acceptable deadlines depend on the workload.
-///
-/// # Examples
-///
-/// ```rust
-/// use std::time::Duration;
-///
-/// use reallyme_server_kit::config::{RequestTimeout, TimeoutConfig};
-///
-/// let request_timeout = RequestTimeout::new(Duration::from_secs(2))?;
-/// let timeout_config = TimeoutConfig::new(request_timeout);
-///
-/// assert_eq!(
-///     timeout_config.request_timeout().as_duration(),
-///     Duration::from_secs(2)
-/// );
-/// # Ok::<(), reallyme_server_kit::config::ConfigError>(())
-/// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RequestTimeout(Duration);
+include!("../generated/native/sdk_config_timing.rs");
 
 impl RequestTimeout {
     /// Constructs a validated request timeout.
@@ -54,10 +28,6 @@ impl RequestTimeout {
     }
 }
 
-/// Validated metrics idle timeout.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MetricsIdleTimeout(Duration);
-
 impl MetricsIdleTimeout {
     /// Constructs a validated metrics idle timeout.
     pub fn new(value: Duration) -> Result<Self, ConfigError> {
@@ -75,12 +45,6 @@ impl MetricsIdleTimeout {
     pub fn as_duration(self) -> Duration {
         self.0
     }
-}
-
-/// Shared timeout configuration used by runtime middleware.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TimeoutConfig {
-    request_timeout: RequestTimeout,
 }
 
 impl TimeoutConfig {

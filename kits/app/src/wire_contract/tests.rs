@@ -172,3 +172,30 @@ fn domain_enum_mappings_retain_the_generated_spellings() {
         );
     }
 }
+
+fn check_string_projection<T: serde::de::DeserializeOwned + serde::Serialize>(json: &str) {
+    let value = serde_json::from_str::<T>(json).expect("valid string fixture");
+    assert_eq!(
+        serde_json::to_string(&value).expect("string encoding"),
+        json
+    );
+    for invalid in [r#""""#, r#""invalid value""#, "null", "42", "{}", "[]"] {
+        assert!(serde_json::from_str::<T>(invalid).is_err());
+    }
+    let oversized = serde_json::to_string(&"a".repeat(4096)).expect("oversized fixture");
+    assert!(serde_json::from_str::<T>(&oversized).is_err());
+}
+
+#[test]
+fn projected_strings_preserve_scalar_json_and_validate_on_decode() {
+    check_string_projection::<crate::AppPortName>(r#""storage""#);
+    check_string_projection::<crate::AppMetricName>(r#""request_count""#);
+    check_string_projection::<crate::AppContractName>(r#""example-contract""#);
+    check_string_projection::<AppErrorCode>(r#""request.invalid""#);
+    check_string_projection::<AppName>(r#""example""#);
+    check_string_projection::<AppVersion>(r#""1.2.3""#);
+    check_string_projection::<AppLifecycleName>(r#""startup""#);
+    check_string_projection::<AppMetricNamespace>(r#""example_api""#);
+    check_string_projection::<AppCapabilityName>(r#""connect_rpc""#);
+    check_string_projection::<AppPermissionName>(r#""example.read""#);
+}

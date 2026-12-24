@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_config_network"
+  implementations: {
+    owner: "NetworkPort"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "u16"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_u16"
+      receiver: "self"
+      result: "u16"
+    }
+  }
+  implementations: {
+    owner: "BindAddress"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "SocketAddr"
+      }
+      result: "Result<Self, ConfigError>"
+    }
+    operations: {
+      name: "as_socket_addr"
+      receiver: "self"
+      result: "SocketAddr"
+    }
+    operations: {
+      name: "ip_addr"
+      receiver: "self"
+      result: "IpAddr"
+    }
+    operations: {
+      name: "port"
+      receiver: "self"
+      result: "NetworkPort"
+    }
+  }
+  records: {
+    name: "NetworkPort"
+    metadata: {
+      docs: "Validated network port."
+      docs: ""
+      docs: "# Examples"
+      docs: ""
+      docs: "```rust"
+      docs: "use reallyme_server_kit::config::NetworkPort;"
+      docs: ""
+      docs: "let port = NetworkPort::new(8443)?;"
+      docs: ""
+      docs: "assert_eq!(port.as_u16(), 8443);"
+      docs: "# Ok::<(), reallyme_server_kit::config::ConfigError>(())"
+      docs: "```"
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "u16"}
+  }
+  records: {
+    name: "BindAddress"
+    metadata: {
+      docs: "Validated network bind address."
+      docs: ""
+      docs: "# Examples"
+      docs: ""
+      docs: "```rust"
+      docs: "use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4};"
+      docs: ""
+      docs: "use reallyme_server_kit::config::BindAddress;"
+      docs: ""
+      docs: "let bind_address ="
+      docs: "    BindAddress::new(SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 8080)))?;"
+      docs: ""
+      docs: "assert_eq!(bind_address.port().as_u16(), 8080);"
+      docs: "assert_eq!(bind_address.ip_addr(), IpAddr::V4(Ipv4Addr::LOCALHOST));"
+      docs: "# Ok::<(), reallyme_server_kit::config::ConfigError>(())"
+      docs: "```"
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "Hash"
+    }
+    fields: {rust_type: "SocketAddr"}
+  }
+};

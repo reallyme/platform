@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_lifecycle_descriptor"
+  implementations: {
+    owner: "AppStartupCheckDescriptor"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "name"
+        rust_type: "AppLifecycleName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "&self"
+      result: "&AppLifecycleName"
+    }
+  }
+  implementations: {
+    owner: "AppBackgroundTaskDescriptor"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "name"
+        rust_type: "AppLifecycleName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "&self"
+      result: "&AppLifecycleName"
+    }
+  }
+  implementations: {
+    owner: "AppCleanupHookDescriptor"
+    operations: {
+      name: "new"
+      constant: true
+      parameters: {
+        name: "name"
+        rust_type: "AppLifecycleName"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "name"
+      constant: true
+      receiver: "&self"
+      result: "&AppLifecycleName"
+    }
+  }
+};

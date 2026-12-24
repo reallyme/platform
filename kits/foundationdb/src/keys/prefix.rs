@@ -5,11 +5,7 @@
 
 use crate::keys::{error::KeyLabelError, validation::validate_static_key_label};
 
-/// A stable key prefix owned by a namespace.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct KeyPrefix {
-    value: &'static str,
-}
+include!("../generated/native/sdk_keys_prefix.rs");
 
 impl KeyPrefix {
     /// Creates a prefix from a compile-time allowlisted value.

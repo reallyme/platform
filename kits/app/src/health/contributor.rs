@@ -7,12 +7,4 @@ use std::pin::Pin;
 use super::AppHealthContribution;
 use crate::lifecycle::AppLifecycleError;
 
-/// Future returned by an app health contributor.
-pub type AppHealthFuture<'a> =
-    Pin<Box<dyn Future<Output = Result<AppHealthContribution, AppLifecycleError>> + Send + 'a>>;
-
-/// Host-neutral app health contributor.
-pub trait AppHealthContributor: Send + Sync {
-    /// Returns this app's health contribution.
-    fn app_health(&self) -> AppHealthFuture<'_>;
-}
+include!("../generated/native/sdk_health_contributor.rs");

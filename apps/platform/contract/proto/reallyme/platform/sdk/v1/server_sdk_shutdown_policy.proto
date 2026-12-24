@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_shutdown_policy"
+  records: {
+    name: "ShutdownPolicy"
+    metadata: {
+      docs: "Policy mapping operating-system shutdown reasons to runtime shutdown modes."
+      docs: ""
+      docs: "The default policy preserves ReallyMe's current behavior: `SIGTERM`,"
+      docs: "`CTRL+C`, and unknown shutdown reasons all use graceful shutdown. Server"
+      docs: "config may explicitly choose fast behavior for local/development Ctrl-C"
+      docs: "flows without changing the platform default."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {
+      name: "sigterm"
+      rust_type: "ShutdownMode"
+    }
+    fields: {
+      name: "ctrl_c"
+      rust_type: "ShutdownMode"
+    }
+    fields: {
+      name: "unknown"
+      rust_type: "ShutdownMode"
+    }
+  }
+  implementations: {
+    owner: "ShutdownMode"
+    operations: {
+      name: "as_str"
+      constant: true
+      receiver: "self"
+      result: "&'static str"
+    }
+  }
+  implementations: {
+    owner: "ShutdownPolicy"
+    operations: {
+      name: "graceful"
+      constant: true
+      result: "Self"
+    }
+    operations: {
+      name: "with_ctrl_c_mode"
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "mode"
+        rust_type: "ShutdownMode"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "with_sigterm_mode"
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "mode"
+        rust_type: "ShutdownMode"
+      }
+      result: "Self"
+    }
+    operations: {
+      name: "mode_for"
+      constant: true
+      receiver: "self"
+      parameters: {
+        name: "reason"
+        rust_type: "ShutdownReason"
+      }
+      result: "ShutdownMode"
+    }
+  }
+  enums: {
+    name: "ShutdownMode"
+    metadata: {
+      docs: "Shutdown mode selected after a termination signal is observed."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    variants: {
+      name: "Graceful"
+      metadata: {
+        docs: "Graceful shutdown drains listeners, tasks, and cleanup hooks with the"
+        docs: "normal configured budgets."
+      }
+    }
+    variants: {
+      name: "Fast"
+      metadata: {
+        docs: "Fast shutdown still remains bounded and cancellation-safe, but uses the"
+        docs: "runtime's fast shutdown budget so operators can explicitly request a"
+        docs: "shorter local/development interruption path."
+      }
+    }
+  }
+  records: {
+    name: "ShutdownModeParseError"
+    metadata: {
+      docs: "Typed parse error for shutdown mode config values."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+  }
+};

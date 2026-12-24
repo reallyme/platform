@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "server/sdk_grpc_deadline"
+  implementations: {
+    owner: "GrpcTimeout"
+    operations: {
+      name: "new"
+      parameters: {
+        name: "value"
+        rust_type: "Duration"
+      }
+      result: "Result<Self, GrpcDeadlineError>"
+    }
+    operations: {
+      name: "as_duration"
+      receiver: "self"
+      result: "Duration"
+    }
+  }
+  constants: {
+    name: "GRPC_TIMEOUT_METADATA_KEY"
+    rust_type: "&str"
+    metadata: {docs: "Standard gRPC timeout metadata key."}
+    text: "grpc-timeout"
+  }
+  records: {
+    name: "GrpcTimeout"
+    metadata: {
+      docs: "Validated gRPC timeout used for caller deadlines and server-side maximums."
+      docs: ""
+      docs: "This type intentionally rejects zero values so services fail closed rather"
+      docs: "than accidentally running unbounded requests."
+      derives: "Debug"
+      derives: "Clone"
+      derives: "Copy"
+      derives: "PartialEq"
+      derives: "Eq"
+      derives: "PartialOrd"
+      derives: "Ord"
+    }
+    fields: {rust_type: "Duration"}
+  }
+};

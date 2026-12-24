@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.platform.sdk.v1;
+
+import "reallyme/platform/sdk/v1/surface.proto";
+
+option (native_module) = {
+  target: "app/sdk_config_document_cookies"
+  implementations: {
+    owner: "AppCookieConfig"
+    operations: {
+      name: "secure"
+      constant: true
+      receiver: "&self"
+      result: "bool"
+    }
+    operations: {
+      name: "domain"
+      constant: true
+      receiver: "&self"
+      result: "Option<&AppCookieDomain>"
+    }
+    operations: {
+      name: "same_site_policy"
+      constant: true
+      receiver: "&self"
+      result: "AppCookieSameSitePolicy"
+    }
+  }
+  implementations: {
+    owner: "AppCookieDomain"
+    operations: {
+      name: "as_str"
+      receiver: "&self"
+      result: "&str"
+    }
+  }
+  records: {
+    name: "AppCookieDomain"
+    metadata: {
+      docs: "Validated cookie domain attribute value."
+      derives: "Clone"
+      derives: "PartialEq"
+      derives: "Eq"
+    }
+    fields: {rust_type: "String"}
+  }
+};
