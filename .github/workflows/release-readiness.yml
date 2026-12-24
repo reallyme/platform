@@ -47,10 +47,10 @@ jobs:
           toolchain: 1.100.1
           targets: wasm32-unknown-unknown
 
+      # Keep the standalone setup-node executable for isolated generator verification.
       - name: Set up pinned Worker tooling
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          runtime: node@26
           cache: true
           cache-dependency-path: |
             workers/example/pnpm-lock.yaml
