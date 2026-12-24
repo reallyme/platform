@@ -14,12 +14,6 @@ impl ExampleServerError {
     pub(crate) const fn new(reason: ExampleServerErrorReason) -> Self {
         Self { reason }
     }
-
-    /// Returns the stable, low-cardinality failure reason.
-    #[cfg(test)]
-    pub(crate) const fn reason(self) -> ExampleServerErrorReason {
-        self.reason
-    }
 }
 
 /// Stable failure reasons for the example server host.

@@ -8,7 +8,7 @@ use reallyme_app_kit::AppConfigProfile;
 use thiserror::Error;
 
 use super::{ExampleServerConfig, MAX_SERVER_CONFIG_BYTES};
-use crate::error::ExampleServerErrorReason;
+use crate::error::{ExampleServerError, ExampleServerErrorReason};
 
 #[derive(Debug, Error)]
 enum ConfigTestError {
@@ -19,8 +19,7 @@ enum ConfigTestError {
 }
 
 #[test]
-fn checked_in_local_config_is_valid_and_loopback_only()
--> Result<(), crate::error::ExampleServerError> {
+fn checked_in_local_config_is_valid_and_loopback_only() -> Result<(), ExampleServerError> {
     let config =
         ExampleServerConfig::from_jsonc_str(include_str!("../config/example-server.jsonc"))?;
 
@@ -34,8 +33,7 @@ fn checked_in_local_config_is_valid_and_loopback_only()
 }
 
 #[test]
-fn container_config_uses_production_profile_and_exact_host()
--> Result<(), crate::error::ExampleServerError> {
+fn container_config_uses_production_profile_and_exact_host() -> Result<(), ExampleServerError> {
     let config = ExampleServerConfig::from_jsonc_str(include_str!(
         "../deploy/example-server.container.jsonc"
     ))?;
@@ -59,15 +57,16 @@ fn non_loopback_bind_requires_explicit_allowed_hosts() {
             "shutdown_timeout_seconds": 10
         }"#,
     );
-    assert!(matches!(
-        result,
-        Err(error) if error.reason() == ExampleServerErrorReason::AllowedHostsInvalid
-    ));
+    assert_eq!(
+        result.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::AllowedHostsInvalid
+        ))
+    );
 }
 
 #[test]
-fn trusted_proxy_jsonc_selects_exact_ranges_and_header_family()
--> Result<(), crate::error::ExampleServerError> {
+fn trusted_proxy_jsonc_selects_exact_ranges_and_header_family() -> Result<(), ExampleServerError> {
     let config = ExampleServerConfig::from_jsonc_str(
         r#"{
             "application_profile": "prod",
@@ -139,10 +138,12 @@ fn listener_connection_limits_are_parsed_and_validated() {
             "connection_limits": { "max_live": 32, "max_per_source": 64 }
         }"#,
     );
-    assert!(matches!(
-        invalid,
-        Err(error) if error.reason() == ExampleServerErrorReason::ConnectionLimitsInvalid
-    ));
+    assert_eq!(
+        invalid.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::ConnectionLimitsInvalid
+        ))
+    );
 }
 
 #[test]
@@ -166,10 +167,12 @@ fn external_origin_policy_without_trusted_proxy_ranges_fails_closed() {
             "shutdown_timeout_seconds": 10
         }"#,
     );
-    assert!(matches!(
-        result,
-        Err(error) if error.reason() == ExampleServerErrorReason::ExternalOriginPolicyInvalid
-    ));
+    assert_eq!(
+        result.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::ExternalOriginPolicyInvalid
+        ))
+    );
 }
 
 #[test]
@@ -186,10 +189,12 @@ fn invalid_trusted_proxy_range_is_rejected_at_jsonc_boundary() {
             "shutdown_timeout_seconds": 10
         }"#,
     );
-    assert!(matches!(
-        result,
-        Err(error) if error.reason() == ExampleServerErrorReason::TrustedProxyRangesInvalid
-    ));
+    assert_eq!(
+        result.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::TrustedProxyRangesInvalid
+        ))
+    );
 }
 
 #[test]
@@ -206,11 +211,12 @@ fn unknown_fields_are_rejected() {
         }"#,
     );
 
-    assert!(matches!(
-        result,
-        Err(error)
-            if error.reason() == ExampleServerErrorReason::ServerConfigDocumentInvalid
-    ));
+    assert_eq!(
+        result.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::ServerConfigDocumentInvalid
+        ))
+    );
 }
 
 #[test]
@@ -226,10 +232,12 @@ fn zero_request_timeout_is_rejected() {
         }"#,
     );
 
-    assert!(matches!(
-        result,
-        Err(error) if error.reason() == ExampleServerErrorReason::RequestTimeoutInvalid
-    ));
+    assert_eq!(
+        result.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::RequestTimeoutInvalid
+        ))
+    );
 }
 
 #[test]
@@ -239,10 +247,12 @@ fn non_utf8_config_file_is_rejected() -> Result<(), ConfigTestError> {
 
     let result = ExampleServerConfig::load(file.path());
 
-    assert!(matches!(
-        result,
-        Err(error) if error.reason() == ExampleServerErrorReason::ServerConfigFileNotUtf8
-    ));
+    assert_eq!(
+        result.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::ServerConfigFileNotUtf8
+        ))
+    );
     Ok(())
 }
 
@@ -257,9 +267,11 @@ fn oversized_config_file_is_rejected_before_parsing() -> Result<(), ConfigTestEr
 
     let result = ExampleServerConfig::load(file.path());
 
-    assert!(matches!(
-        result,
-        Err(error) if error.reason() == ExampleServerErrorReason::ServerConfigFileTooLarge
-    ));
+    assert_eq!(
+        result.err(),
+        Some(ExampleServerError::new(
+            ExampleServerErrorReason::ServerConfigFileTooLarge
+        ))
+    );
     Ok(())
 }
