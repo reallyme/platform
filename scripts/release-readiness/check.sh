@@ -17,6 +17,7 @@ cd "${repo_root}"
 
 # npm exec omits the runner's development dependencies. Its source checks
 # verify the compiler and descriptor reader against these exact distributions.
+# Platform's TypeScript policy runs the complete Worker suite in this invocation.
 RELEASE_READINESS_PUBLIC_REPO=true npm exec --yes --allow-git=root \
   --package=typescript@6.0.3 --package=@bufbuild/protobuf@2.17.0 \
   --package=github:reallyme/release-readiness#6e5c5e39a0af654f96ecdbf169d1bffac9a6bdb5 \
@@ -50,7 +51,6 @@ scripts/policy/verify-crypto-policy.sh
 scripts/conformance/verify-example-app-feature-separation.sh
 scripts/conformance/verify-server-kit-feature-separation.sh
 scripts/policy/verify-workspace-standards.sh
-scripts/build/check-worker.sh
 node --test scripts/release/*.test.mjs
 node scripts/release/publish_crates_in_order.mjs order
 cargo check --locked -p reallyme-platform --no-default-features
