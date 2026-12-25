@@ -71,9 +71,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71477678c0152bf02a0441bc32a02cee22ed69dc2574e2407b334c305bf4057b"
+checksum = "a766389451c05bd77d644e368cc7c1ec560d9d1150de67d3ff7ca75fb240f15a"
 dependencies = [
  "bytes",
  "foldhash",
@@ -88,9 +88,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-codegen"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31bf063a3c346db962dac61c793676daea7fd16d93c2388129e23e23506867a9"
+checksum = "754940eb9d4619ae046a2289da37ba503c6212cf541fc63d9da376e3c3e09010"
 dependencies = [
  "prettyplease",
  "proc-macro2",
@@ -106,9 +106,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-descriptor"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ff6703663f15837013851dbac61fe9de43d19e93ebee9080077929a98964409"
+checksum = "fbbec39fac01cdf41e123b1d930a065a90e08b2362df7affa2b8bffb2336c62c"
 dependencies = [
  "reallyme-buffa",
  "rustversion",
@@ -119,9 +119,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-proto-options"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43fa48549414965eb6cbc9dd346ab3ca7b01ae3243a6d5b6d59471cb324b6632"
+checksum = "5a8029441fef16d68db3e2ceed055e1c0a95ce200c7500c02871c727604d7916"
 dependencies = [
  "reallyme-buffa",
  "serde",

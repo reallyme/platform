@@ -19,7 +19,7 @@ readonly sdk_schema="proto/reallyme/platform/sdk/v1"
 readonly bindings_schema="proto/reallyme/platform/bindings/v1"
 readonly storage_schema="proto/reallyme/platform/storage/v1"
 
-readonly buffa_version=0.1.5
+readonly buffa_version=0.1.6
 for plugin in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
   if ! actual_version="$("${plugin}" --version)" ||
     [[ "${actual_version}" != "${plugin} ${buffa_version}" ]]; then

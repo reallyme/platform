@@ -18,8 +18,8 @@ path = "src/main.rs"
 
 [dependencies]
 # The generator adapts the Rust service layout emitted by this toolchain version.
-buffa = { package = "reallyme-buffa", version = "=0.1.5" }
-buffa-codegen = { package = "reallyme-buffa-codegen", version = "=0.1.5" }
+buffa = { package = "reallyme-buffa", version = "=0.1.6" }
+buffa-codegen = { package = "reallyme-buffa-codegen", version = "=0.1.6" }
 prettyplease = "^0.3.0"
 syn = { version = "^3.0.10", features = ["full", "visit", "visit-mut"] }
 thiserror = "^2.0.21"

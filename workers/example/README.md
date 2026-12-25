@@ -9,7 +9,7 @@ Install the pinned pnpm version from `package.json`, then:
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --version '=0.2.130' --locked
+cargo install wasm-bindgen-cli --version '=0.2.131' --locked
 cd workers/example
 pnpm install --frozen-lockfile
 printf "EXAMPLE_APP_CONFIG_JSONC='%s'\n" "$(jq -c . ../../apps/example/config/local.jsonc)" > .dev.vars

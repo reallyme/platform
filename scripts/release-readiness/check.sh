@@ -15,13 +15,29 @@ fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${repo_root}"
 
-# npm exec omits the runner's development dependencies. Its source checks
-# verify the compiler and descriptor reader against these exact distributions.
-# Platform's TypeScript policy runs the complete Worker suite in this invocation.
-RELEASE_READINESS_PUBLIC_REPO=true npm exec --yes --allow-git=root \
-  --package=typescript@6.0.3 --package=@bufbuild/protobuf@2.17.0 \
-  --package=github:reallyme/release-readiness#6e5c5e39a0af654f96ecdbf169d1bffac9a6bdb5 \
-  -- reallyme-release-readiness
+# Use the checker's own lockfile for both the TypeScript API and descriptor reader.
+# CI already prepared this checkout with npm ci and the isolated generators.
+readonly readiness_revision=99067b6b531654a27d92c800cfb8241ff851d6a0
+run_readiness() (
+  if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    runner="$repo_root/.release-readiness"
+  else
+    runner="$(mktemp -d)"
+    trap 'rm -rf -- "$runner"' EXIT
+    git -C "$runner" init --quiet
+    git -C "$runner" fetch --quiet --depth=1 https://github.com/reallyme/release-readiness.git "$readiness_revision"
+    git -C "$runner" checkout --quiet --detach "$readiness_revision"
+    npm ci --prefix "$runner" --ignore-scripts --no-audit --no-fund
+  fi
+  if [[ "$(git -C "$runner" rev-parse --verify HEAD)" != "$readiness_revision" ]]; then
+    printf 'release-readiness checkout does not match the pinned revision\n' >&2
+    exit 1
+  fi
+  git -C "$runner" diff --exit-code --quiet HEAD --
+  # The mandatory TypeScript policy runs the complete Worker suite.
+  RELEASE_READINESS_PUBLIC_REPO=true node "$runner/scripts/run-consumer-check.mjs"
+)
+run_readiness
 cargo fmt --all -- --check
 if [[ "${contracts_are_generated}" != true ]]; then
   scripts/conformance/verify-protobuf-contract.sh

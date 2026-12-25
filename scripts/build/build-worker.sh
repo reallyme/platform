@@ -6,8 +6,8 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 cd "${repo_root}"
 
-if [[ "$(wasm-bindgen --version)" != 'wasm-bindgen 0.2.130' ]]; then
-  printf 'wasm-bindgen-cli 0.2.130 is required\n' >&2
+if [[ "$(wasm-bindgen --version)" != 'wasm-bindgen 0.2.131' ]]; then
+  printf 'wasm-bindgen-cli 0.2.131 is required\n' >&2
   exit 1
 fi
 
