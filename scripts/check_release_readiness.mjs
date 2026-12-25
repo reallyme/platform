@@ -68,7 +68,7 @@ assertRustReleasePolicy({
   msrv: publishableCrates.map((packageName) => ({
     package: packageName,
     workflow: rustWorkflow,
-    job: rustJob,
+    job: "rust-msrv",
     step: `Test ${packageName} at its MSRV`,
   })),
   dependencyReview: {

@@ -87,6 +87,10 @@ jobs:
           fallback: none
 
       - name: Install cargo-outdated
+        # Avoid whole-program optimization for a tool used only during this job.
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "0"
+          CARGO_PROFILE_RELEASE_LTO: "off"
         run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked --force
 
       - name: Install OSV Scanner
@@ -126,11 +130,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  crates-package:
-    name: Review crates.io packages
+  # Both jobs use fresh checkouts of the verified SHA. Only a successful
+  # first attempt of the entire workflow can authorize a release.
+  repository-checks:
+    name: Verify repository and generated contracts
     needs: verify-source-sha
     runs-on: ubuntu-24.04
-    # The source and package checks each verify the feature matrix in a clean build.
     timeout-minutes: 300
     steps:
       - name: Checkout certified release commit
@@ -185,18 +190,7 @@ jobs:
           "$install_dir/buf" --version
 
       - name: Install FoundationDB client
-        shell: bash
-        run: |
-          set -euo pipefail
-          package_name="foundationdb-clients_${FDB_VERSION}-1_amd64.deb"
-          package_path="$RUNNER_TEMP/$package_name"
-          curl --fail-with-body --location --proto '=https' --tlsv1.2 \
-            --retry 5 --retry-all-errors \
-            --output "$package_path" \
-            "https://github.com/apple/foundationdb/releases/download/${FDB_VERSION}/${package_name}"
-          printf '%s  %s\n' "$FDB_CLIENT_SHA256" "$package_path" \
-            | sha256sum --check --strict
-          sudo dpkg -i "$package_path"
+        run: scripts/build/install-foundationdb-client.sh
 
       - name: Install Ripgrep for repository policy checks
         shell: bash
@@ -213,6 +207,10 @@ jobs:
           cargo install connectrpc-codegen --version "=$CONNECTRPC_CODEGEN_VERSION" --locked
 
       - name: Install pinned Worker build tool
+        # Only the short-lived CLI uses this build profile. Worker builds use the workspace profile.
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "0"
+          CARGO_PROFILE_RELEASE_LTO: "off"
         run: cargo install wasm-bindgen-cli --version '=0.2.130' --locked
 
       - name: Install cargo-deny
@@ -252,6 +250,53 @@ jobs:
 
       - name: Run repository release gates
         run: scripts/release-readiness/check.sh --contracts-generated
+
+      - name: Revalidate the exact reviewed source tree
+        env:
+          RELEASE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+        run: node scripts/release/verify_release_source.mjs
+
+  crates-package:
+    name: Review crates.io packages
+    needs: verify-source-sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout certified release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-source-sha.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Install FoundationDB client
+        run: scripts/build/install-foundationdb-client.sh
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 6e5c5e39a0af654f96ecdbf169d1bffac9a6bdb5
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Prepare isolated generators and offline compiler inputs
+        run: |
+          npm ci --prefix .release-readiness --ignore-scripts --no-audit --no-fund
+          cargo fetch --locked
+          bash .release-readiness/.github/actions/prepare-readiness/prepare.sh
 
       - name: Check release version and publish order
         env:
@@ -298,6 +343,35 @@ jobs:
           path: ${{ runner.temp }}/release-package
           if-no-files-found: error
           retention-days: 30
+
+  confirm-preflight:
+    name: Confirm reviewed release source
+    needs: [verify-source-sha, repository-checks, crates-package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout certified release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-source-sha.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: 1.100.1
+
+      - name: Revalidate the exact reviewed source tree
+        env:
+          RELEASE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+        run: node scripts/release/verify_release_source.mjs
 
       - name: Show release form inputs
         shell: bash

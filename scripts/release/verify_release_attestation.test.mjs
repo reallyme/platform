@@ -92,9 +92,24 @@ test("attestation rejects mismatched inputs and unreviewed fields", () => {
   }
 });
 
-test("failed, rerun, wrong-branch, and wrong-workflow runs fail closed", () => {
+test("an uploaded package cannot authorize publication before the entire preflight succeeds", () => {
+  // The archive job can finish while the repository checks are still running.
+  verifyAttestationDocument(attestation(), expected);
   for (const candidate of [
+    workflowRun({ status: "in_progress", conclusion: null }),
+    workflowRun({ conclusion: "cancelled" }),
+    workflowRun({ conclusion: "timed_out" }),
     workflowRun({ conclusion: "failure" }),
+  ]) {
+    assert.throws(
+      () => verifyWorkflowRun(candidate, { workflowId: 456, runId: expected.runId, releaseSha }),
+      { name: "ReleaseAttestationError", code: "preflight-run-mismatch" },
+    );
+  }
+});
+
+test("rerun, wrong-branch, and wrong-workflow runs fail closed", () => {
+  for (const candidate of [
     workflowRun({ run_attempt: 2 }),
     workflowRun({ head_branch: "feature" }),
     workflowRun({ workflow_id: 457 }),

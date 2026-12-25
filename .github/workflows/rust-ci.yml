@@ -7,7 +7,7 @@ on:
   workflow_call:
     outputs:
       verified_sha:
-        value: ${{ jobs.rust-fast.outputs.verified_sha }}
+        value: ${{ jobs.verified.outputs.verified_sha }}
 
 permissions:
   contents: read
@@ -51,18 +51,7 @@ jobs:
           rg --version
 
       - name: Install FoundationDB client
-        shell: bash
-        run: |
-          set -euo pipefail
-          package_name="foundationdb-clients_${FDB_VERSION}-1_amd64.deb"
-          package_path="$RUNNER_TEMP/$package_name"
-          curl --fail-with-body --location --proto '=https' --tlsv1.2 \
-            --retry 5 --retry-all-errors \
-            --output "$package_path" \
-            "https://github.com/apple/foundationdb/releases/download/${FDB_VERSION}/${package_name}"
-          printf '%s  %s\n' "$FDB_CLIENT_SHA256" "$package_path" \
-            | sha256sum --check --strict
-          sudo dpkg -i "$package_path"
+        run: scripts/build/install-foundationdb-client.sh
 
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -81,6 +70,10 @@ jobs:
           install: false
 
       - name: Install pinned Worker build tool
+        # Only the short-lived CLI uses this build profile. Worker builds use the workspace profile.
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "0"
+          CARGO_PROFILE_RELEASE_LTO: "off"
         run: cargo install wasm-bindgen-cli --version '=0.2.130' --locked
 
       - name: Validate Worker deployment bundle
@@ -94,42 +87,6 @@ jobs:
 
       - name: Cargo test
         run: cargo +1.100.1 test --locked --workspace --all-features
-
-      - name: Install the workspace MSRV
-        run: rustup toolchain install 1.100.0 --profile minimal
-
-      - name: Test reallyme-app-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-app-kit --all-features
-
-      - name: Test reallyme-foundationdb-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-foundationdb-kit --all-features
-
-      - name: Test reallyme-hsm-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-hsm-kit --all-features
-
-      - name: Test reallyme-mcp-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-mcp-kit --all-features
-
-      - name: Test reallyme-nats-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-nats-kit --all-features
-
-      - name: Test reallyme-platform at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-platform --all-features
-
-      - name: Test reallyme-postgres-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-postgres-kit --all-features
-
-      - name: Test reallyme-s3-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-s3-kit --all-features
-
-      - name: Test reallyme-server-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-server-kit --all-features
-
-      - name: Test reallyme-typesense-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-typesense-kit --all-features
-
-      - name: Test reallyme-valkey-kit at its MSRV
-        run: cargo +1.100.0 test --locked --package reallyme-valkey-kit --all-features
 
       - name: Cargo workspace feature tests
         run: |
@@ -214,3 +171,84 @@ jobs:
           sha=$(git rev-parse --verify HEAD)
           test "$sha" = "$GITHUB_SHA"
           printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+
+  # A separate target directory keeps the two compilers from evicting
+  # each other's build outputs. Test each crate with its own feature set.
+  rust-msrv:
+    name: Rust minimum version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      verified_sha: ${{ steps.verified.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install FoundationDB client
+        run: scripts/build/install-foundationdb-client.sh
+
+      - name: Install the workspace MSRV
+        run: rustup toolchain install 1.100.0 --profile minimal
+
+      - name: Test reallyme-app-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-app-kit --all-features
+
+      - name: Test reallyme-foundationdb-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-foundationdb-kit --all-features
+
+      - name: Test reallyme-hsm-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-hsm-kit --all-features
+
+      - name: Test reallyme-mcp-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-mcp-kit --all-features
+
+      - name: Test reallyme-nats-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-nats-kit --all-features
+
+      - name: Test reallyme-platform at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-platform --all-features
+
+      - name: Test reallyme-postgres-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-postgres-kit --all-features
+
+      - name: Test reallyme-s3-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-s3-kit --all-features
+
+      - name: Test reallyme-server-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-server-kit --all-features
+
+      - name: Test reallyme-typesense-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-typesense-kit --all-features
+
+      - name: Test reallyme-valkey-kit at its MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-valkey-kit --all-features
+
+      - name: Record verified source
+        id: verified
+        shell: bash
+        run: |
+          sha=$(git rev-parse --verify HEAD)
+          test "$sha" = "$GITHUB_SHA"
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+
+  verified:
+    name: Verify Rust test revisions
+    needs: [rust-fast, rust-msrv]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verified_sha: ${{ steps.verified.outputs.sha }}
+    steps:
+      - name: Require both toolchains on the workflow commit
+        id: verified
+        env:
+          RELEASE_SHA: ${{ needs.rust-fast.outputs.verified_sha }}
+          MSRV_SHA: ${{ needs.rust-msrv.outputs.verified_sha }}
+        run: |
+          set -euo pipefail
+          test "$RELEASE_SHA" = "$GITHUB_SHA"
+          test "$MSRV_SHA" = "$GITHUB_SHA"
+          printf 'sha=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
