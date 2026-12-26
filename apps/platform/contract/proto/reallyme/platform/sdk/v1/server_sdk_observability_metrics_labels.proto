@@ -13,53 +13,110 @@ option (native_module) = {
     owner: "HttpRejectionReason"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable metric label."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "ConcurrencyLimit" token: "concurrency_limit"}
+        entries: {variant: "BlockedHostAuthority" token: "blocked_host_authority"}
+        entries: {variant: "BlockedOperationalRoute" token: "blocked_operational_route"}
+        entries: {variant: "BlockedRouteVisibility" token: "blocked_route_visibility"}
+        entries: {variant: "HeaderCountLimit" token: "header_count_limit"}
+        entries: {variant: "HeaderBytesLimit" token: "header_bytes_limit"}
+        entries: {variant: "MalformedRequestId" token: "malformed_request_id"}
+        entries: {variant: "MalformedTraceId" token: "malformed_trace_id"}
+        entries: {variant: "MalformedContentLength" token: "malformed_content_length"}
+        entries: {variant: "UntrustedProxyHeaders" token: "untrusted_proxy_headers"}
+        entries: {variant: "MalformedForwardedHost" token: "malformed_forwarded_host"}
+        entries: {variant: "MalformedForwardedProto" token: "malformed_forwarded_proto"}
+        entries: {variant: "ConflictingForwardedHost" token: "conflicting_forwarded_host"}
+        entries: {variant: "ConflictingForwardedProto" token: "conflicting_forwarded_proto"}
+        entries: {variant: "InsecureExternalScheme" token: "insecure_external_scheme"}
+        entries: {variant: "InvalidContentType" token: "invalid_content_type"}
+        entries: {variant: "AuthRejected" token: "auth_rejected"}
+        entries: {variant: "RateLimited" token: "rate_limited"}
+        entries: {variant: "PayloadTooLarge" token: "payload_too_large"}
+        entries: {variant: "MessageTooLarge" token: "message_too_large"}
+      }
     }
   }
   implementations: {
     owner: "TransportLabel"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable metric label."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Http" token: "http"}
+        entries: {variant: "Connect" token: "connect"}
+        entries: {variant: "Grpc" token: "grpc"}
+      }
     }
   }
   implementations: {
     owner: "HttpRateLimitOutcome"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable metric label."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Allowed" token: "allowed"}
+        entries: {variant: "Limited" token: "limited"}
+        entries: {variant: "RegistryFull" token: "registry_full"}
+      }
     }
   }
   implementations: {
     owner: "RuntimeQueueLabel"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable metric label."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "TaskChannel" token: "task_channel"}
+        entries: {variant: "BackgroundTaskSet" token: "background_task_set"}
+        entries: {variant: "WebSocketOutbound" token: "websocket_outbound"}
+      }
     }
   }
   implementations: {
     owner: "RuntimeAppFailureOutcome"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable metric label."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Failed" token: "failed"}
+        entries: {variant: "TimedOut" token: "timed_out"}
+      }
     }
   }
   implementations: {
     owner: "HttpMethodLabel"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable label value."}
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Get" token: "GET"}
+        entries: {variant: "Post" token: "POST"}
+        entries: {variant: "Put" token: "PUT"}
+        entries: {variant: "Patch" token: "PATCH"}
+        entries: {variant: "Delete" token: "DELETE"}
+        entries: {variant: "Options" token: "OPTIONS"}
+        entries: {variant: "Head" token: "HEAD"}
+        entries: {variant: "Other" token: "OTHER"}
+      }
     }
   }
   implementations: {
@@ -90,8 +147,16 @@ option (native_module) = {
     }
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable label value."}
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Informational" token: "1xx"}
+        entries: {variant: "Success" token: "2xx"}
+        entries: {variant: "Redirection" token: "3xx"}
+        entries: {variant: "ClientError" token: "4xx"}
+        entries: {variant: "ServerError" token: "5xx"}
+      }
     }
   }
   constants: {

@@ -134,17 +134,92 @@ pub enum HttpStatusClass {
     ServerError,
 }
 
-const _: fn(HttpRejectionReason) -> &'static str = HttpRejectionReason::as_str;
+impl HttpRejectionReason {
+    /// Returns the stable metric label.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ConcurrencyLimit => "concurrency_limit",
+            Self::BlockedHostAuthority => "blocked_host_authority",
+            Self::BlockedOperationalRoute => "blocked_operational_route",
+            Self::BlockedRouteVisibility => "blocked_route_visibility",
+            Self::HeaderCountLimit => "header_count_limit",
+            Self::HeaderBytesLimit => "header_bytes_limit",
+            Self::MalformedRequestId => "malformed_request_id",
+            Self::MalformedTraceId => "malformed_trace_id",
+            Self::MalformedContentLength => "malformed_content_length",
+            Self::UntrustedProxyHeaders => "untrusted_proxy_headers",
+            Self::MalformedForwardedHost => "malformed_forwarded_host",
+            Self::MalformedForwardedProto => "malformed_forwarded_proto",
+            Self::ConflictingForwardedHost => "conflicting_forwarded_host",
+            Self::ConflictingForwardedProto => "conflicting_forwarded_proto",
+            Self::InsecureExternalScheme => "insecure_external_scheme",
+            Self::InvalidContentType => "invalid_content_type",
+            Self::AuthRejected => "auth_rejected",
+            Self::RateLimited => "rate_limited",
+            Self::PayloadTooLarge => "payload_too_large",
+            Self::MessageTooLarge => "message_too_large",
+        }
+    }
+}
 
-const _: fn(TransportLabel) -> &'static str = TransportLabel::as_str;
+impl TransportLabel {
+    /// Returns the stable metric label.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Http => "http",
+            Self::Connect => "connect",
+            Self::Grpc => "grpc",
+        }
+    }
+}
 
-const _: fn(HttpRateLimitOutcome) -> &'static str = HttpRateLimitOutcome::as_str;
+impl HttpRateLimitOutcome {
+    /// Returns the stable metric label.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Allowed => "allowed",
+            Self::Limited => "limited",
+            Self::RegistryFull => "registry_full",
+        }
+    }
+}
 
-const _: fn(RuntimeQueueLabel) -> &'static str = RuntimeQueueLabel::as_str;
+impl RuntimeQueueLabel {
+    /// Returns the stable metric label.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::TaskChannel => "task_channel",
+            Self::BackgroundTaskSet => "background_task_set",
+            Self::WebSocketOutbound => "websocket_outbound",
+        }
+    }
+}
 
-const _: fn(RuntimeAppFailureOutcome) -> &'static str = RuntimeAppFailureOutcome::as_str;
+impl RuntimeAppFailureOutcome {
+    /// Returns the stable metric label.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Failed => "failed",
+            Self::TimedOut => "timed_out",
+        }
+    }
+}
 
-const _: fn(HttpMethodLabel) -> &'static str = HttpMethodLabel::as_str;
+impl HttpMethodLabel {
+    /// Returns the stable label value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Get => "GET",
+            Self::Post => "POST",
+            Self::Put => "PUT",
+            Self::Patch => "PATCH",
+            Self::Delete => "DELETE",
+            Self::Options => "OPTIONS",
+            Self::Head => "HEAD",
+            Self::Other => "OTHER",
+        }
+    }
+}
 
 const _: fn(&'static str) -> Result<RouteTemplate, MetricLabelError> = RouteTemplate::new;
 
@@ -152,7 +227,18 @@ const _: fn(RouteTemplate) -> &'static str = RouteTemplate::as_str;
 
 const _: fn(u16) -> HttpStatusClass = HttpStatusClass::from_status_code;
 
-const _: fn(HttpStatusClass) -> &'static str = HttpStatusClass::as_str;
+impl HttpStatusClass {
+    /// Returns the stable label value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Informational => "1xx",
+            Self::Success => "2xx",
+            Self::Redirection => "3xx",
+            Self::ClientError => "4xx",
+            Self::ServerError => "5xx",
+        }
+    }
+}
 
 #[cfg(feature = "http")]
 const _: fn(&Method) -> HttpMethodLabel = HttpMethodLabel::from_method;

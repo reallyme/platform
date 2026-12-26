@@ -72,21 +72,6 @@ use super::startup::ObservabilityStartupSummary;
 
 include!("../generated/native/sdk_observability_logging.rs");
 
-impl ErrorKind {
-    /// Returns the stable structured-log value for this error kind.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Configuration => "configuration",
-            Self::Transport => "transport",
-            Self::Timeout => "timeout",
-            Self::Authentication => "authentication",
-            Self::Authorization => "authorization",
-            Self::DependencyUnavailable => "dependency_unavailable",
-            Self::Internal => "internal",
-        }
-    }
-}
-
 /// Emits the initial startup log for a server process.
 ///
 /// The payload is intentionally limited to safe build identity fields.

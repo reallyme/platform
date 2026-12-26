@@ -11,17 +11,6 @@ const MAX_SORT_ORDERS: usize = 4;
 
 include!("../generated/native/sdk_typesense_sort.rs");
 
-impl SortDirection {
-    /// Returns the Typesense wire value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Asc => "asc",
-            Self::Desc => "desc",
-        }
-    }
-}
-
 impl SortField {
     fn parse_impl(raw: impl Into<String>) -> TypesenseResult<Self> {
         SearchFieldName::parse(raw).map(Self)

@@ -18,17 +18,6 @@ use crate::stored_tenant_name::StoredTenantName;
 
 include!("../../generated/native/sdk_fdb_tenant_delete_intent.rs");
 
-impl DeleteRecordState {
-    /// The CLI output for this state.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Pending => "pending",
-            Self::OriginalAbsent => "original-absent",
-            Self::MetadataSafe => "metadata-safe",
-        }
-    }
-}
-
 impl DeleteRecord {
     /// Decodes a complete, canonical record and validates its identities.
     pub fn decode_protobuf(bytes: &[u8]) -> Result<Self, DeleteIntentError> {

@@ -3,7 +3,18 @@
 
 // Generated from reallyme/platform/sdk/v1/typesense_sdk_typesense_import.proto. Do not edit.
 
-const _: fn(ImportAction) -> &'static str = ImportAction::as_str;
+impl ImportAction {
+    /// Returns the Typesense wire value.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Upsert => "upsert",
+            Self::Create => "create",
+            Self::Update => "update",
+            Self::Emplace => "emplace",
+        }
+    }
+}
 
 impl<T> ImportBatch<T>
 where

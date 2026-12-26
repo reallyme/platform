@@ -213,8 +213,20 @@ message NativeOperation {
     string copy_field = 10;
     string borrow_field = 11;
     string set_field = 12;
+    EnumLabels labels = 14;
   }
   optional ServerFeature server_feature = 13;
+}
+
+// Tokens are stable external values, independent of Rust variant spelling.
+message EnumLabels {
+  message Entry {
+    string variant = 1;
+    string token = 2;
+  }
+  repeated Entry entries = 1;
+  // Only adapters that parse these tokens need a reverse lookup.
+  bool reverse = 2;
 }
 
 message NativeParameter {

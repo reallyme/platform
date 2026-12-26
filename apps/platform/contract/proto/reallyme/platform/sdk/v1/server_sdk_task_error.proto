@@ -13,9 +13,16 @@ option (native_module) = {
     owner: "TaskExecutionErrorKind"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable structured-log value for this failure kind."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "DependencyUnavailable" token: "dependency_unavailable"}
+        entries: {variant: "InvalidConfiguration" token: "invalid_configuration"}
+        entries: {variant: "Internal" token: "internal"}
+        entries: {variant: "TimedOut" token: "timed_out"}
+      }
     }
   }
   implementations: {

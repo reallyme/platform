@@ -115,7 +115,30 @@ pub enum HttpRequestLogModeParseError {
     UnsupportedValue,
 }
 
-const _: fn(HttpRequestLogField) -> &'static str = HttpRequestLogField::as_str;
+impl HttpRequestLogField {
+    /// Returns the stable config token for this field.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ListenerName => "listener_name",
+            Self::ExternalHost => "external_host",
+            Self::ExternalProto => "external_proto",
+            Self::ExternalPort => "external_port",
+            Self::ExternalOrigin => "external_origin",
+            Self::NormalizedClientIp => "normalized_client_ip",
+        }
+    }
+    pub(super) fn from_label(value: &str) -> Option<Self> {
+        match value {
+            "listener_name" => Some(Self::ListenerName),
+            "external_host" => Some(Self::ExternalHost),
+            "external_proto" => Some(Self::ExternalProto),
+            "external_port" => Some(Self::ExternalPort),
+            "external_origin" => Some(Self::ExternalOrigin),
+            "normalized_client_ip" => Some(Self::NormalizedClientIp),
+            _ => None,
+        }
+    }
+}
 
 const _: fn() -> HttpRequestLogFields = HttpRequestLogFields::defaults;
 

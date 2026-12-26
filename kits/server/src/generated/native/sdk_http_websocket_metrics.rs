@@ -25,10 +25,27 @@ pub enum WebSocketConnectionErrorLabel {
     TransportError,
 }
 
-const _: fn(WebSocketConnectionOutcomeLabel) -> &'static str =
-    WebSocketConnectionOutcomeLabel::as_str;
+impl WebSocketConnectionOutcomeLabel {
+    /// Returns the stable label value.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::PeerClosed => "peer_closed",
+            Self::ServerClosed => "server_closed",
+            Self::HandlerError => "handler_error",
+            Self::TransportError => "transport_error",
+        }
+    }
+}
 
-const _: fn(WebSocketConnectionErrorLabel) -> &'static str = WebSocketConnectionErrorLabel::as_str;
+impl WebSocketConnectionErrorLabel {
+    /// Returns the stable label value.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::HandlerError => "handler_error",
+            Self::TransportError => "transport_error",
+        }
+    }
+}
 
 const _: fn() = self::describe_websocket_metrics;
 

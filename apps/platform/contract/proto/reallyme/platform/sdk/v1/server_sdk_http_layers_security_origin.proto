@@ -51,9 +51,15 @@ option (native_module) = {
     owner: "ForwardedProto"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable lowercase scheme string."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        reverse: true
+        entries: {variant: "Http" token: "http"}
+        entries: {variant: "Https" token: "https"}
+      }
     }
     operations: {
       name: "is_https"

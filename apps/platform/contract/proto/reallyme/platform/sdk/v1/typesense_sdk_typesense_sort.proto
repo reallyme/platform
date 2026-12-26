@@ -39,6 +39,10 @@ option (native_module) = {
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Asc" token: "asc"}
+        entries: {variant: "Desc" token: "desc"}
+      }
     }
   }
   implementations: {

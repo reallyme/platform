@@ -13,9 +13,19 @@ option (native_module) = {
     owner: "ErrorKind"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable structured-log value for this error kind."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Configuration" token: "configuration"}
+        entries: {variant: "Transport" token: "transport"}
+        entries: {variant: "Timeout" token: "timeout"}
+        entries: {variant: "Authentication" token: "authentication"}
+        entries: {variant: "Authorization" token: "authorization"}
+        entries: {variant: "DependencyUnavailable" token: "dependency_unavailable"}
+        entries: {variant: "Internal" token: "internal"}
+      }
     }
   }
   functions: {

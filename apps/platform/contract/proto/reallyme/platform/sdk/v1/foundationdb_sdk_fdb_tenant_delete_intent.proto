@@ -13,9 +13,15 @@ option (native_module) = {
     owner: "DeleteRecordState"
     operations: {
       name: "as_str"
+      metadata: {docs: "The CLI output for this state."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Pending" token: "pending"}
+        entries: {variant: "OriginalAbsent" token: "original-absent"}
+        entries: {variant: "MetadataSafe" token: "metadata-safe"}
+      }
     }
   }
   implementations: {

@@ -13,33 +13,11 @@ use super::timing::MetricsIdleTimeout;
 
 include!("../generated/native/sdk_config_observability.rs");
 
-impl HttpRequestLogField {
-    /// Returns the stable config token for this field.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::ListenerName => "listener_name",
-            Self::ExternalHost => "external_host",
-            Self::ExternalProto => "external_proto",
-            Self::ExternalPort => "external_port",
-            Self::ExternalOrigin => "external_origin",
-            Self::NormalizedClientIp => "normalized_client_ip",
-        }
-    }
-}
-
 impl FromStr for HttpRequestLogField {
     type Err = HttpRequestLogFieldParseError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "listener_name" => Ok(Self::ListenerName),
-            "external_host" => Ok(Self::ExternalHost),
-            "external_proto" => Ok(Self::ExternalProto),
-            "external_port" => Ok(Self::ExternalPort),
-            "external_origin" => Ok(Self::ExternalOrigin),
-            "normalized_client_ip" => Ok(Self::NormalizedClientIp),
-            _ => Err(HttpRequestLogFieldParseError::UnsupportedValue),
-        }
+        Self::from_label(value).ok_or(HttpRequestLogFieldParseError::UnsupportedValue)
     }
 }
 

@@ -5,18 +5,6 @@ use thiserror::Error;
 
 include!("../generated/native/sdk_task_error.rs");
 
-impl TaskExecutionErrorKind {
-    /// Returns the stable structured-log value for this failure kind.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::DependencyUnavailable => "dependency_unavailable",
-            Self::InvalidConfiguration => "invalid_configuration",
-            Self::Internal => "internal",
-            Self::TimedOut => "timed_out",
-        }
-    }
-}
-
 impl TaskExecutionError {
     /// Creates a typed background-task execution failure.
     pub const fn new(kind: TaskExecutionErrorKind) -> Self {

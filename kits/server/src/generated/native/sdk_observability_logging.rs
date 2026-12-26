@@ -22,7 +22,20 @@ pub enum ErrorKind {
     Internal,
 }
 
-const _: fn(ErrorKind) -> &'static str = ErrorKind::as_str;
+impl ErrorKind {
+    /// Returns the stable structured-log value for this error kind.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Configuration => "configuration",
+            Self::Transport => "transport",
+            Self::Timeout => "timeout",
+            Self::Authentication => "authentication",
+            Self::Authorization => "authorization",
+            Self::DependencyUnavailable => "dependency_unavailable",
+            Self::Internal => "internal",
+        }
+    }
+}
 
 const _: fn(&ServerName, &BuildInfo) = self::log_service_starting;
 

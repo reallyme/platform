@@ -41,9 +41,15 @@ option (native_module) = {
     owner: "ShutdownMode"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable structured-log/config value for this mode."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        reverse: true
+        entries: {variant: "Graceful" token: "graceful"}
+        entries: {variant: "Fast" token: "fast"}
+      }
     }
   }
   implementations: {

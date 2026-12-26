@@ -40,7 +40,20 @@ const _: fn(&AppServiceLocator) -> AppServiceLocatorProvider = AppServiceLocator
 
 const _: fn(&AppServiceLocator) -> Option<&TailscaleServiceLocator> = AppServiceLocator::tailscale;
 
-const _: fn(AppServiceLocatorProvider) -> &'static str = AppServiceLocatorProvider::as_str;
+impl AppServiceLocatorProvider {
+    /// Returns the stable provider token.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Tailscale => "tailscale_service",
+        }
+    }
+    pub(super) fn from_label(value: &str) -> Option<Self> {
+        match value {
+            "tailscale_service" => Some(Self::Tailscale),
+            _ => None,
+        }
+    }
+}
 
 const _: fn(&TailscaleServiceLocator) -> &str = TailscaleServiceLocator::service;
 
@@ -51,4 +64,17 @@ const _: fn(&TailscaleServiceLocator) -> Option<u16> = TailscaleServiceLocator::
 const _: fn(&TailscaleServiceLocator) -> Option<AppServiceEndpointScheme> =
     TailscaleServiceLocator::scheme;
 
-const _: fn(AppServiceEndpointScheme) -> &'static str = AppServiceEndpointScheme::as_str;
+impl AppServiceEndpointScheme {
+    /// Returns the URL scheme token.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Https => "https",
+        }
+    }
+    pub(super) fn from_label(value: &str) -> Option<Self> {
+        match value {
+            "https" => Some(Self::Https),
+            _ => None,
+        }
+    }
+}

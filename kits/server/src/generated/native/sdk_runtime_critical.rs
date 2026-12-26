@@ -82,8 +82,15 @@ const _: fn(Duration) -> Result<CriticalTaskReadinessTimeout, CriticalTaskReadin
 
 const _: fn(CriticalTaskReadinessTimeout) -> Duration = CriticalTaskReadinessTimeout::as_duration;
 
-const _: fn(RuntimeCriticalTaskFailureStage) -> &'static str =
-    RuntimeCriticalTaskFailureStage::as_str;
+impl RuntimeCriticalTaskFailureStage {
+    /// Returns the stable structured-log value for this stage.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Starting => "starting",
+            Self::Running => "running",
+        }
+    }
+}
 
 const _: fn(RuntimeCriticalTaskFailureReason) -> &'static str =
     RuntimeCriticalTaskFailureReason::as_str;

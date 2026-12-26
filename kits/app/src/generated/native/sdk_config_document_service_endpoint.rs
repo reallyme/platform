@@ -122,4 +122,21 @@ const _: fn(&AppServiceEndpointUrl) -> &str = AppServiceEndpointUrl::as_str;
 const _: fn(&str) -> Result<AppServiceEndpointSelection, AppConfigDocumentError> =
     AppServiceEndpointSelection::parse;
 
-const _: fn(AppServiceEndpointSelection) -> &'static str = AppServiceEndpointSelection::as_str;
+impl AppServiceEndpointSelection {
+    /// Returns the stable endpoint-selection token.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::NearestNode => "nearest_node",
+            Self::RoundRobin => "round_robin",
+            Self::Failover => "failover",
+        }
+    }
+    pub(super) fn from_label(value: &str) -> Option<Self> {
+        match value {
+            "nearest_node" => Some(Self::NearestNode),
+            "round_robin" => Some(Self::RoundRobin),
+            "failover" => Some(Self::Failover),
+            _ => None,
+        }
+    }
+}

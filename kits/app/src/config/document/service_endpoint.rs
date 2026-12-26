@@ -218,23 +218,9 @@ impl std::fmt::Debug for AppServiceEndpointUrl {
 impl AppServiceEndpointSelection {
     /// Parses a stable endpoint-selection token.
     pub fn parse(value: &str) -> Result<Self, AppConfigDocumentError> {
-        match value {
-            "nearest_node" => Ok(Self::NearestNode),
-            "round_robin" => Ok(Self::RoundRobin),
-            "failover" => Ok(Self::Failover),
-            _ => Err(AppConfigDocumentError::new(
-                AppConfigDocumentErrorReason::InvalidEndpointSelection,
-            )),
-        }
-    }
-
-    /// Returns the stable endpoint-selection token.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::NearestNode => "nearest_node",
-            Self::RoundRobin => "round_robin",
-            Self::Failover => "failover",
-        }
+        Self::from_label(value).ok_or_else(|| {
+            AppConfigDocumentError::new(AppConfigDocumentErrorReason::InvalidEndpointSelection)
+        })
     }
 }
 

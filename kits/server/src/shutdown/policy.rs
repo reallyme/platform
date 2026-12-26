@@ -5,25 +5,11 @@ use std::str::FromStr;
 
 use super::ShutdownReason;
 
-impl ShutdownMode {
-    /// Returns the stable structured-log/config value for this mode.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Graceful => "graceful",
-            Self::Fast => "fast",
-        }
-    }
-}
-
 impl FromStr for ShutdownMode {
     type Err = ShutdownModeParseError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "graceful" => Ok(Self::Graceful),
-            "fast" => Ok(Self::Fast),
-            _ => Err(ShutdownModeParseError),
-        }
+        Self::from_label(value).ok_or(ShutdownModeParseError)
     }
 }
 

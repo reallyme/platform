@@ -17,9 +17,23 @@ pub enum ServerRuntimePhaseWatchError {
     },
 }
 
-const _: fn(ServerRuntimePhase) -> &'static str = ServerRuntimePhase::as_str;
-
 const _: fn(ServerRuntimePhase) -> f64 = ServerRuntimePhase::metric_value;
+
+impl ServerRuntimePhase {
+    /// Returns the stable structured-log and metric label value.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Initializing => "initializing",
+            Self::BindingListeners => "binding_listeners",
+            Self::StartingBackgroundTasks => "starting_background_tasks",
+            Self::Serving => "serving",
+            Self::Draining => "draining",
+            Self::ShuttingDown => "shutting_down",
+            Self::Stopped => "stopped",
+            Self::Failed => "failed",
+        }
+    }
+}
 
 const _: fn(&ServerRuntimePhaseWatcher) -> ServerRuntimePhase = ServerRuntimePhaseWatcher::current;
 

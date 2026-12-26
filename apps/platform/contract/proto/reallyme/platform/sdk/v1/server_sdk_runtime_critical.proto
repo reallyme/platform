@@ -39,9 +39,14 @@ option (native_module) = {
     owner: "RuntimeCriticalTaskFailureStage"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable structured-log value for this stage."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Starting" token: "starting"}
+        entries: {variant: "Running" token: "running"}
+      }
     }
   }
   implementations: {

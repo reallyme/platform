@@ -16,11 +16,16 @@ impl AppServiceLocator {
     pub fn from_document(
         document: AppServiceLocatorDocument,
     ) -> Result<Self, AppConfigDocumentError> {
-        match document.mode.as_str() {
-            "tailscale" | "tailscale_service" => Ok(Self::Tailscale(
+        // Older configuration documents used the short provider name.
+        let provider = match document.mode.as_str() {
+            "tailscale" => Some(AppServiceLocatorProvider::Tailscale),
+            mode => AppServiceLocatorProvider::from_label(mode),
+        };
+        match provider {
+            Some(AppServiceLocatorProvider::Tailscale) => Ok(Self::Tailscale(
                 TailscaleServiceLocator::from_document(document)?,
             )),
-            _ => Err(AppConfigDocumentError::new(
+            None => Err(AppConfigDocumentError::new(
                 AppConfigDocumentErrorReason::InvalidLocatorMode,
             )),
         }
@@ -37,15 +42,6 @@ impl AppServiceLocator {
     pub const fn tailscale(&self) -> Option<&TailscaleServiceLocator> {
         match self {
             Self::Tailscale(locator) => Some(locator),
-        }
-    }
-}
-
-impl AppServiceLocatorProvider {
-    /// Returns the stable provider token.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Tailscale => "tailscale_service",
         }
     }
 }
@@ -103,18 +99,8 @@ impl TailscaleServiceLocator {
 
 impl AppServiceEndpointScheme {
     fn parse(value: &str) -> Result<Self, AppConfigDocumentError> {
-        match value {
-            "https" => Ok(Self::Https),
-            _ => Err(AppConfigDocumentError::new(
-                AppConfigDocumentErrorReason::InvalidServiceEndpointSource,
-            )),
-        }
-    }
-
-    /// Returns the URL scheme token.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Https => "https",
-        }
+        Self::from_label(value).ok_or_else(|| {
+            AppConfigDocumentError::new(AppConfigDocumentErrorReason::InvalidServiceEndpointSource)
+        })
     }
 }

@@ -48,7 +48,16 @@ pub enum DeleteRecordState {
     MetadataSafe,
 }
 
-const _: fn(DeleteRecordState) -> &'static str = DeleteRecordState::as_str;
+impl DeleteRecordState {
+    /// The CLI output for this state.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::OriginalAbsent => "original-absent",
+            Self::MetadataSafe => "metadata-safe",
+        }
+    }
+}
 
 const _: fn(&[u8]) -> Result<DeleteRecord, DeleteIntentError> = DeleteRecord::decode_protobuf;
 

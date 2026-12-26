@@ -13,9 +13,20 @@ option (native_module) = {
     owner: "ServerRuntimePhase"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable structured-log and metric label value."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Initializing" token: "initializing"}
+        entries: {variant: "BindingListeners" token: "binding_listeners"}
+        entries: {variant: "StartingBackgroundTasks" token: "starting_background_tasks"}
+        entries: {variant: "Serving" token: "serving"}
+        entries: {variant: "Draining" token: "draining"}
+        entries: {variant: "ShuttingDown" token: "shutting_down"}
+        entries: {variant: "Stopped" token: "stopped"}
+        entries: {variant: "Failed" token: "failed"}
+      }
     }
     operations: {
       name: "metric_value"

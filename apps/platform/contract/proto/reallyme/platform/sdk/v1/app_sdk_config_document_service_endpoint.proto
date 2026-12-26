@@ -125,9 +125,16 @@ option (native_module) = {
     }
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable endpoint-selection token."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        reverse: true
+        entries: {variant: "NearestNode" token: "nearest_node"}
+        entries: {variant: "RoundRobin" token: "round_robin"}
+        entries: {variant: "Failover" token: "failover"}
+      }
     }
   }
   traits: {

@@ -67,16 +67,6 @@ impl CriticalTaskReadinessTimeout {
     }
 }
 
-impl RuntimeCriticalTaskFailureStage {
-    /// Returns the stable structured-log value for this stage.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Starting => "starting",
-            Self::Running => "running",
-        }
-    }
-}
-
 impl RuntimeCriticalTaskFailureReason {
     /// Returns the stable structured-log value for this reason.
     pub const fn as_str(self) -> &'static str {

@@ -13,19 +13,6 @@ const MAX_IMPORT_ERROR_MESSAGE_LENGTH: usize = 512;
 
 include!("../generated/native/sdk_typesense_import.rs");
 
-impl ImportAction {
-    /// Returns the Typesense wire value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Upsert => "upsert",
-            Self::Create => "create",
-            Self::Update => "update",
-            Self::Emplace => "emplace",
-        }
-    }
-}
-
 impl<T> ImportBatch<T>
 where
     T: SearchDocument,

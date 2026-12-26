@@ -32,7 +32,22 @@ pub enum ShutdownMode {
     Fast,
 }
 
-const _: fn(ShutdownMode) -> &'static str = ShutdownMode::as_str;
+impl ShutdownMode {
+    /// Returns the stable structured-log/config value for this mode.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Graceful => "graceful",
+            Self::Fast => "fast",
+        }
+    }
+    pub(super) fn from_label(value: &str) -> Option<Self> {
+        match value {
+            "graceful" => Some(Self::Graceful),
+            "fast" => Some(Self::Fast),
+            _ => None,
+        }
+    }
+}
 
 const _: fn() -> ShutdownPolicy = ShutdownPolicy::graceful;
 

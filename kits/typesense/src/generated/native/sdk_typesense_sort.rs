@@ -31,7 +31,16 @@ pub enum SortDirection {
     Desc,
 }
 
-const _: fn(SortDirection) -> &'static str = SortDirection::as_str;
+impl SortDirection {
+    /// Returns the Typesense wire value.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Asc => "asc",
+            Self::Desc => "desc",
+        }
+    }
+}
 
 const _: fn(SearchFieldName) -> SortField = SortField::from_search_field;
 

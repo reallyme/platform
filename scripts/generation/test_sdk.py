@@ -15,6 +15,38 @@ API = runpy.run_path(str(Path(__file__).with_name("generate-sdk.py")))
 
 
 class NativeInterfaceTests(unittest.TestCase):
+    def test_enum_label_projection_preserves_tokens_and_optional_reverse_lookup(self):
+        entries = [dict(variant="Get", token="GET"), dict(variant="Other", token="other-value")]
+        method = dict(name="as_str", receiver="self", result="&'static str", constant=True,
+                      metadata=dict(mustUse=True), labels=dict(entries=entries))
+        module = dict(implementations=[dict(owner="Method", operations=[method])])
+        code = API["render"](module)
+        self.assertIn("#[must_use]\npub const fn as_str(self) -> &'static str", code)
+        self.assertIn('Self::Get => "GET"', code)
+        self.assertIn('Self::Other => "other-value"', code)
+        self.assertNotIn("from_label", code)
+        method["labels"]["reverse"] = True
+        code = API["render"](module)
+        self.assertIn('"GET" => Some(Self::Get)', code)
+        self.assertIn('"other-value" => Some(Self::Other)', code)
+        self.assertIn("_ => None", code)
+
+    def test_enum_labels_reject_ambiguous_tokens_and_invalid_accessors(self):
+        entry = dict(variant="Fast", token="fast")
+        method = dict(name="as_str", receiver="self", result="&'static str", labels=dict(entries=[entry]))
+        for entries in [[], [entry, dict(variant="Slow", token="fast")],
+                        [entry, dict(variant="Fast", token="FAST")], [entry | dict(variant="Self::Fast")],
+                        [{}]]:
+            with self.subTest(entries=entries), self.assertRaises(ValueError):
+                API["label_methods"](method | dict(labels=dict(entries=entries)))
+        for token in ["", 'x" => unreachable!()', "x\ny", "x" * 129]:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                API["label_methods"](method | dict(labels=dict(entries=[entry | dict(token=token)])))
+        for change in [dict(receiver="&self"), dict(name="parse"), dict(result="String"),
+                       dict(asynchronous=True), dict(metadata=dict(jsName="get")), dict(copyField="token")]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                API["label_methods"](method | change)
+
     def test_plain_constructors_move_only_the_owning_fields(self):
         fields = [dict(name="core", rustType="TCore"), dict(name="ports", rustType="TPorts")]
         item = dict(name="StandardAppContext", generics="<TCore, TPorts>", fields=fields,

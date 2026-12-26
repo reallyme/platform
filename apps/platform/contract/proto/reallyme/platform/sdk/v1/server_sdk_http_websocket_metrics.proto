@@ -13,18 +13,30 @@ option (native_module) = {
     owner: "WebSocketConnectionOutcomeLabel"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable label value."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "PeerClosed" token: "peer_closed"}
+        entries: {variant: "ServerClosed" token: "server_closed"}
+        entries: {variant: "HandlerError" token: "handler_error"}
+        entries: {variant: "TransportError" token: "transport_error"}
+      }
     }
   }
   implementations: {
     owner: "WebSocketConnectionErrorLabel"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable label value."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "HandlerError" token: "handler_error"}
+        entries: {variant: "TransportError" token: "transport_error"}
+      }
     }
   }
   functions: {name: "describe_websocket_metrics"}

@@ -57,7 +57,17 @@ pub enum TaskSetValidationErrorReason {
     MustBeLessThanOrEqualToMaximum,
 }
 
-const _: fn(TaskExecutionErrorKind) -> &'static str = TaskExecutionErrorKind::as_str;
+impl TaskExecutionErrorKind {
+    /// Returns the stable structured-log value for this failure kind.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::DependencyUnavailable => "dependency_unavailable",
+            Self::InvalidConfiguration => "invalid_configuration",
+            Self::Internal => "internal",
+            Self::TimedOut => "timed_out",
+        }
+    }
+}
 
 const _: fn(TaskExecutionErrorKind) -> TaskExecutionError = TaskExecutionError::new;
 

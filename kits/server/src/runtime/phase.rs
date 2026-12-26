@@ -9,20 +9,6 @@ include!("../generated/documents/server_runtime_phase.rs");
 include!("../generated/native/sdk_runtime_phase.rs");
 
 impl ServerRuntimePhase {
-    /// Returns the stable structured-log and metric label value.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Initializing => "initializing",
-            Self::BindingListeners => "binding_listeners",
-            Self::StartingBackgroundTasks => "starting_background_tasks",
-            Self::Serving => "serving",
-            Self::Draining => "draining",
-            Self::ShuttingDown => "shutting_down",
-            Self::Stopped => "stopped",
-            Self::Failed => "failed",
-        }
-    }
-
     /// Returns a stable numeric value for gauge-style metrics.
     pub const fn metric_value(self) -> f64 {
         match self {

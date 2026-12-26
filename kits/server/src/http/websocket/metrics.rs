@@ -15,28 +15,6 @@ const METRIC_NAME_CONNECTION_TIMEOUTS_TOTAL: &str = "reallyme_websocket_connecti
 
 include!("../../generated/native/sdk_http_websocket_metrics.rs");
 
-impl WebSocketConnectionOutcomeLabel {
-    /// Returns the stable label value.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::PeerClosed => "peer_closed",
-            Self::ServerClosed => "server_closed",
-            Self::HandlerError => "handler_error",
-            Self::TransportError => "transport_error",
-        }
-    }
-}
-
-impl WebSocketConnectionErrorLabel {
-    /// Returns the stable label value.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::HandlerError => "handler_error",
-            Self::TransportError => "transport_error",
-        }
-    }
-}
-
 /// Describes the standard WebSocket metrics emitted by the server kit.
 pub fn describe_websocket_metrics() {
     describe_counter!(

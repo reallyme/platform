@@ -13,8 +13,25 @@ option (native_module) = {
     owner: "MetricName"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable metric name."}
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "HttpRequestCount" token: "reallyme_http_requests_total"}
+        entries: {variant: "HttpRequestDurationSeconds" token: "reallyme_http_request_duration_seconds"}
+        entries: {variant: "HttpErrorCount" token: "reallyme_http_errors_total"}
+        entries: {variant: "HttpRejectedCount" token: "reallyme_http_requests_rejected_total"}
+        entries: {variant: "HttpRateLimitDecisionCount" token: "reallyme_http_rate_limit_decisions_total"}
+        entries: {variant: "RuntimeQueueSaturationCount" token: "reallyme_runtime_queue_saturation_total"}
+        entries: {variant: "RuntimeAppStartupFailureCount" token: "reallyme_runtime_app_startup_failures_total"}
+        entries: {variant: "RuntimeAppCleanupFailureCount" token: "reallyme_runtime_app_cleanup_failures_total"}
+        entries: {variant: "StartupInfo" token: "reallyme_service_startup_info"}
+        entries: {variant: "ReadinessState" token: "reallyme_service_readiness_state"}
+        entries: {variant: "RuntimePhase" token: "reallyme_service_runtime_phase"}
+        entries: {variant: "ServiceDiscoveryResolveCount" token: "reallyme_service_discovery_resolve_total"}
+        entries: {variant: "RateLimitBucketsLive" token: "reallyme_rate_limit_buckets_live"}
+        entries: {variant: "RateLimitMutexPoisoned" token: "reallyme_rate_limit_mutex_poisoned_total"}
+      }
     }
   }
   enums: {

@@ -127,77 +127,6 @@ fn route_template_value_is_metric_safe(value: &str) -> bool {
         && !value.chars().any(char::is_whitespace)
 }
 
-impl HttpRejectionReason {
-    /// Returns the stable metric label.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::ConcurrencyLimit => "concurrency_limit",
-            Self::BlockedHostAuthority => "blocked_host_authority",
-            Self::BlockedOperationalRoute => "blocked_operational_route",
-            Self::BlockedRouteVisibility => "blocked_route_visibility",
-            Self::HeaderCountLimit => "header_count_limit",
-            Self::HeaderBytesLimit => "header_bytes_limit",
-            Self::MalformedRequestId => "malformed_request_id",
-            Self::MalformedTraceId => "malformed_trace_id",
-            Self::MalformedContentLength => "malformed_content_length",
-            Self::UntrustedProxyHeaders => "untrusted_proxy_headers",
-            Self::MalformedForwardedHost => "malformed_forwarded_host",
-            Self::MalformedForwardedProto => "malformed_forwarded_proto",
-            Self::ConflictingForwardedHost => "conflicting_forwarded_host",
-            Self::ConflictingForwardedProto => "conflicting_forwarded_proto",
-            Self::InsecureExternalScheme => "insecure_external_scheme",
-            Self::InvalidContentType => "invalid_content_type",
-            Self::AuthRejected => "auth_rejected",
-            Self::RateLimited => "rate_limited",
-            Self::PayloadTooLarge => "payload_too_large",
-            Self::MessageTooLarge => "message_too_large",
-        }
-    }
-}
-
-impl TransportLabel {
-    /// Returns the stable metric label.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Http => "http",
-            Self::Connect => "connect",
-            Self::Grpc => "grpc",
-        }
-    }
-}
-
-impl HttpRateLimitOutcome {
-    /// Returns the stable metric label.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Allowed => "allowed",
-            Self::Limited => "limited",
-            Self::RegistryFull => "registry_full",
-        }
-    }
-}
-
-impl RuntimeQueueLabel {
-    /// Returns the stable metric label.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::TaskChannel => "task_channel",
-            Self::BackgroundTaskSet => "background_task_set",
-            Self::WebSocketOutbound => "websocket_outbound",
-        }
-    }
-}
-
-impl RuntimeAppFailureOutcome {
-    /// Returns the stable metric label.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Failed => "failed",
-            Self::TimedOut => "timed_out",
-        }
-    }
-}
-
 impl HttpMethodLabel {
     /// Maps an HTTP method into a bounded metric label.
     #[cfg(feature = "http")]
@@ -211,20 +140,6 @@ impl HttpMethodLabel {
             Method::OPTIONS => Self::Options,
             Method::HEAD => Self::Head,
             _ => Self::Other,
-        }
-    }
-
-    /// Returns the stable label value.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Get => "GET",
-            Self::Post => "POST",
-            Self::Put => "PUT",
-            Self::Patch => "PATCH",
-            Self::Delete => "DELETE",
-            Self::Options => "OPTIONS",
-            Self::Head => "HEAD",
-            Self::Other => "OTHER",
         }
     }
 }
@@ -270,17 +185,6 @@ impl HttpStatusClass {
             3 => Self::Redirection,
             4 => Self::ClientError,
             _ => Self::ServerError,
-        }
-    }
-
-    /// Returns the stable label value.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Informational => "1xx",
-            Self::Success => "2xx",
-            Self::Redirection => "3xx",
-            Self::ClientError => "4xx",
-            Self::ServerError => "5xx",
         }
     }
 }

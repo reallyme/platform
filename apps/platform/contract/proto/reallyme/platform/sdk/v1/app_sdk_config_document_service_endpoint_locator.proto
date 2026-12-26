@@ -36,9 +36,14 @@ option (native_module) = {
     owner: "AppServiceLocatorProvider"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable provider token."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        reverse: true
+        entries: {variant: "Tailscale" token: "tailscale_service"}
+      }
     }
   }
   implementations: {
@@ -70,9 +75,14 @@ option (native_module) = {
     owner: "AppServiceEndpointScheme"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the URL scheme token."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        reverse: true
+        entries: {variant: "Https" token: "https"}
+      }
     }
   }
   enums: {

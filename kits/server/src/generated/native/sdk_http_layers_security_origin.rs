@@ -37,9 +37,24 @@ const _: fn(&ForwardedHost) -> &str = ForwardedHost::host;
 
 const _: fn(&ForwardedHost) -> Option<NetworkPort> = ForwardedHost::port;
 
-const _: fn(ForwardedProto) -> &'static str = ForwardedProto::as_str;
-
 const _: fn(ForwardedProto) -> bool = ForwardedProto::is_https;
+
+impl ForwardedProto {
+    /// Returns the stable lowercase scheme string.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Http => "http",
+            Self::Https => "https",
+        }
+    }
+    pub(super) fn from_label(value: &str) -> Option<Self> {
+        match value {
+            "http" => Some(Self::Http),
+            "https" => Some(Self::Https),
+            _ => None,
+        }
+    }
+}
 
 const _: fn(ForwardedHost, ForwardedProto) -> ExternalRequestOrigin = ExternalRequestOrigin::new;
 

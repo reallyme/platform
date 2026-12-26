@@ -20,6 +20,12 @@ option (native_module) = {
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        entries: {variant: "Upsert" token: "upsert"}
+        entries: {variant: "Create" token: "create"}
+        entries: {variant: "Update" token: "update"}
+        entries: {variant: "Emplace" token: "emplace"}
+      }
     }
   }
   implementations: {

@@ -129,11 +129,7 @@ pub(super) fn normalized_external_proto(
 impl ForwardedProto {
     fn parse(value: &str) -> Option<Self> {
         let normalized = value.trim().to_ascii_lowercase();
-        match normalized.as_str() {
-            "http" => Some(Self::Http),
-            "https" => Some(Self::Https),
-            _ => None,
-        }
+        Self::from_label(&normalized)
     }
 }
 

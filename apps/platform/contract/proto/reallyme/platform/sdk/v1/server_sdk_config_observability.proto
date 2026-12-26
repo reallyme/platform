@@ -13,9 +13,19 @@ option (native_module) = {
     owner: "HttpRequestLogField"
     operations: {
       name: "as_str"
+      metadata: {docs: "Returns the stable config token for this field."}
       constant: true
       receiver: "self"
       result: "&'static str"
+      labels: {
+        reverse: true
+        entries: {variant: "ListenerName" token: "listener_name"}
+        entries: {variant: "ExternalHost" token: "external_host"}
+        entries: {variant: "ExternalProto" token: "external_proto"}
+        entries: {variant: "ExternalPort" token: "external_port"}
+        entries: {variant: "ExternalOrigin" token: "external_origin"}
+        entries: {variant: "NormalizedClientIp" token: "normalized_client_ip"}
+      }
     }
   }
   implementations: {

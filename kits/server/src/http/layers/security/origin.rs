@@ -37,14 +37,6 @@ impl ForwardedHost {
 }
 
 impl ForwardedProto {
-    /// Returns the stable lowercase scheme string.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Http => "http",
-            Self::Https => "https",
-        }
-    }
-
     /// Returns whether the normalized external scheme is HTTPS.
     pub const fn is_https(self) -> bool {
         matches!(self, Self::Https)

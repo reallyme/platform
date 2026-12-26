@@ -314,6 +314,42 @@ def plain_constructor(target, item):
             f"pub {qualifier}fn new({arguments}) -> Self {{ Self {{ {members} }} }}\n}}")
 
 
+def label_methods(method):
+    # Exhaustive matches also cover enums supplied by the document generator.
+    # Leave normalization, aliases and typed error handling in the adapter.
+    if (method.get("name") != "as_str" or method.get("receiver") != "self"
+            or method.get("result") != "&'static str"
+            or set(method) - {"name", "metadata", "constant", "receiver", "result", "labels"}
+            or set(method.get("metadata", {})) - {"docs", "mustUse"}):
+        raise ValueError("invalid label accessor")
+    labels = method["labels"]
+    entries = labels.get("entries", [])
+    if not entries:
+        raise ValueError("empty enum label table")
+    variants = set()
+    tokens = set()
+    forward = []
+    reverse = []
+    for entry in entries:
+        variant = entry.get("variant", "")
+        token = entry.get("token", "")
+        if not re.fullmatch(r"[A-Z][A-Za-z0-9_]*", variant) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", token):
+            raise ValueError("invalid enum label")
+        if variant in variants or token in tokens:
+            raise ValueError("ambiguous enum label")
+        variants.add(variant)
+        tokens.add(token)
+        forward.append(f'Self::{variant} => "{token}",')
+        reverse.append(f'"{token}" => Some(Self::{variant}),')
+    qualifier = "const " if method.get("constant") else ""
+    source = [attributes(method) + f"pub {qualifier}fn as_str(self) -> &'static str {{",
+              "match self {", *forward, "}", "}"]
+    if labels.get("reverse"):
+        source.extend(["pub(super) fn from_label(value: &str) -> Option<Self> {",
+                       "match value {", *reverse, "_ => None,", "}", "}"])
+    return "\n".join(source)
+
+
 def render(module):
     if "appBindings" in module:
         if module["target"] != "example/sdk_app_bindings" or len(module) != 2:
@@ -359,6 +395,9 @@ def render(module):
     for item in module.get("implementations", []):
         members = [constant(c) for c in item.get("constants", [])]
         for method in item.get("operations", []):
+            if "labels" in method:
+                members.append(label_methods(method))
+                continue
             check = signature_check(method, item["owner"])
             if check:
                 output.append(check)
