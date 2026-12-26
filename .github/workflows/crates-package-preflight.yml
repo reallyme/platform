@@ -26,7 +26,7 @@ permissions:
 
 env:
   RELEASE_READINESS_CI_CARGO_LOCK_SHA256: ${{ vars.RELEASE_READINESS_CI_CARGO_LOCK_SHA256 }}
-  BUFFA_VERSION: 0.1.6
+  BUFFA_VERSION: 0.1.7
   BUF_VERSION: 1.76.0
   CONNECTRPC_CODEGEN_VERSION: 0.9.0
   BUF_LINUX_X86_64_SHA256: a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
@@ -76,7 +76,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: b6f97195f35f80786fd6277651aa273baee372b9
+          ref: 3d1fcf56351e72e2c608b4b672b3025f2e3ce4ae
           path: .release-readiness
           persist-credentials: false
 
@@ -238,7 +238,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: b6f97195f35f80786fd6277651aa273baee372b9
+          ref: 3d1fcf56351e72e2c608b4b672b3025f2e3ce4ae
           path: .release-readiness
           persist-credentials: false
 
@@ -288,7 +288,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: b6f97195f35f80786fd6277651aa273baee372b9
+          ref: 3d1fcf56351e72e2c608b4b672b3025f2e3ce4ae
           path: .release-readiness
           persist-credentials: false
 

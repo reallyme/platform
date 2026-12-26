@@ -43,8 +43,8 @@ bb8-postgres = "^0.9.0"
 # The runtime and well-known types must resolve together. The lockfile records
 # the versions tested with the generated contracts and vendored transport.
 # Binary-only storage can use the runtime without the ProtoJSON codec.
-buffa = { package = "reallyme-buffa", version = "^0.1.6" }
-buffa-types = { package = "reallyme-buffa-types", version = "^0.1.6", features = ["json"] }
+buffa = { package = "reallyme-buffa", version = "^0.1.7" }
+buffa-types = { package = "reallyme-buffa-types", version = "^0.1.7", features = ["json"] }
 # Generated example contracts and ConnectRPC must use the same Buffa traits.
 # Carry the guarded transport patch forward before changing the imported version.
 connectrpc = { path = "conformance/contracts/vendor/connectrpc", version = "=0.9.1", default-features = false }

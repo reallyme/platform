@@ -17,7 +17,7 @@ cd "${repo_root}"
 
 # Use the checker's own lockfile for both the TypeScript API and descriptor reader.
 # CI already prepared this checkout with npm ci and the isolated generators.
-readonly readiness_revision=b6f97195f35f80786fd6277651aa273baee372b9
+readonly readiness_revision=3d1fcf56351e72e2c608b4b672b3025f2e3ce4ae
 run_readiness() (
   if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     runner="$repo_root/.release-readiness"
