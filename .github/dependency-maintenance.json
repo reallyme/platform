@@ -76,24 +76,6 @@
   ],
   "cargoCaretExceptions": [
     {
-      "path": "conformance/contracts/guarded-connect-codegen/Cargo.toml",
-      "table": ["dependencies"],
-      "dependency": "buffa",
-      "package": "reallyme-buffa",
-      "requirement": "=0.1.6",
-      "reason": "The adapter rewrites the generated types and service layout from this exact Buffa version.",
-      "expires": "2027-03-01"
-    },
-    {
-      "path": "conformance/contracts/guarded-connect-codegen/Cargo.toml",
-      "table": ["dependencies"],
-      "dependency": "buffa-codegen",
-      "package": "reallyme-buffa-codegen",
-      "requirement": "=0.1.6",
-      "reason": "The adapter rewrites the generated types and service layout from this exact Buffa version.",
-      "expires": "2027-03-01"
-    },
-    {
       "path": "Cargo.toml",
       "table": ["workspace", "dependencies"],
       "dependency": "js-sys",
